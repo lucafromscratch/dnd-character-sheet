@@ -1,0 +1,111 @@
+{
+ "languages": {
+  "common": "Comune",
+  "standard": [
+   "Comune",
+   "Draconico",
+   "Elfico",
+   "Gigante",
+   "Gnomesco",
+   "Goblin",
+   "Halfling",
+   "Lingua dei Segni Comune",
+   "Nanico",
+   "Orchesco"
+  ],
+  "rare": [
+   "Abissale",
+   "Celestiale",
+   "Druidico",
+   "Gergo delle Profondità",
+   "Gergo Ladresco",
+   "Infernale",
+   "Primordiale",
+   "Silvano",
+   "Sottocomune"
+  ]
+ },
+ "alignments": [
+  {
+   "id": "lg",
+   "name": "Legale buono"
+  },
+  {
+   "id": "ng",
+   "name": "Neutrale buono"
+  },
+  {
+   "id": "cg",
+   "name": "Caotico buono"
+  },
+  {
+   "id": "ln",
+   "name": "Legale neutrale"
+  },
+  {
+   "id": "n",
+   "name": "Neutrale"
+  },
+  {
+   "id": "cn",
+   "name": "Caotico neutrale"
+  },
+  {
+   "id": "le",
+   "name": "Legale malvagio"
+  },
+  {
+   "id": "ne",
+   "name": "Neutrale malvagio"
+  },
+  {
+   "id": "ce",
+   "name": "Caotico malvagio"
+  }
+ ],
+ "xpByLevel": [
+  0,
+  300,
+  900,
+  2700,
+  6500,
+  14000,
+  23000,
+  34000,
+  48000,
+  64000,
+  85000,
+  100000,
+  120000,
+  140000,
+  165000,
+  195000,
+  225000,
+  265000,
+  305000,
+  355000
+ ],
+ "pointBuy": {
+  "budget": 27,
+  "min": 8,
+  "max": 15,
+  "costs": {
+   "8": 0,
+   "9": 1,
+   "10": 2,
+   "11": 3,
+   "12": 4,
+   "13": 5,
+   "14": 7,
+   "15": 9
+  }
+ },
+ "standardArray": [
+  15,
+  14,
+  13,
+  12,
+  10,
+  8
+ ]
+}

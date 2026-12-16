@@ -1,0 +1,170 @@
+<script>
+  import srdAttribution from '../public/ATTRIBUTION.txt?raw'
+  import { setContext } from 'svelte'
+  import { character } from './stores/character.js'
+  import { isCaster } from './lib/dndCalc.js'
+  import { inspectCharacterCatalog } from './lib/characterCatalog.js'
+  import MissingContent from './components/ui/MissingContent.svelte'
+  import Home from './components/Home.svelte'
+  import Header from './components/Header.svelte'
+  import AppNav from './components/AppNav.svelte'
+  import DialogHost from './components/ui/DialogHost.svelte'
+  import { t } from './i18n/index.js'
+  import AbilitiesTab from './components/tabs/AbilitiesTab.svelte'
+  import CombatTab from './components/tabs/CombatTab.svelte'
+  import SpellsTab from './components/tabs/SpellsTab.svelte'
+  import InventoryTab from './components/tabs/InventoryTab.svelte'
+  import FeaturesTab from './components/tabs/FeaturesTab.svelte'
+  import BiographyTab from './components/tabs/BiographyTab.svelte'
+  import NotesTab from './components/tabs/NotesTab.svelte'
+  import ReferenceTab from './components/tabs/ReferenceTab.svelte'
+  import { notesData, exportNotesJson } from './stores/notes.js'
+
+  export let packageManager
+  setContext('packageManager', packageManager)
+
+  let showWizard = false
+  let CreationWizard = null
+  let wizardLoading = false
+  let wizardLoadError = false
+  // Sezione attiva: una scheda del personaggio (abilities, combat, spells, features, inventory, biography),
+  // oppure il diario (notes) o il manuale (encyclopedia).
+  let active = 'abilities'
+
+  // Il wizard è la parte più pesante dell'app: si carica solo quando serve.
+  const handleStartWizard = () => {
+    showWizard = true
+    if (CreationWizard || wizardLoading) return
+    wizardLoading = true
+    wizardLoadError = false
+    import('./components/wizard/CreationWizard.svelte')
+      .then((module) => { CreationWizard = module.default })
+      .catch((error) => {
+        console.error('Impossibile caricare la creazione guidata.', error)
+        wizardLoadError = true
+      })
+      .finally(() => { wizardLoading = false })
+  }
+
+  const handleHome = () => {
+    character.set(null)
+    active = 'abilities'
+  }
+
+  $: c = $character
+  $: catalogStatus = c && inspectCharacterCatalog(c)
+  $: showSpells = c && (isCaster(c) || c.spellcasting.spells.length > 0)
+  // Se la scheda Magia sparisce (es. il personaggio non lancia più incantesimi) si torna alle caratteristiche.
+  $: if (!showSpells && active === 'spells') active = 'abilities'
+
+  $: primary = [
+    { id: 'abilities', label: $t('nav.short.abilities') },
+    { id: 'combat', label: $t('nav.short.combat') },
+    ...(showSpells ? [{ id: 'spells', label: $t('nav.short.spells') }] : []),
+    { id: 'features', label: $t('nav.short.features') },
+    { id: 'inventory', label: $t('nav.short.inventory') },
+  ]
+  $: secondary = [
+    { id: 'biography', label: $t('nav.biography') },
+    { id: 'notes', label: $t('appSection.notes') },
+    { id: 'encyclopedia', label: $t('appSection.encyclopedia') },
+  ]
+</script>
+
+<main>
+  {#if packageManager.problem}
+    <p class="package-notice no-print" role="status">{$t(`dataPackages.${packageManager.problem}`)}</p>
+  {/if}
+  {#if showWizard}
+    <div class="wizard-host">
+      {#if CreationWizard}
+        <svelte:component this={CreationWizard} on:cancel={() => showWizard = false} on:finish={() => showWizard = false} />
+      {:else if wizardLoading}
+        <p role="status" class="host-message">{$t('home.wizardLoading')}</p>
+      {:else if wizardLoadError}
+        <p role="alert" class="host-message">
+          {$t('home.wizardLoadError')}
+          <button class="btn" type="button" on:click={handleStartWizard}>{$t('common.retry')}</button>
+        </p>
+      {/if}
+    </div>
+  {:else if !c}
+    <Home on:startWizard={handleStartWizard} />
+  {:else}
+    <div class="app-shell">
+      <AppNav {primary} {secondary} {active} onSelect={(id) => active = id} onHome={handleHome} />
+      <div class="shell-main">
+        {#if active === 'encyclopedia'}
+          <h1 class="section-heading font-heading">{$t('appSection.encyclopedia')}</h1>
+          <ReferenceTab />
+        {:else if active === 'notes'}
+          <div class="section-bar">
+            <h1 class="section-heading font-heading">{$t('appSection.notes')}</h1>
+            <div class="notes-actions no-print" role="toolbar" aria-label={$t('notes.actions')}>
+              <button class="btn" on:click={() => exportNotesJson($notesData)}>{$t('notes.export')}</button>
+              <button class="btn" on:click={() => window.print()}>{$t('notes.print')}</button>
+            </div>
+          </div>
+          <NotesTab />
+        {:else}
+          {#if catalogStatus.missing.length}
+            <MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} />
+          {/if}
+          <Header blockLevelUp={catalogStatus.blockLevelUp} onOpenCombat={() => active = 'combat'} />
+          <div class="screen-only tab-content">
+            {#if active === 'abilities'}<AbilitiesTab />
+            {:else if active === 'combat'}<CombatTab />
+            {:else if active === 'spells'}<SpellsTab />
+            {:else if active === 'inventory'}<InventoryTab />
+            {:else if active === 'features'}<FeaturesTab />
+            {:else if active === 'biography'}<BiographyTab />
+            {/if}
+          </div>
+          <div class="print-only">
+            <AbilitiesTab />
+            <CombatTab />
+            {#if showSpells}<SpellsTab />{/if}
+            <InventoryTab />
+            <FeaturesTab />
+            <BiographyTab />
+            <NotesTab />
+            <small class="credits">{srdAttribution}</small>
+          </div>
+          <p class="app-footer no-print">{$t('header.footerReminder')}</p>
+        {/if}
+      </div>
+    </div>
+  {/if}
+</main>
+
+<DialogHost />
+
+<style>
+  :global(:root) { --rail-width: 220px; }
+  .app-shell { min-height: 100dvh; }
+  .package-notice {
+    margin: 0; padding: 10px 16px; background: var(--surface-2); color: var(--text);
+    border-bottom: 1px solid var(--border); text-align: center; font-size: 14px;
+  }
+  .shell-main {
+    width: 100%; max-width: 1180px; margin: 0 auto; padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .wizard-host { min-height: 100dvh; }
+  .host-message { padding: 24px; text-align: center; }
+  .section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .section-heading { margin: 6px 0 10px; font-size: 22px; }
+  .notes-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-content { padding-top: 12px; }
+  .app-footer { margin-top: 24px; font-size: 11px; font-style: italic; text-align: center; color: var(--text-muted); }
+  @media (min-width: 700px) {
+    .shell-main { padding: 16px 20px calc(76px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (min-width: 900px) {
+    .app-shell { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); }
+    .shell-main { padding: 20px 28px 40px; }
+  }
+  @media print {
+    .credits { display: block; break-inside: avoid; overflow-wrap: anywhere; margin-top: 1em; }
+    .shell-main { max-width: none; padding: 0; }
+  }
+</style>

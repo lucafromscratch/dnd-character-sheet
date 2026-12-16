@@ -1,0 +1,102 @@
+// Modello puro del personaggio: valori predefiniti e normalizzazione (senza accesso a browser o storage).
+import { v4 as uuidv4 } from 'uuid'
+import { migrateLegacyCharacter } from './legacyMigration.js'
+import { calculateCharacterArmorClass } from './armorClass.js'
+import { withCatalogReferences } from './characterCatalog.js'
+
+export const defaultCharacter = () => ({
+  meta: { id: uuidv4(), createdAt: Date.now(), updatedAt: Date.now() },
+
+  name: 'Nuovo personaggio',
+  speciesId: '',
+  backgroundId: '',
+  alignment: '',
+  xp: 0,
+
+  // Multiclass: array of { classId, level, subclassId }
+  classes: [],
+
+  abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
+
+  savingThrowProfs: { str: false, dex: false, con: false, int: false, wis: false, cha: false },
+  // Skill proficiency is derived, not freely toggled: { skillId: [{ source: 'Fighter', level: 1|2 }, ...] }
+  // Effective level = expertise (2) if any source grants it, else proficient (1) if any source, else 0.
+  skillProfSources: {},
+  // Optional per-skill overrides: { mode: 'proficiency', level: 0|1|2 } or { mode: 'bonus', value }
+  skillOverrides: {},
+
+  hp: { current: 10, max: 10, temp: 0 },
+  ac: 10,
+  acMode: 'manual',
+  speed: 30, // in piedi (1,5 m = 5 ft); la distanza si mostra in metri o piedi secondo le preferenze
+  initiativeBonus: 0,
+  hitDice: [], // [{ classId, die, total, current }] — one entry per class taken
+  deathSaves: { successes: 0, failures: 0 },
+  inspiration: false,
+  exhaustion: 0,
+  conditions: [],
+
+  // { id, name, ability, proficient, extraBonus, damageDice, extraDamageBonus, damageType, range, properties, mastery, notes }
+  attacks: [],
+
+  equipment: [], // { id, name, qty, weight, equipped, notes }
+  currency: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
+
+  spellcasting: { ability: '', slots: {}, spells: [] },
+
+  // { id, name, description, source } — populated by wizard / level-up, editable after
+  features: [],
+  // Spent uses per limited-use feature, e.g. { second_wind: { used: 1 } }
+  resources: {},
+  // Options picked for choice features, e.g. { fighting_style: ['defense'] }
+  featureChoices: {},
+
+  personalityTraits: '', ideals: '', bonds: '', flaws: '', backstory: '',
+  age: '', height: '', weight: '', eyes: '', skin: '', hair: '',
+
+  armorProficiencies: [], weaponProficiencies: [], toolProficiencies: [], languages: '',
+  weaponMasteries: [],
+
+  notes: '',
+  notesData: { entries: [], npcs: [] },
+})
+
+/**
+ * Saved and imported characters can come from older versions of the app or from
+ * another tool, so every field the UI expects is filled in before the sheet
+ * renders. Without this a partial JSON used to blank the whole app.
+ */
+export function normalizeCharacter(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  // A package selected in the character picker must never become a blank sheet
+  // with an entire private catalog attached to its next export.
+  if (value.manifest?.schemaVersion != null && value.data) return null
+  const defaults = defaultCharacter()
+  value = migrateLegacyCharacter(value)
+  const merged = { ...defaults, ...value }
+
+  merged.meta = { ...defaults.meta, ...(value.meta || {}) }
+  merged.abilities = { ...defaults.abilities, ...(value.abilities || {}) }
+  merged.hp = { ...defaults.hp, ...(value.hp || {}) }
+  merged.currency = { ...defaults.currency, ...(value.currency || {}) }
+  merged.deathSaves = { ...defaults.deathSaves, ...(value.deathSaves || {}) }
+  merged.spellcasting = { ...defaults.spellcasting, ...(value.spellcasting || {}) }
+  merged.notesData = { ...defaults.notesData, ...(value.notesData || {}) }
+  merged.savingThrowProfs = { ...defaults.savingThrowProfs, ...(value.savingThrowProfs || {}) }
+  merged.skillProfSources = { ...(value.skillProfSources || {}) }
+  merged.skillOverrides = { ...(value.skillOverrides || {}) }
+  merged.resources = { ...(value.resources || {}) }
+  merged.featureChoices = { ...(value.featureChoices || {}) }
+
+  for (const key of ['classes', 'attacks', 'equipment', 'features', 'hitDice', 'conditions',
+    'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
+    if (!Array.isArray(merged[key])) merged[key] = []
+  }
+  merged.acMode = value.acMode === 'automatic' || (
+    value.acMode !== 'manual' && Number(merged.ac) === calculateCharacterArmorClass(merged)
+  ) ? 'automatic' : 'manual'
+  if (!merged.spellcasting.slots || typeof merged.spellcasting.slots !== 'object') merged.spellcasting.slots = {}
+  if (!Array.isArray(merged.spellcasting.spells)) merged.spellcasting.spells = []
+
+  return withCatalogReferences(merged)
+}

@@ -1,0 +1,403 @@
+[
+ {
+  "id": "path_of_the_berserker",
+  "name": "Cammino del berserker",
+  "classId": "barbarian",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "path_of_the_berserker__frenzy"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "path_of_the_berserker__mindless_rage"
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "path_of_the_berserker__retaliation"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "path_of_the_berserker__intimidating_presence"
+    ]
+   }
+  ],
+  "page": 34,
+  "description": "Incanala l'ira in furia violenta L'ira dei barbari che percorrono il Cammino del berserker è diretta principalmente verso la violenza. È un cammino di furia indiscriminata in cui i barbari si esaltano nel caos della battaglia, lasciando che l'ira si impadronisca di loro e li renda più forti."
+ },
+ {
+  "id": "college_of_lore",
+  "name": "Collegio della Sapienza",
+  "classId": "bard",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "college_of_lore__bonus_proficiencies",
+     "college_of_lore__cutting_words"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "college_of_lore__magical_discoveries"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "college_of_lore__peerless_skill"
+    ]
+   }
+  ],
+  "page": 40,
+  "description": "Scandaglia le profondità della conoscenza magica I bardi del Collegio della Sapienza accumulano incantesimi e segreti da varie fonti, come tomi accademici, riti mistici e racconti della tradizione contadina. I membri del collegio si riuniscono nelle biblioteche e nelle università per condividere la loro sapienza con gli altri. Si incontrano anche in occasione di feste popolari e ricevimenti di stato, dove possono denunciare casi di corruzione, smascherare bugie e farsi beffe dei più pomposi esponenti delle autorità."
+ },
+ {
+  "id": "life_domain",
+  "name": "Dominio della Vita",
+  "classId": "cleric",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "life_domain__disciple_of_life",
+     "life_domain__life_domain_spells",
+     "life_domain__preserve_life"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "life_domain__blessed_healer"
+    ]
+   },
+   {
+    "level": 17,
+    "features": [
+     "life_domain__supreme_healing"
+    ]
+   }
+  ],
+  "page": 45,
+  "description": "Allevia le ferite del mondo Il Dominio della Vita si concentra sull'energia positiva che aiuta a sostenere ogni essere vivente del multiverso. I chierici che attingono a questo dominio sono maestri della guarigione e usano la forza vitale per curare molte ferite.\nL'esistenza stessa si basa sull'energia positiva associata a questo dominio, rendendolo adatto a pressoché qualsiasi tradizione religiosa. Questo dominio è associato in particolare alle divinità dell'agricoltura, agli dèi della guarigione o della resistenza e agli dèi della casa e della comunità. La magia di questo dominio viene cercata anche dagli ordini religiosi dei guaritori."
+ },
+ {
+  "id": "circle_of_the_land",
+  "name": "Circolo della Terra",
+  "classId": "druid",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "circle_of_the_land__lands_aid",
+     "circle_of_the_land__circle_of_the_land_spells"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "circle_of_the_land__natural_recovery"
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "circle_of_the_land__natures_ward"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "circle_of_the_land__natures_sanctuary"
+    ]
+   }
+  ],
+  "page": 51,
+  "description": "Celebra la connessione con il mondo naturale Il Circolo della Terra è composto da mistici e sapienti che preservano i riti e le conoscenze dei tempi antichi. Questi druidi si incontrano all'interno di circoli sacri di alberi o monoliti, per rivelarsi in Druidico i segreti primordiali che hanno appreso. I più saggi membri del circolo presiedono come sommi sacerdoti delle comunità."
+ },
+ {
+  "id": "champion",
+  "name": "Campione",
+  "classId": "fighter",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "champion__remarkable_athlete",
+     "champion__improved_critical"
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "champion__additional_fighting_style"
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "champion__heroic_warrior"
+    ]
+   },
+   {
+    "level": 15,
+    "features": [
+     "champion__superior_critical"
+    ]
+   },
+   {
+    "level": 18,
+    "features": [
+     "champion__survivor"
+    ]
+   }
+  ],
+  "page": 55,
+  "description": "Raggiungi l'eccellenza fisica nel combattimento Il campione si concentra sullo sviluppo delle abilità marziali in un'incessante ricerca della vittoria. Unisce un rigoroso addestramento a una condizione fisica eccellente per infliggere colpi devastanti, resistere ai pericoli e ottenere la gloria. Che si tratti di gare atletiche o di battaglie sanguinose, i campioni lottano per la corona del vincitore."
+ },
+ {
+  "id": "thief",
+  "name": "Furfante",
+  "classId": "rogue",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "thief__second_story_work",
+     "thief__fast_hands"
+    ]
+   },
+   {
+    "level": 9,
+    "features": [
+     "thief__supreme_sneak"
+    ]
+   },
+   {
+    "level": 13,
+    "features": [
+     "thief__use_magic_device"
+    ]
+   },
+   {
+    "level": 17,
+    "features": [
+     "thief__thiefs_reflexes"
+    ]
+   }
+  ],
+  "page": 57,
+  "description": "Vai a caccia di tesori nei panni di un autentico avventuriero Grazie alle capacità da scassinatore, cacciatore di tesori ed esploratore, il personaggio ormai rappresenta l'avventuriero per antonomasia. Oltre a vantare agilità e furtività migliorate, ottiene abilità utili per addentrarsi in rovine inesplorate e acquisire il massimo beneficio dagli oggetti magici al loro interno."
+ },
+ {
+  "id": "evoker",
+  "name": "Invocatore",
+  "classId": "wizard",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "evoker__evocation_savant",
+     "evoker__potent_cantrip"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "evoker__sculpt_spells"
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "evoker__empowered_evocation"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "evoker__overchannel"
+    ]
+   }
+  ],
+  "page": 64,
+  "description": "Crea effetti elementali esplosivi Un invocatore concentra i suoi studi sulle magie che generano potenti effetti elementali come un freddo pungente, una fiamma incandescente, un rombo di tuono, un fulmine crepitante o un acido sfrigolante. Alcuni invocatori prestano servizio nelle forze militari come unità di artiglieria in grado di colpire gli eserciti nemici da lontano. Altri usano i loro poteri per proteggere il prossimo, mentre altri ancora li sfruttano per il proprio tornaconto personale."
+ },
+ {
+  "id": "warrior_of_the_open_hand",
+  "name": "Guerriero della Mano Aperta",
+  "classId": "monk",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "warrior_of_the_open_hand__open_hand_technique"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "warrior_of_the_open_hand__wholeness_of_body"
+    ]
+   },
+   {
+    "level": 11,
+    "features": [
+     "warrior_of_the_open_hand__fleet_step"
+    ]
+   },
+   {
+    "level": 17,
+    "features": [
+     "warrior_of_the_open_hand__quivering_palm"
+    ]
+   }
+  ],
+  "page": 68,
+  "description": "Padroneggia le tecniche di combattimento senz'armi I Guerrieri della Mano Aperta sono i maestri del combattimento senz'armi. Apprendono tecniche speciali per spingere e sbilanciare i loro avversari e manipolano la propria energia per proteggersi dai danni."
+ },
+ {
+  "id": "oath_of_devotion",
+  "name": "Giuramento di devozione",
+  "classId": "paladin",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "oath_of_devotion__sacred_weapon",
+     "oath_of_devotion__oath_of_devotion_spells"
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "oath_of_devotion__aura_of_devotion"
+    ]
+   },
+   {
+    "level": 15,
+    "features": [
+     "oath_of_devotion__smite_of_protection"
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "oath_of_devotion__holy_nimbus"
+    ]
+   }
+  ],
+  "page": 73,
+  "description": "Tieni fede agli ideali di giustizia e ordine Il Giuramento di devozione vincola i paladini agli ideali di giustizia e ordine, avvicinandoli all'archetipo del \"cavaliere senza macchia e senza paura\". Si considerano modelli esemplari di condotta e alcuni di loro, nel bene e nel male, applicano gli stessi parametri al resto del mondo.\nMolti di coloro che prestano questo giuramento sono devoti agli dèi della legalità e del bene, e usano i dettami delle loro divinità come misura della propria devozione. Altri, invece, prendono gli angeli come esempi dei propri ideali e integrano immagini di ali angeliche nei propri elmi o stemmi.\nCondividono i seguenti dettami:\n• Che la tua parola sia vincolante come una promessa.\n• Proteggi i deboli e non aver mai paura di agire.\n• Che le tue onorevoli gesta siano da esempio per gli altri."
+ },
+ {
+  "id": "hunter",
+  "name": "Cacciatore",
+  "classId": "ranger",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "hunter__hunters_prey",
+     "hunter__hunters_lore"
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "hunter__defensive_tactics"
+    ]
+   },
+   {
+    "level": 11,
+    "features": [
+     "hunter__superior_hunters_prey"
+    ]
+   },
+   {
+    "level": 15,
+    "features": [
+     "hunter__superior_hunters_defense"
+    ]
+   }
+  ],
+  "page": 78,
+  "description": "Proteggi la natura e le persone dalla distruzione Bracchi la preda sia nelle terre selvagge che in ogni altro luogo, utilizzando le tue abilità di cacciatore per proteggere la natura e le persone dalle forze che intendono distruggerle."
+ },
+ {
+  "id": "draconic_sorcery",
+  "name": "Stregoneria draconica",
+  "classId": "sorcerer",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "draconic_sorcery__draconic_spells",
+     "draconic_sorcery__draconic_resilience"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "draconic_sorcery__elemental_affinity"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "draconic_sorcery__dragon_wings"
+    ]
+   },
+   {
+    "level": 18,
+    "features": [
+     "draconic_sorcery__dragon_companion"
+    ]
+   }
+  ],
+  "page": 84,
+  "description": "Lasciati inebriare dalla magia dei draghi La magia innata dello stregone proviene dal dono di un drago. Potrebbe averla ereditata da un drago antico che, prossimo alla morte, ha conferito il proprio potere magico a lui o a un suo antenato, o magari l'ha assorbito da un luogo pregno di energia draconica o da uno dei tesori di queste creature. Oppure uno dei suoi antenati era un drago."
+ },
+ {
+  "id": "fiend_patron",
+  "name": "Patrono immondo",
+  "classId": "warlock",
+  "levels": [
+   {
+    "level": 3,
+    "features": [
+     "fiend_patron__dark_ones_blessing",
+     "fiend_patron__fiend_spells"
+    ]
+   },
+   {
+    "level": 6,
+    "features": [
+     "fiend_patron__dark_ones_own_luck"
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "fiend_patron__fiendish_resilience"
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "fiend_patron__hurl_through_hell"
+    ]
+   }
+  ],
+  "page": 91,
+  "description": "Stringi un patto con i Piani Inferiori Grazie al patto stretto, il warlock attinge i suoi poteri dai Piani Inferiori, ovvero i regni della perdizione. Potrebbe aver stipulato un accordo con un signore dei demoni, un arcidiavolo o un altro immondo particolarmente potente. Il patrono ha obiettivi malvagi, come la corruzione o la distruzione di tutto (incluso il warlock stesso) e il percorso del personaggio sarà plasmato dalla misura in cui si batterà per sabotarli."
+ }
+]

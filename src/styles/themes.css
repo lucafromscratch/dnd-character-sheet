@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Theme system: every visual value the components use is a CSS variable.
+   Switching theme = swapping which [data-theme] block is active on <body>.
+   Adding a new theme later = adding one more block here. No component
+   needs to change.
+   ========================================================================== */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --bg: #f5f5f4;
+  --surface: #ffffff;
+  --surface-2: #eeeeec;
+  --border: #d8d5d0;
+  --border-strong: #b5b0a8;
+
+  --text: #1c1917;
+  --text-muted: #6b6560;
+
+  --accent: #7c5cff;
+  --accent-text: #ffffff;
+
+  --success: #2a8c46;
+  --warning: #c98a1f;
+  --danger: #c0392b;
+  --info: #2a6a9b;
+
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --bg: #17161a;
+  --surface: #1f1e23;
+  --surface-2: #2a2930;
+  --border: #38363f;
+  --border-strong: #4c4a54;
+
+  --text: #ecebef;
+  --text-muted: #9b98a5;
+
+  --accent: #9b87ff;
+  --accent-text: #17161a;
+
+  --success: #4caf6f;
+  --warning: #e0a83e;
+  --danger: #e0564a;
+  --info: #4d9fd6;
+
+  --shadow: 0 2px 8px rgba(0,0,0,0.4);
+}
+
+/* Shared design tokens: identical in every theme. */
+:root {
+  --radius-sm: 6px;   /* small controls: inputs, buttons, pips */
+  --radius: 10px;     /* cards, tiles, options */
+  --radius-lg: 14px;  /* dialogs and large surfaces */
+  --radius-pill: 999px;
+
+  /* State pips: interactive, touch and read-only indicators. */
+  --pip: 26px;
+  --pip-touch: 40px;
+  --pip-static: 16px;
+
+  /* Selected state: coloured border + soft tint, never a checkbox. */
+  --selected-bg: color-mix(in srgb, var(--accent) 14%, var(--surface));
+
+  /* Any native control left on the page follows the theme accent. */
+  accent-color: var(--accent);
+}
+
+/* Base reset + shared layout rules that read from the variables above */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  /* Keep iOS from inflating text and flashing a grey tap highlight on mobile. */
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+h1, h2, h3, h4, .font-heading {
+  font-family: var(--font-heading);
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }

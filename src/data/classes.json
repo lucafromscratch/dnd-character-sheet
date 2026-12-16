@@ -1,0 +1,5017 @@
+[
+ {
+  "id": "barbarian",
+  "name": "Barbaro",
+  "hitDie": "d12",
+  "primaryAbility": [
+   "str"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "str",
+   "con"
+  ],
+  "armorProficiencies": [
+   "light",
+   "medium",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple",
+   "martial"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "animal_handling",
+    "athletics",
+    "intimidation",
+    "nature",
+    "perception",
+    "survival"
+   ]
+  },
+  "standardArray": {
+   "str": 15,
+   "dex": 13,
+   "con": 14,
+   "int": 10,
+   "wis": 12,
+   "cha": 8
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 15,
+    "items": [
+     {
+      "name": "Ascia bipenne",
+      "quantity": 1,
+      "ref": "greataxe"
+     },
+     {
+      "name": "Asce",
+      "quantity": 4,
+      "ref": "handaxe"
+     },
+     {
+      "name": "Dotazione da esploratore",
+      "quantity": 1,
+      "ref": "explorers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 75
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 2,
+  "columns": [
+   {
+    "key": "rage",
+    "label": "Ire"
+   },
+   {
+    "key": "rageDamage",
+    "label": "Danni dell'ira"
+   },
+   {
+    "key": "weaponMastery",
+    "label": "Padronanza d'armi"
+   }
+  ],
+  "spellcasting": null,
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "unarmored_defense_barbarian",
+     "rage",
+     "weapon_mastery"
+    ],
+    "rage": 2,
+    "rageDamage": "+2",
+    "weaponMastery": 2
+   },
+   {
+    "level": 2,
+    "features": [
+     "reckless_attack",
+     "danger_sense"
+    ],
+    "rage": 2,
+    "rageDamage": "+2",
+    "weaponMastery": 2
+   },
+   {
+    "level": 3,
+    "features": [
+     "primal_knowledge",
+     "subclass_barbarian"
+    ],
+    "rage": 3,
+    "rageDamage": "+2",
+    "weaponMastery": 2
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "rage": 3,
+    "rageDamage": "+2",
+    "weaponMastery": 3
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "fast_movement"
+    ],
+    "rage": 3,
+    "rageDamage": "+2",
+    "weaponMastery": 3
+   },
+   {
+    "level": 6,
+    "features": [],
+    "rage": 4,
+    "rageDamage": "+2",
+    "weaponMastery": 3
+   },
+   {
+    "level": 7,
+    "features": [
+     "instinctive_pounce",
+     "feral_instinct"
+    ],
+    "rage": 4,
+    "rageDamage": "+2",
+    "weaponMastery": 3
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "rage": 4,
+    "rageDamage": "+2",
+    "weaponMastery": 3
+   },
+   {
+    "level": 9,
+    "features": [
+     "brutal_strike"
+    ],
+    "rage": 4,
+    "rageDamage": "+3",
+    "weaponMastery": 3
+   },
+   {
+    "level": 10,
+    "features": [],
+    "rage": 4,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 11,
+    "features": [
+     "relentless_rage"
+    ],
+    "rage": 4,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "rage": 5,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 13,
+    "features": [
+     "improved_brutal_strike"
+    ],
+    "rage": 5,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 14,
+    "features": [],
+    "rage": 5,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 15,
+    "features": [
+     "persistent_rage"
+    ],
+    "rage": 5,
+    "rageDamage": "+3",
+    "weaponMastery": 4
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "rage": 5,
+    "rageDamage": "+4",
+    "weaponMastery": 4
+   },
+   {
+    "level": 17,
+    "features": [
+     "improved_brutal_strike"
+    ],
+    "rage": 6,
+    "rageDamage": "+4",
+    "weaponMastery": 4
+   },
+   {
+    "level": 18,
+    "features": [
+     "indomitable_might"
+    ],
+    "rage": 6,
+    "rageDamage": "+4",
+    "weaponMastery": 4
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "rage": 6,
+    "rageDamage": "+4",
+    "weaponMastery": 4
+   },
+   {
+    "level": 20,
+    "features": [
+     "primal_champion"
+    ],
+    "rage": 6,
+    "rageDamage": "+4",
+    "weaponMastery": 4
+   }
+  ],
+  "multiclass": {
+   "weapons": [
+    "martial"
+   ],
+   "armor": [
+    "shields"
+   ]
+  },
+  "page": 32
+ },
+ {
+  "id": "bard",
+  "name": "Bardo",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "cha"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "dex",
+   "cha"
+  ],
+  "armorProficiencies": [
+   "light"
+  ],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 3,
+   "options": [
+    "acrobatics",
+    "animal_handling",
+    "arcana",
+    "athletics",
+    "deception",
+    "history",
+    "insight",
+    "intimidation",
+    "investigation",
+    "medicine",
+    "nature",
+    "perception",
+    "performance",
+    "persuasion",
+    "religion",
+    "sleight_of_hand",
+    "stealth",
+    "survival"
+   ]
+  },
+  "standardArray": {
+   "str": 8,
+   "dex": 14,
+   "con": 12,
+   "int": 13,
+   "wis": 10,
+   "cha": 15
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 19,
+    "items": [
+     {
+      "name": "Armatura di cuoio",
+      "quantity": 1,
+      "ref": "leather_armor"
+     },
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Strumento a scelta",
+      "toolChoice": true,
+      "quantity": 1,
+      "ref": "musical_instrument"
+     },
+     {
+      "name": "Dotazione da intrattenitore",
+      "quantity": 1,
+      "ref": "entertainers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 90
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "bardicDie",
+    "label": "Dado bardico"
+   },
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "type": "full",
+   "spellList": "bard"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_bard",
+     "bardic_inspiration"
+    ],
+    "bardicDie": "d6",
+    "cantripsKnown": 2,
+    "preparedSpells": 4,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "jack_of_all_trades",
+     "expertise_bard"
+    ],
+    "bardicDie": "d6",
+    "cantripsKnown": 2,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_bard"
+    ],
+    "bardicDie": "d6",
+    "cantripsKnown": 2,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "bardicDie": "d6",
+    "cantripsKnown": 3,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "font_of_inspiration"
+    ],
+    "bardicDie": "d8",
+    "cantripsKnown": 3,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 6,
+    "features": [],
+    "bardicDie": "d8",
+    "cantripsKnown": 3,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "countercharm"
+    ],
+    "bardicDie": "d8",
+    "cantripsKnown": 3,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "bardicDie": "d8",
+    "cantripsKnown": 3,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 9,
+    "features": [
+     "expertise_bard"
+    ],
+    "bardicDie": "d8",
+    "cantripsKnown": 3,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "magical_secrets"
+    ],
+    "bardicDie": "d10",
+    "cantripsKnown": 4,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 11,
+    "features": [],
+    "bardicDie": "d10",
+    "cantripsKnown": 4,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "bardicDie": "d10",
+    "cantripsKnown": 4,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 13,
+    "features": [],
+    "bardicDie": "d10",
+    "cantripsKnown": 4,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 14,
+    "features": [],
+    "bardicDie": "d10",
+    "cantripsKnown": 4,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 15,
+    "features": [],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 17,
+    "features": [],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 19,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 18,
+    "features": [
+     "superior_inspiration"
+    ],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 20,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 21,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "words_of_creation"
+    ],
+    "bardicDie": "d12",
+    "cantripsKnown": 4,
+    "preparedSpells": 22,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   }
+  ],
+  "toolChoice": {
+   "count": 3,
+   "groups": [
+    "musical_instrument"
+   ]
+  },
+  "multiclass": {
+   "armor": [
+    "light"
+   ],
+   "skills": {
+    "count": 1,
+    "options": "any"
+   },
+   "toolChoice": {
+    "count": 1,
+    "groups": [
+     "musical_instrument"
+    ]
+   }
+  },
+  "page": 35
+ },
+ {
+  "id": "cleric",
+  "name": "Chierico",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "wis"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "wis",
+   "cha"
+  ],
+  "armorProficiencies": [
+   "light",
+   "medium",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "insight",
+    "medicine",
+    "persuasion",
+    "religion",
+    "history"
+   ]
+  },
+  "standardArray": {
+   "str": 14,
+   "dex": 8,
+   "con": 13,
+   "int": 10,
+   "wis": 15,
+   "cha": 12
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 7,
+    "items": [
+     {
+      "name": "Giaco di maglia",
+      "quantity": 1,
+      "ref": "chain_shirt"
+     },
+     {
+      "name": "Scudo",
+      "quantity": 1,
+      "ref": "shield"
+     },
+     {
+      "name": "Mazza",
+      "quantity": 1,
+      "ref": "mace"
+     },
+     {
+      "name": "Simbolo sacro",
+      "quantity": 1,
+      "ref": "holy_symbol"
+     },
+     {
+      "name": "Dotazione da sacerdote",
+      "quantity": 1,
+      "ref": "priests_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 110
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "channelDivinity",
+    "label": "Incanalare divinità"
+   },
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "type": "full",
+   "spellList": "cleric"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_cleric",
+     "divine_order"
+    ],
+    "cantripsKnown": 3,
+    "preparedSpells": 4,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "channel_divinity_cleric"
+    ],
+    "channelDivinity": 2,
+    "cantripsKnown": 3,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_cleric"
+    ],
+    "channelDivinity": 2,
+    "cantripsKnown": 3,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 2,
+    "cantripsKnown": 4,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "sear_undead"
+    ],
+    "channelDivinity": 2,
+    "cantripsKnown": 4,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 6,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "blessed_strikes"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 9,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "divine_intervention"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 11,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 13,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 14,
+    "features": [
+     "improved_blessed_strikes"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 15,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 17,
+    "features": [],
+    "channelDivinity": 3,
+    "cantripsKnown": 5,
+    "preparedSpells": 19,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 18,
+    "features": [],
+    "channelDivinity": 4,
+    "cantripsKnown": 5,
+    "preparedSpells": 20,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "channelDivinity": 4,
+    "cantripsKnown": 5,
+    "preparedSpells": 21,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "greater_divine_intervention"
+    ],
+    "channelDivinity": 4,
+    "cantripsKnown": 5,
+    "preparedSpells": 22,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   }
+  ],
+  "multiclass": {
+   "armor": [
+    "light",
+    "medium",
+    "shields"
+   ]
+  },
+  "page": 41
+ },
+ {
+  "id": "druid",
+  "name": "Druido",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "wis"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "int",
+   "wis"
+  ],
+  "armorProficiencies": [
+   "light",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [
+   "herbalism_kit"
+  ],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "animal_handling",
+    "arcana",
+    "insight",
+    "medicine",
+    "nature",
+    "perception",
+    "religion",
+    "survival"
+   ]
+  },
+  "standardArray": {
+   "str": 8,
+   "dex": 12,
+   "con": 14,
+   "int": 13,
+   "wis": 15,
+   "cha": 10
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 9,
+    "items": [
+     {
+      "name": "Armatura di cuoio",
+      "quantity": 1,
+      "ref": "leather_armor"
+     },
+     {
+      "name": "Scudo",
+      "quantity": 1,
+      "ref": "shield"
+     },
+     {
+      "name": "Falcetto",
+      "quantity": 1,
+      "ref": "sickle"
+     },
+     {
+      "name": "Focus druidico (bastone ferrato)",
+      "quantity": 1,
+      "ref": "druidic_focus"
+     },
+     {
+      "name": "Dotazione da esploratore",
+      "quantity": 1,
+      "ref": "explorers_pack"
+     },
+     {
+      "name": "Borsa da erborista",
+      "quantity": 1,
+      "ref": "herbalism_kit"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 50
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "wildShape",
+    "label": "Forma selvatica"
+   },
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "type": "full",
+   "spellList": "druid"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "druidic",
+     "spellcasting_druid",
+     "primal_order"
+    ],
+    "cantripsKnown": 2,
+    "preparedSpells": 4,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "wild_companion",
+     "wild_shape"
+    ],
+    "wildShape": 2,
+    "cantripsKnown": 2,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_druid"
+    ],
+    "wildShape": 2,
+    "cantripsKnown": 2,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "wildShape": 2,
+    "cantripsKnown": 3,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "wild_resurgence"
+    ],
+    "wildShape": 2,
+    "cantripsKnown": 3,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 6,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 3,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "elemental_fury"
+    ],
+    "wildShape": 3,
+    "cantripsKnown": 3,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "wildShape": 3,
+    "cantripsKnown": 3,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 9,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 3,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 10,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 11,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 13,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 14,
+    "features": [],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 15,
+    "features": [
+     "improved_elemental_fury"
+    ],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "wildShape": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 17,
+    "features": [],
+    "wildShape": 4,
+    "cantripsKnown": 4,
+    "preparedSpells": 19,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 18,
+    "features": [
+     "beast_spells"
+    ],
+    "wildShape": 4,
+    "cantripsKnown": 4,
+    "preparedSpells": 20,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "wildShape": 4,
+    "cantripsKnown": 4,
+    "preparedSpells": 21,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "archdruid"
+    ],
+    "wildShape": 4,
+    "cantripsKnown": 4,
+    "preparedSpells": 22,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   }
+  ],
+  "multiclass": {
+   "armor": [
+    "light",
+    "shields"
+   ]
+  },
+  "page": 46
+ },
+ {
+  "id": "fighter",
+  "name": "Guerriero",
+  "hitDie": "d10",
+  "primaryAbility": [
+   "str",
+   "dex"
+  ],
+  "primaryMode": "or",
+  "savingThrows": [
+   "str",
+   "con"
+  ],
+  "armorProficiencies": [
+   "light",
+   "medium",
+   "heavy",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple",
+   "martial"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "acrobatics",
+    "animal_handling",
+    "athletics",
+    "intimidation",
+    "insight",
+    "perception",
+    "persuasion",
+    "survival",
+    "history"
+   ]
+  },
+  "standardArray": {
+   "str": 15,
+   "dex": 14,
+   "con": 13,
+   "int": 8,
+   "wis": 10,
+   "cha": 12
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 4,
+    "items": [
+     {
+      "name": "Cotta di maglia",
+      "quantity": 1,
+      "ref": "chain_mail"
+     },
+     {
+      "name": "Spadone",
+      "quantity": 1,
+      "ref": "greatsword"
+     },
+     {
+      "name": "Mazzafrusto",
+      "quantity": 1,
+      "ref": "flail"
+     },
+     {
+      "name": "Giavellotti",
+      "quantity": 8,
+      "ref": "javelin"
+     },
+     {
+      "name": "Dotazione da avventuriero",
+      "quantity": 1,
+      "ref": "dungeoneers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 11,
+    "items": [
+     {
+      "name": "Armatura di cuoio borchiato",
+      "quantity": 1,
+      "ref": "studded_leather_armor"
+     },
+     {
+      "name": "Scimitarra",
+      "quantity": 1,
+      "ref": "scimitar"
+     },
+     {
+      "name": "Spada corta",
+      "quantity": 1,
+      "ref": "shortsword"
+     },
+     {
+      "name": "Arco lungo",
+      "quantity": 1,
+      "ref": "longbow"
+     },
+     {
+      "name": "Frecce",
+      "quantity": 20,
+      "ref": "arrows"
+     },
+     {
+      "name": "Faretra",
+      "quantity": 1,
+      "ref": "quiver"
+     },
+     {
+      "name": "Dotazione da avventuriero",
+      "quantity": 1,
+      "ref": "dungeoneers_pack"
+     }
+    ]
+   },
+   {
+    "id": "c",
+    "gold": 155
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 3,
+  "columns": [
+   {
+    "key": "secondWind",
+    "label": "Recuperare energie"
+   },
+   {
+    "key": "weaponMastery",
+    "label": "Padronanza d'armi"
+   }
+  ],
+  "spellcasting": null,
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "weapon_mastery",
+     "second_wind",
+     "fighting_style"
+    ],
+    "secondWind": 2,
+    "weaponMastery": 3
+   },
+   {
+    "level": 2,
+    "features": [
+     "action_surge",
+     "tactical_mind"
+    ],
+    "secondWind": 2,
+    "weaponMastery": 3
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_fighter"
+    ],
+    "secondWind": 2,
+    "weaponMastery": 3
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "tactical_shift"
+    ],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 6,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 7,
+    "features": [],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 9,
+    "features": [
+     "indomitable",
+     "tactical_master"
+    ],
+    "secondWind": 3,
+    "weaponMastery": 4
+   },
+   {
+    "level": 10,
+    "features": [],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 11,
+    "features": [
+     "extra_attack_2"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 13,
+    "features": [
+     "studied_attacks",
+     "indomitable_2"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 14,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 15,
+    "features": [],
+    "secondWind": 4,
+    "weaponMastery": 5
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 6
+   },
+   {
+    "level": 17,
+    "features": [
+     "action_surge_2",
+     "indomitable_3"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 6
+   },
+   {
+    "level": 18,
+    "features": [],
+    "secondWind": 4,
+    "weaponMastery": 6
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 6
+   },
+   {
+    "level": 20,
+    "features": [
+     "extra_attack_3"
+    ],
+    "secondWind": 4,
+    "weaponMastery": 6
+   }
+  ],
+  "multiclass": {
+   "weapons": [
+    "martial"
+   ],
+   "armor": [
+    "light",
+    "medium",
+    "shields"
+   ]
+  },
+  "page": 53
+ },
+ {
+  "id": "rogue",
+  "name": "Ladro",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "dex"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "dex",
+   "int"
+  ],
+  "armorProficiencies": [
+   "light"
+  ],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [
+   "thieves_tools"
+  ],
+  "skillChoices": {
+   "count": 4,
+   "options": [
+    "acrobatics",
+    "athletics",
+    "stealth",
+    "investigation",
+    "deception",
+    "intimidation",
+    "insight",
+    "perception",
+    "persuasion",
+    "sleight_of_hand"
+   ]
+  },
+  "standardArray": {
+   "str": 12,
+   "dex": 15,
+   "con": 13,
+   "int": 14,
+   "wis": 10,
+   "cha": 8
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 8,
+    "items": [
+     {
+      "name": "Armatura di cuoio",
+      "quantity": 1,
+      "ref": "leather_armor"
+     },
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Spada corta",
+      "quantity": 1,
+      "ref": "shortsword"
+     },
+     {
+      "name": "Arco corto",
+      "quantity": 1,
+      "ref": "shortbow"
+     },
+     {
+      "name": "Frecce",
+      "quantity": 20,
+      "ref": "arrows"
+     },
+     {
+      "name": "Faretra",
+      "quantity": 1,
+      "ref": "quiver"
+     },
+     {
+      "name": "Arnesi da scasso",
+      "quantity": 1,
+      "ref": "thieves_tools"
+     },
+     {
+      "name": "Dotazione da scassinatore",
+      "quantity": 1,
+      "ref": "burglars_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 100
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 2,
+  "columns": [
+   {
+    "key": "sneakAttack",
+    "label": "Attacco furtivo"
+   },
+   {
+    "key": "weaponMastery",
+    "label": "Padronanza d'armi"
+   }
+  ],
+  "spellcasting": null,
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "sneak_attack",
+     "thieves_cant",
+     "expertise_rogue",
+     "weapon_mastery"
+    ],
+    "sneakAttack": "1d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 2,
+    "features": [
+     "cunning_action"
+    ],
+    "sneakAttack": "1d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 3,
+    "features": [
+     "steady_aim",
+     "subclass_rogue"
+    ],
+    "sneakAttack": "2d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "sneakAttack": "2d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 5,
+    "features": [
+     "cunning_strike",
+     "uncanny_dodge"
+    ],
+    "sneakAttack": "3d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 6,
+    "features": [
+     "expertise_rogue"
+    ],
+    "sneakAttack": "3d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 7,
+    "features": [
+     "reliable_talent",
+     "evasion"
+    ],
+    "sneakAttack": "4d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "sneakAttack": "4d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 9,
+    "features": [],
+    "sneakAttack": "5d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 10,
+    "features": [
+     "asi"
+    ],
+    "sneakAttack": "5d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 11,
+    "features": [
+     "improved_cunning_strike"
+    ],
+    "sneakAttack": "6d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "sneakAttack": "6d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 13,
+    "features": [],
+    "sneakAttack": "7d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 14,
+    "features": [
+     "devious_strikes"
+    ],
+    "sneakAttack": "7d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 15,
+    "features": [
+     "slippery_mind"
+    ],
+    "sneakAttack": "8d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "sneakAttack": "8d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 17,
+    "features": [],
+    "sneakAttack": "9d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 18,
+    "features": [
+     "elusive"
+    ],
+    "sneakAttack": "9d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "sneakAttack": "1 0d6",
+    "weaponMastery": 2
+   },
+   {
+    "level": 20,
+    "features": [
+     "stroke_of_luck"
+    ],
+    "sneakAttack": "10d6",
+    "weaponMastery": 2
+   }
+  ],
+  "weaponProficiencyNote": "Da guerra con proprietà accurata o leggera",
+  "multiclass": {
+   "armor": [
+    "light"
+   ],
+   "skills": {
+    "count": 1,
+    "options": "class"
+   },
+   "tools": [
+    "thieves_tools"
+   ]
+  },
+  "page": 55
+ },
+ {
+  "id": "wizard",
+  "name": "Mago",
+  "hitDie": "d6",
+  "primaryAbility": [
+   "int"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "int",
+   "wis"
+  ],
+  "armorProficiencies": [],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "arcana",
+    "investigation",
+    "insight",
+    "medicine",
+    "nature",
+    "religion",
+    "history"
+   ]
+  },
+  "standardArray": {
+   "str": 8,
+   "dex": 12,
+   "con": 13,
+   "int": 15,
+   "wis": 14,
+   "cha": 10
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 5,
+    "items": [
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Focus arcano (bastone ferrato)",
+      "quantity": 1,
+      "ref": "arcane_focus"
+     },
+     {
+      "name": "Veste",
+      "quantity": 1,
+      "ref": "robe"
+     },
+     {
+      "name": "Libro degli incantesimi",
+      "quantity": 1
+     },
+     {
+      "name": "Dotazione da studioso",
+      "quantity": 1,
+      "ref": "scholars_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 55
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "int",
+   "type": "full",
+   "spellList": "wizard"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "ritual_adept",
+     "spellcasting_wizard",
+     "arcane_recovery"
+    ],
+    "cantripsKnown": 3,
+    "preparedSpells": 4,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "scholar"
+    ],
+    "cantripsKnown": 3,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_wizard"
+    ],
+    "cantripsKnown": 3,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "cantripsKnown": 4,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "memorize_spell"
+    ],
+    "cantripsKnown": 4,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 6,
+    "features": [],
+    "cantripsKnown": 4,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 7,
+    "features": [],
+    "cantripsKnown": 4,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "cantripsKnown": 4,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 9,
+    "features": [],
+    "cantripsKnown": 4,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 10,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 11,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "cantripsKnown": 5,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 13,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 14,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 15,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 19,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "cantripsKnown": 5,
+    "preparedSpells": 21,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 17,
+    "features": [],
+    "cantripsKnown": 5,
+    "preparedSpells": 22,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 18,
+    "features": [
+     "spell_mastery"
+    ],
+    "cantripsKnown": 5,
+    "preparedSpells": 23,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "cantripsKnown": 5,
+    "preparedSpells": 24,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "signature_spells"
+    ],
+    "cantripsKnown": 5,
+    "preparedSpells": 25,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   }
+  ],
+  "multiclass": {},
+  "page": 59
+ },
+ {
+  "id": "monk",
+  "name": "Monaco",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "dex",
+   "wis"
+  ],
+  "primaryMode": "and",
+  "savingThrows": [
+   "str",
+   "dex"
+  ],
+  "armorProficiencies": [],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "acrobatics",
+    "athletics",
+    "stealth",
+    "insight",
+    "religion",
+    "history"
+   ]
+  },
+  "standardArray": {
+   "str": 12,
+   "dex": 15,
+   "con": 13,
+   "int": 10,
+   "wis": 14,
+   "cha": 8
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 11,
+    "items": [
+     {
+      "name": "Lancia",
+      "quantity": 1,
+      "ref": "spear"
+     },
+     {
+      "name": "Pugnali",
+      "quantity": 5,
+      "ref": "dagger"
+     },
+     {
+      "name": "Strumento a scelta",
+      "toolChoice": true,
+      "quantity": 1
+     },
+     {
+      "name": "Dotazione da esploratore",
+      "quantity": 1,
+      "ref": "explorers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 50
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "martialArts",
+    "label": "Arti marziali"
+   },
+   {
+    "key": "focusPoints",
+    "label": "Punti concentrazione"
+   },
+   {
+    "key": "unarmoredMovement",
+    "label": "Movimento senza armatura"
+   }
+  ],
+  "spellcasting": null,
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "martial_arts",
+     "unarmored_defense_monk"
+    ],
+    "martialArts": "1d6"
+   },
+   {
+    "level": 2,
+    "features": [
+     "monks_focus",
+     "uncanny_metabolism",
+     "unarmored_movement"
+    ],
+    "martialArts": "1d6",
+    "focusPoints": 2,
+    "unarmoredMovement": "+3 m"
+   },
+   {
+    "level": 3,
+    "features": [
+     "deflect_attacks",
+     "subclass_monk"
+    ],
+    "martialArts": "1d6",
+    "focusPoints": 3,
+    "unarmoredMovement": "+3 m"
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi",
+     "slow_fall"
+    ],
+    "martialArts": "1d6",
+    "focusPoints": 4,
+    "unarmoredMovement": "+3 m"
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "stunning_strike"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 5,
+    "unarmoredMovement": "+3 m"
+   },
+   {
+    "level": 6,
+    "features": [
+     "empowered_strikes"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 6,
+    "unarmoredMovement": "+4, 5 m"
+   },
+   {
+    "level": 7,
+    "features": [
+     "evasion"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 7,
+    "unarmoredMovement": "+4, 5 m"
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 8,
+    "unarmoredMovement": "+4, 5 m"
+   },
+   {
+    "level": 9,
+    "features": [
+     "acrobatic_movement"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 9,
+    "unarmoredMovement": "+4,5 m"
+   },
+   {
+    "level": 10,
+    "features": [
+     "self_restoration",
+     "heightened_focus"
+    ],
+    "martialArts": "1d8",
+    "focusPoints": 10,
+    "unarmoredMovement": "+ 6 m"
+   },
+   {
+    "level": 11,
+    "features": [],
+    "martialArts": "1d10",
+    "focusPoints": 11,
+    "unarmoredMovement": "+ 6 m"
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "martialArts": "1d10",
+    "focusPoints": 12,
+    "unarmoredMovement": "+ 6 m"
+   },
+   {
+    "level": 13,
+    "features": [
+     "deflect_energy"
+    ],
+    "martialArts": "1d10",
+    "focusPoints": 13,
+    "unarmoredMovement": "+ 6 m"
+   },
+   {
+    "level": 14,
+    "features": [
+     "disciplined_survivor"
+    ],
+    "martialArts": "1d10",
+    "focusPoints": 14,
+    "unarmoredMovement": "+7, 5 m"
+   },
+   {
+    "level": 15,
+    "features": [
+     "perfect_focus"
+    ],
+    "martialArts": "1d10",
+    "focusPoints": 15,
+    "unarmoredMovement": "+7, 5 m"
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "martialArts": "1d10",
+    "focusPoints": 16,
+    "unarmoredMovement": "+7, 5 m"
+   },
+   {
+    "level": 17,
+    "features": [],
+    "martialArts": "1d12",
+    "focusPoints": 17,
+    "unarmoredMovement": "+7, 5 m"
+   },
+   {
+    "level": 18,
+    "features": [
+     "superior_defense"
+    ],
+    "martialArts": "1d12",
+    "focusPoints": 18,
+    "unarmoredMovement": "+9 m"
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "martialArts": "1d12",
+    "focusPoints": 19,
+    "unarmoredMovement": "+9 m"
+   },
+   {
+    "level": 20,
+    "features": [
+     "body_and_mind"
+    ],
+    "martialArts": "1d12",
+    "focusPoints": 20,
+    "unarmoredMovement": "+9 m"
+   }
+  ],
+  "weaponProficiencyNote": "Da guerra con proprietà leggera",
+  "toolChoice": {
+   "count": 1,
+   "groups": [
+    "artisan",
+    "musical_instrument"
+   ]
+  },
+  "multiclass": {},
+  "page": 66
+ },
+ {
+  "id": "paladin",
+  "name": "Paladino",
+  "hitDie": "d10",
+  "primaryAbility": [
+   "str",
+   "cha"
+  ],
+  "primaryMode": "and",
+  "savingThrows": [
+   "wis",
+   "cha"
+  ],
+  "armorProficiencies": [
+   "light",
+   "medium",
+   "heavy",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple",
+   "martial"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "athletics",
+    "intimidation",
+    "insight",
+    "medicine",
+    "persuasion",
+    "religion"
+   ]
+  },
+  "standardArray": {
+   "str": 15,
+   "dex": 10,
+   "con": 13,
+   "int": 8,
+   "wis": 12,
+   "cha": 14
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 9,
+    "items": [
+     {
+      "name": "Cotta di maglia",
+      "quantity": 1,
+      "ref": "chain_mail"
+     },
+     {
+      "name": "Scudo",
+      "quantity": 1,
+      "ref": "shield"
+     },
+     {
+      "name": "Spada lunga",
+      "quantity": 1,
+      "ref": "longsword"
+     },
+     {
+      "name": "Giavellotti",
+      "quantity": 6,
+      "ref": "javelin"
+     },
+     {
+      "name": "Simbolo sacro",
+      "quantity": 1,
+      "ref": "holy_symbol"
+     },
+     {
+      "name": "Dotazione da sacerdote",
+      "quantity": 1,
+      "ref": "priests_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 150
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 2,
+  "columns": [
+   {
+    "key": "channelDivinity",
+    "label": "Incanalare divinità"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   },
+   {
+    "key": "weaponMastery",
+    "label": "Padronanza d'armi"
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "type": "half",
+   "spellList": "paladin"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "lay_on_hands",
+     "spellcasting_paladin",
+     "weapon_mastery"
+    ],
+    "preparedSpells": 2,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 2,
+    "features": [
+     "paladins_smite",
+     "fighting_style"
+    ],
+    "preparedSpells": 3,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 3,
+    "features": [
+     "channel_divinity_paladin",
+     "subclass_paladin"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 4,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack",
+     "faithful_steed"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 6,
+    "features": [
+     "aura_of_protection"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 7,
+    "features": [],
+    "channelDivinity": 2,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 9,
+    "features": [
+     "abjure_foes"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 10,
+    "features": [
+     "aura_of_courage"
+    ],
+    "channelDivinity": 2,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 11,
+    "features": [
+     "radiant_strikes"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 13,
+    "features": [],
+    "channelDivinity": 3,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 14,
+    "features": [
+     "restoring_touch"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 15,
+    "features": [],
+    "channelDivinity": 3,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 17,
+    "features": [],
+    "channelDivinity": 3,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 18,
+    "features": [
+     "aura_expansion"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "channelDivinity": 3,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 20,
+    "features": [],
+    "channelDivinity": 3,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   }
+  ],
+  "multiclass": {
+   "weapons": [
+    "martial"
+   ],
+   "armor": [
+    "light",
+    "medium",
+    "shields"
+   ]
+  },
+  "page": 70
+ },
+ {
+  "id": "ranger",
+  "name": "Ranger",
+  "hitDie": "d10",
+  "primaryAbility": [
+   "dex",
+   "wis"
+  ],
+  "primaryMode": "and",
+  "savingThrows": [
+   "str",
+   "dex"
+  ],
+  "armorProficiencies": [
+   "light",
+   "medium",
+   "shields"
+  ],
+  "weaponProficiencies": [
+   "simple",
+   "martial"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 3,
+   "options": [
+    "animal_handling",
+    "athletics",
+    "stealth",
+    "investigation",
+    "insight",
+    "nature",
+    "perception",
+    "survival"
+   ]
+  },
+  "standardArray": {
+   "str": 12,
+   "dex": 15,
+   "con": 13,
+   "int": 8,
+   "wis": 14,
+   "cha": 10
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 7,
+    "items": [
+     {
+      "name": "Armatura di cuoio borchiato",
+      "quantity": 1,
+      "ref": "studded_leather_armor"
+     },
+     {
+      "name": "Scimitarra",
+      "quantity": 1,
+      "ref": "scimitar"
+     },
+     {
+      "name": "Spada corta",
+      "quantity": 1,
+      "ref": "shortsword"
+     },
+     {
+      "name": "Arco lungo",
+      "quantity": 1,
+      "ref": "longbow"
+     },
+     {
+      "name": "Frecce",
+      "quantity": 20,
+      "ref": "arrows"
+     },
+     {
+      "name": "Faretra",
+      "quantity": 1,
+      "ref": "quiver"
+     },
+     {
+      "name": "Focus druidico (rametto di vischio)",
+      "quantity": 1,
+      "ref": "druidic_focus"
+     },
+     {
+      "name": "Dotazione da esploratore",
+      "quantity": 1,
+      "ref": "explorers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 150
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 2,
+  "columns": [
+   {
+    "key": "favoredEnemies",
+    "label": "Nemici prescelti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   },
+   {
+    "key": "weaponMastery",
+    "label": "Padronanza d'armi"
+   }
+  ],
+  "spellcasting": {
+   "ability": "wis",
+   "type": "half",
+   "spellList": "ranger"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_ranger",
+     "favored_enemy",
+     "weapon_mastery"
+    ],
+    "favoredEnemies": 2,
+    "preparedSpells": 2,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 2,
+    "features": [
+     "deft_explorer",
+     "fighting_style"
+    ],
+    "favoredEnemies": 2,
+    "preparedSpells": 3,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_ranger"
+    ],
+    "favoredEnemies": 2,
+    "preparedSpells": 4,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "favoredEnemies": 2,
+    "preparedSpells": 5,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 5,
+    "features": [
+     "extra_attack"
+    ],
+    "favoredEnemies": 3,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 6,
+    "features": [
+     "roving"
+    ],
+    "favoredEnemies": 3,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 7,
+    "features": [],
+    "favoredEnemies": 3,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "favoredEnemies": 3,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 9,
+    "features": [
+     "expertise_ranger"
+    ],
+    "favoredEnemies": 4,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 10,
+    "features": [
+     "tireless"
+    ],
+    "favoredEnemies": 4,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 11,
+    "features": [],
+    "favoredEnemies": 4,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "favoredEnemies": 4,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 13,
+    "features": [
+     "relentless_hunter"
+    ],
+    "favoredEnemies": 5,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 14,
+    "features": [
+     "natures_veil"
+    ],
+    "favoredEnemies": 5,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 15,
+    "features": [],
+    "favoredEnemies": 5,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "favoredEnemies": 5,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 17,
+    "features": [
+     "precise_hunter"
+    ],
+    "favoredEnemies": 6,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 18,
+    "features": [
+     "feral_senses"
+    ],
+    "favoredEnemies": 6,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "favoredEnemies": 6,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   },
+   {
+    "level": 20,
+    "features": [
+     "foe_slayer"
+    ],
+    "favoredEnemies": 6,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "weaponMastery": 2
+   }
+  ],
+  "multiclass": {
+   "weapons": [
+    "martial"
+   ],
+   "armor": [
+    "light",
+    "medium",
+    "shields"
+   ],
+   "skills": {
+    "count": 1,
+    "options": "class"
+   }
+  },
+  "page": 75
+ },
+ {
+  "id": "sorcerer",
+  "name": "Stregone",
+  "hitDie": "d6",
+  "primaryAbility": [
+   "cha"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "con",
+   "cha"
+  ],
+  "armorProficiencies": [],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "arcana",
+    "deception",
+    "intimidation",
+    "insight",
+    "persuasion",
+    "religion"
+   ]
+  },
+  "standardArray": {
+   "str": 10,
+   "dex": 13,
+   "con": 14,
+   "int": 8,
+   "wis": 12,
+   "cha": 15
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 28,
+    "items": [
+     {
+      "name": "Lancia",
+      "quantity": 1,
+      "ref": "spear"
+     },
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Focus arcano (cristallo)",
+      "quantity": 1,
+      "ref": "arcane_focus"
+     },
+     {
+      "name": "Dotazione da avventuriero",
+      "quantity": 1,
+      "ref": "dungeoneers_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 50
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "sorceryPoints",
+    "label": "Punti stregoneria"
+   },
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "type": "full",
+   "spellList": "sorcerer"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "spellcasting_sorcerer",
+     "innate_sorcery"
+    ],
+    "cantripsKnown": 4,
+    "preparedSpells": 2,
+    "spellSlots": [
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 2,
+    "features": [
+     "font_of_magic",
+     "metamagic"
+    ],
+    "sorceryPoints": 2,
+    "cantripsKnown": 4,
+    "preparedSpells": 4,
+    "spellSlots": [
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_sorcerer"
+    ],
+    "sorceryPoints": 3,
+    "cantripsKnown": 4,
+    "preparedSpells": 6,
+    "spellSlots": [
+     4,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "sorceryPoints": 4,
+    "cantripsKnown": 5,
+    "preparedSpells": 7,
+    "spellSlots": [
+     4,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 5,
+    "features": [
+     "sorcerous_restoration"
+    ],
+    "sorceryPoints": 5,
+    "cantripsKnown": 5,
+    "preparedSpells": 9,
+    "spellSlots": [
+     4,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 6,
+    "features": [],
+    "sorceryPoints": 6,
+    "cantripsKnown": 5,
+    "preparedSpells": 10,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 7,
+    "features": [
+     "sorcery_incarnate"
+    ],
+    "sorceryPoints": 7,
+    "cantripsKnown": 5,
+    "preparedSpells": 11,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "sorceryPoints": 8,
+    "cantripsKnown": 5,
+    "preparedSpells": 12,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 9,
+    "features": [],
+    "sorceryPoints": 9,
+    "cantripsKnown": 5,
+    "preparedSpells": 14,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     1,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 10,
+    "features": [
+     "metamagic"
+    ],
+    "sorceryPoints": 10,
+    "cantripsKnown": 6,
+    "preparedSpells": 15,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 11,
+    "features": [],
+    "sorceryPoints": 11,
+    "cantripsKnown": 6,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "sorceryPoints": 12,
+    "cantripsKnown": 6,
+    "preparedSpells": 16,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 13,
+    "features": [],
+    "sorceryPoints": 13,
+    "cantripsKnown": 6,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 14,
+    "features": [],
+    "sorceryPoints": 14,
+    "cantripsKnown": 6,
+    "preparedSpells": 17,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     0,
+     0
+    ]
+   },
+   {
+    "level": 15,
+    "features": [],
+    "sorceryPoints": 15,
+    "cantripsKnown": 6,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "sorceryPoints": 16,
+    "cantripsKnown": 6,
+    "preparedSpells": 18,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     0
+    ]
+   },
+   {
+    "level": 17,
+    "features": [
+     "metamagic"
+    ],
+    "sorceryPoints": 17,
+    "cantripsKnown": 6,
+    "preparedSpells": 19,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 18,
+    "features": [],
+    "sorceryPoints": 18,
+    "cantripsKnown": 6,
+    "preparedSpells": 20,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "sorceryPoints": 19,
+    "cantripsKnown": 6,
+    "preparedSpells": 21,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     1,
+     1,
+     1
+    ]
+   },
+   {
+    "level": 20,
+    "features": [
+     "arcane_apotheosis"
+    ],
+    "sorceryPoints": 20,
+    "cantripsKnown": 6,
+    "preparedSpells": 22,
+    "spellSlots": [
+     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     1,
+     1
+    ]
+   }
+  ],
+  "multiclass": {},
+  "page": 79
+ },
+ {
+  "id": "warlock",
+  "name": "Warlock",
+  "hitDie": "d8",
+  "primaryAbility": [
+   "cha"
+  ],
+  "primaryMode": "single",
+  "savingThrows": [
+   "wis",
+   "cha"
+  ],
+  "armorProficiencies": [
+   "light"
+  ],
+  "weaponProficiencies": [
+   "simple"
+  ],
+  "toolProficiencies": [],
+  "skillChoices": {
+   "count": 2,
+   "options": [
+    "arcana",
+    "investigation",
+    "deception",
+    "intimidation",
+    "nature",
+    "religion",
+    "history"
+   ]
+  },
+  "standardArray": {
+   "str": 8,
+   "dex": 14,
+   "con": 13,
+   "int": 12,
+   "wis": 10,
+   "cha": 15
+  },
+  "startingEquipment": [
+   {
+    "id": "a",
+    "gold": 15,
+    "items": [
+     {
+      "name": "Armatura di cuoio",
+      "quantity": 1,
+      "ref": "leather_armor"
+     },
+     {
+      "name": "Falcetto",
+      "quantity": 1,
+      "ref": "sickle"
+     },
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Focus arcano (globo)",
+      "quantity": 1,
+      "ref": "arcane_focus"
+     },
+     {
+      "name": "Libro (scienze occulte)",
+      "quantity": 1,
+      "ref": "book"
+     },
+     {
+      "name": "Dotazione da studioso",
+      "quantity": 1,
+      "ref": "scholars_pack"
+     }
+    ]
+   },
+   {
+    "id": "b",
+    "gold": 100
+   }
+  ],
+  "subclassLevel": 3,
+  "weaponMasteryChoices": 0,
+  "columns": [
+   {
+    "key": "eldritchInvocations",
+    "label": "Suppliche occulte"
+   },
+   {
+    "key": "cantripsKnown",
+    "label": "Trucchetti"
+   },
+   {
+    "key": "preparedSpells",
+    "label": "Incantesimi preparati"
+   }
+  ],
+  "spellcasting": {
+   "ability": "cha",
+   "type": "pact",
+   "spellList": "warlock"
+  },
+  "levels": [
+   {
+    "level": 1,
+    "features": [
+     "pact_magic",
+     "eldritch_invocations"
+    ],
+    "eldritchInvocations": 1,
+    "cantripsKnown": 2,
+    "preparedSpells": 2,
+    "pactSlots": {
+     "count": 1,
+     "level": 1
+    }
+   },
+   {
+    "level": 2,
+    "features": [
+     "magical_cunning"
+    ],
+    "eldritchInvocations": 3,
+    "cantripsKnown": 2,
+    "preparedSpells": 3,
+    "pactSlots": {
+     "count": 2,
+     "level": 1
+    }
+   },
+   {
+    "level": 3,
+    "features": [
+     "subclass_warlock"
+    ],
+    "eldritchInvocations": 3,
+    "cantripsKnown": 2,
+    "preparedSpells": 4,
+    "pactSlots": {
+     "count": 2,
+     "level": 2
+    }
+   },
+   {
+    "level": 4,
+    "features": [
+     "asi"
+    ],
+    "eldritchInvocations": 3,
+    "cantripsKnown": 3,
+    "preparedSpells": 5,
+    "pactSlots": {
+     "count": 2,
+     "level": 2
+    }
+   },
+   {
+    "level": 5,
+    "features": [],
+    "eldritchInvocations": 5,
+    "cantripsKnown": 3,
+    "preparedSpells": 6,
+    "pactSlots": {
+     "count": 2,
+     "level": 3
+    }
+   },
+   {
+    "level": 6,
+    "features": [],
+    "eldritchInvocations": 5,
+    "cantripsKnown": 3,
+    "preparedSpells": 7,
+    "pactSlots": {
+     "count": 2,
+     "level": 3
+    }
+   },
+   {
+    "level": 7,
+    "features": [],
+    "eldritchInvocations": 6,
+    "cantripsKnown": 3,
+    "preparedSpells": 8,
+    "pactSlots": {
+     "count": 2,
+     "level": 4
+    }
+   },
+   {
+    "level": 8,
+    "features": [
+     "asi"
+    ],
+    "eldritchInvocations": 6,
+    "cantripsKnown": 3,
+    "preparedSpells": 9,
+    "pactSlots": {
+     "count": 2,
+     "level": 4
+    }
+   },
+   {
+    "level": 9,
+    "features": [
+     "contact_patron"
+    ],
+    "eldritchInvocations": 7,
+    "cantripsKnown": 3,
+    "preparedSpells": 10,
+    "pactSlots": {
+     "count": 2,
+     "level": 5
+    }
+   },
+   {
+    "level": 10,
+    "features": [],
+    "eldritchInvocations": 7,
+    "cantripsKnown": 4,
+    "preparedSpells": 10,
+    "pactSlots": {
+     "count": 2,
+     "level": 5
+    }
+   },
+   {
+    "level": 11,
+    "features": [
+     "mystic_arcanum"
+    ],
+    "eldritchInvocations": 7,
+    "cantripsKnown": 4,
+    "preparedSpells": 11,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 12,
+    "features": [
+     "asi"
+    ],
+    "eldritchInvocations": 8,
+    "cantripsKnown": 4,
+    "preparedSpells": 11,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 13,
+    "features": [
+     "mystic_arcanum_7"
+    ],
+    "eldritchInvocations": 8,
+    "cantripsKnown": 4,
+    "preparedSpells": 12,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 14,
+    "features": [],
+    "eldritchInvocations": 8,
+    "cantripsKnown": 4,
+    "preparedSpells": 12,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 15,
+    "features": [
+     "mystic_arcanum_8"
+    ],
+    "eldritchInvocations": 9,
+    "cantripsKnown": 4,
+    "preparedSpells": 13,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 16,
+    "features": [
+     "asi"
+    ],
+    "eldritchInvocations": 9,
+    "cantripsKnown": 4,
+    "preparedSpells": 13,
+    "pactSlots": {
+     "count": 3,
+     "level": 5
+    }
+   },
+   {
+    "level": 17,
+    "features": [
+     "mystic_arcanum_9"
+    ],
+    "eldritchInvocations": 9,
+    "cantripsKnown": 4,
+    "preparedSpells": 14,
+    "pactSlots": {
+     "count": 4,
+     "level": 5
+    }
+   },
+   {
+    "level": 18,
+    "features": [],
+    "eldritchInvocations": 10,
+    "cantripsKnown": 4,
+    "preparedSpells": 14,
+    "pactSlots": {
+     "count": 4,
+     "level": 5
+    }
+   },
+   {
+    "level": 19,
+    "features": [
+     "epic_boon"
+    ],
+    "eldritchInvocations": 10,
+    "cantripsKnown": 4,
+    "preparedSpells": 15,
+    "pactSlots": {
+     "count": 4,
+     "level": 5
+    }
+   },
+   {
+    "level": 20,
+    "features": [
+     "eldritch_master"
+    ],
+    "eldritchInvocations": 10,
+    "cantripsKnown": 4,
+    "preparedSpells": 15,
+    "pactSlots": {
+     "count": 4,
+     "level": 5
+    }
+   }
+  ],
+  "multiclass": {
+   "armor": [
+    "light"
+   ]
+  },
+  "page": 85
+ }
+]

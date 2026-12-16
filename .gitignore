@@ -1,0 +1,30 @@
+# Dependencies (regenerated with npm install)
+node_modules/
+
+# Build output (regenerated with npm run build)
+dist/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Editor/IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env (not used yet, but standard to ignore)
+.env
+.env.local
+
+# Pacchetti di dati privati, anche se copiati qui per errore
+*.dndpack.json
+tests-private/
+*.pdf
+*.bundle
+dnd-private-data/
+App-dnd-privati*.zip
+App-dnd-fasi-*.zip

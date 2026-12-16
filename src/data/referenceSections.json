@@ -1,0 +1,75 @@
+{
+ "class": {
+  "title": "Classi",
+  "introduction": "La classe determina il dado vita, le competenze e i privilegi che il personaggio ottiene salendo di livello.",
+  "pages": "SRD 5.2.1 · 32–92",
+  "sections": [],
+  "classDescriptions": {}
+ },
+ "subclass": {
+  "title": "Sottoclassi",
+  "introduction": "Ogni classe del catalogo di base include una specializzazione disponibile dal 3º livello.",
+  "pages": "SRD 5.2.1 · 32–92",
+  "sections": []
+ },
+ "species": {
+  "title": "Specie",
+  "introduction": "Ogni specie ha un tipo di creatura, una taglia, una velocità e tratti speciali.",
+  "pages": "SRD 5.2.1 · 94–97",
+  "sections": []
+ },
+ "background": {
+  "title": "Background",
+  "introduction": "Il background determina le opzioni per gli aumenti di caratteristica, le competenze, il talento di Origine e parte dell’equipaggiamento.",
+  "pages": "SRD 5.2.1 · 93",
+  "sections": []
+ },
+ "feat": {
+  "title": "Talenti",
+  "introduction": "Controlla la categoria del talento e gli eventuali prerequisiti prima di sceglierlo.",
+  "pages": "SRD 5.2.1 · 98–100",
+  "sections": []
+ },
+ "spell": {
+  "title": "Incantesimi",
+  "introduction": "Le descrizioni riportano il tempo di lancio, la gittata, le componenti, la durata e gli effetti.",
+  "pages": "SRD 5.2.1 · 118–201",
+  "sections": []
+ },
+ "weapon": {
+  "title": "Armi",
+  "introduction": "La scheda di ogni arma indica i danni, le proprietà e la padronanza.",
+  "pages": "SRD 5.2.1 · 101–104",
+  "sections": []
+ },
+ "armor": {
+  "title": "Armature",
+  "introduction": "La Classe Armatura dipende dall’armatura indossata, dallo scudo e, in alcuni casi, dalla Destrezza.",
+  "pages": "SRD 5.2.1 · 104–105",
+  "sections": []
+ },
+ "tool": {
+  "title": "Strumenti",
+  "introduction": "La competenza in uno strumento consente di aggiungere il bonus di competenza alle prove che lo utilizzano.",
+  "pages": "SRD 5.2.1 · 105–107",
+  "sections": []
+ },
+ "gear": {
+  "title": "Attrezzatura",
+  "introduction": "Consulta il peso e il costo degli oggetti per preparare il tuo equipaggiamento.",
+  "pages": "SRD 5.2.1 · 107–114",
+  "sections": []
+ },
+ "condition": {
+  "title": "Condizioni",
+  "introduction": "Le condizioni modificano temporaneamente le capacità di una creatura.",
+  "pages": "SRD 5.2.1 · 202–219",
+  "sections": []
+ },
+ "rule": {
+  "title": "Regole",
+  "introduction": "Consulta le proprietà delle armi e gli effetti delle padronanze.",
+  "pages": "SRD 5.2.1 · 101–104",
+  "sections": []
+ }
+}

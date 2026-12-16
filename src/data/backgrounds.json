@@ -1,0 +1,236 @@
+[
+ {
+  "id": "acolyte",
+  "name": "Accolito",
+  "abilityScoreOptions": [
+   "int",
+   "wis",
+   "cha"
+  ],
+  "skillProficiencies": [
+   "insight",
+   "religion"
+  ],
+  "toolProficiency": {
+   "id": "calligraphers_supplies"
+  },
+  "feat": "magic_initiate",
+  "featChoice": "cleric",
+  "equipment": {
+   "a": {
+    "items": [
+     {
+      "name": "Scorte da calligrafo",
+      "quantity": 1,
+      "ref": "calligraphers_supplies"
+     },
+     {
+      "name": "Libro (preghiere)",
+      "quantity": 1,
+      "ref": "book"
+     },
+     {
+      "name": "Simbolo sacro",
+      "quantity": 1,
+      "ref": "holy_symbol"
+     },
+     {
+      "name": "Pergamena (10 fogli)",
+      "quantity": 1,
+      "ref": "parchment"
+     },
+     {
+      "name": "Tunica",
+      "quantity": 1,
+      "ref": "robe"
+     }
+    ],
+    "gold": 8
+   },
+   "b": {
+    "gold": 50
+   }
+  },
+  "page": 93,
+  "description": "Punteggi di caratteristica: Intelligenza, Saggezza, Carisma\nTalento: Iniziato alla magia (chierico) (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Intuizione e Religione\nCompetenza negli strumenti: scorte da calligrafo\nEquipaggiamento: a scelta tra A e B: (A) scorte da calligrafo, libro (preghiere), simbolo sacro, pergamena (10 fogli), tunica, 8 mo; o (B) 50 mo",
+  "text": "Punteggi di caratteristica: Intelligenza, Saggezza, Carisma\nTalento: Iniziato alla magia (chierico) (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Intuizione e Religione\nCompetenza negli strumenti: scorte da calligrafo\nEquipaggiamento: a scelta tra A e B: (A) scorte da calligrafo, libro (preghiere), simbolo sacro, pergamena (10 fogli), tunica, 8 mo; o (B) 50 mo"
+ },
+ {
+  "id": "criminal",
+  "name": "Criminale",
+  "abilityScoreOptions": [
+   "dex",
+   "con",
+   "int"
+  ],
+  "skillProficiencies": [
+   "stealth",
+   "sleight_of_hand"
+  ],
+  "toolProficiency": {
+   "id": "thieves_tools"
+  },
+  "feat": "alert",
+  "equipment": {
+   "a": {
+    "items": [
+     {
+      "name": "Pugnali",
+      "quantity": 2,
+      "ref": "dagger"
+     },
+     {
+      "name": "Arnesi da scasso",
+      "quantity": 1,
+      "ref": "thieves_tools"
+     },
+     {
+      "name": "Piede di porco",
+      "quantity": 1,
+      "ref": "crowbar"
+     },
+     {
+      "name": "Borse",
+      "quantity": 2,
+      "ref": "pouch"
+     },
+     {
+      "name": "Abiti da viaggiatore",
+      "quantity": 1,
+      "ref": "travelers_clothes"
+     }
+    ],
+    "gold": 16
+   },
+   "b": {
+    "gold": 50
+   }
+  },
+  "page": 93,
+  "description": "Punteggi di caratteristica: Destrezza, Costituzione, Intelligenza\nTalento: Allerta (vedi \"Talenti\")\nCompetenze nelle abilità: Rapidità di mano e Furtività\nCompetenza negli strumenti: arnesi da scasso\nEquipaggiamento: a scelta tra A e B: (A) 2 pugnali, arnesi da scasso, piede di porco, 2 borse, abiti da viaggiatore, 16 mo; o (B) 50 mo",
+  "text": "Punteggi di caratteristica: Destrezza, Costituzione, Intelligenza\nTalento: Allerta (vedi \"Talenti\")\nCompetenze nelle abilità: Rapidità di mano e Furtività\nCompetenza negli strumenti: arnesi da scasso\nEquipaggiamento: a scelta tra A e B: (A) 2 pugnali, arnesi da scasso, piede di porco, 2 borse, abiti da viaggiatore, 16 mo; o (B) 50 mo"
+ },
+ {
+  "id": "sage",
+  "name": "Sapiente",
+  "abilityScoreOptions": [
+   "con",
+   "int",
+   "wis"
+  ],
+  "skillProficiencies": [
+   "arcana",
+   "history"
+  ],
+  "toolProficiency": {
+   "id": "calligraphers_supplies"
+  },
+  "feat": "magic_initiate",
+  "featChoice": "wizard",
+  "equipment": {
+   "a": {
+    "items": [
+     {
+      "name": "Bastone ferrato",
+      "quantity": 1,
+      "ref": "quarterstaff"
+     },
+     {
+      "name": "Scorte da calligrafo",
+      "quantity": 1,
+      "ref": "calligraphers_supplies"
+     },
+     {
+      "name": "Libro (storia)",
+      "quantity": 1,
+      "ref": "book"
+     },
+     {
+      "name": "Pergamena (8 fogli)",
+      "quantity": 1,
+      "ref": "parchment"
+     },
+     {
+      "name": "Tunica",
+      "quantity": 1,
+      "ref": "robe"
+     }
+    ],
+    "gold": 8
+   },
+   "b": {
+    "gold": 50
+   }
+  },
+  "page": 93,
+  "description": "Punteggi di caratteristica: Costituzione, Intelligenza, Saggezza\nTalento: Iniziato alla magia (mago) (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Arcano e Storia\nCompetenza negli strumenti: scorte da calligrafo\nEquipaggiamento: a scelta tra A e B: (A) bastone ferrato, scorte da calligrafo, libro (storia) pergamena (8 fogli), tunica, 8 mo; o (B) 50 mo",
+  "text": "Punteggi di caratteristica: Costituzione, Intelligenza, Saggezza\nTalento: Iniziato alla magia (mago) (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Arcano e Storia\nCompetenza negli strumenti: scorte da calligrafo\nEquipaggiamento: a scelta tra A e B: (A) bastone ferrato, scorte da calligrafo, libro (storia) pergamena (8 fogli), tunica, 8 mo; o (B) 50 mo"
+ },
+ {
+  "id": "soldier",
+  "name": "Soldato",
+  "abilityScoreOptions": [
+   "str",
+   "dex",
+   "con"
+  ],
+  "skillProficiencies": [
+   "athletics",
+   "intimidation"
+  ],
+  "toolProficiency": {
+   "id": "gaming_set",
+   "variant": true
+  },
+  "feat": "savage_attacker",
+  "equipment": {
+   "a": {
+    "items": [
+     {
+      "name": "Lancia",
+      "quantity": 1,
+      "ref": "spear"
+     },
+     {
+      "name": "Arco corto",
+      "quantity": 1,
+      "ref": "shortbow"
+     },
+     {
+      "name": "Frecce",
+      "quantity": 20,
+      "ref": "arrows"
+     },
+     {
+      "name": "Gioco (lo stesso scelto)",
+      "toolChoice": true,
+      "quantity": 1,
+      "ref": "gaming_set"
+     },
+     {
+      "name": "Borsa del guaritore",
+      "quantity": 1,
+      "ref": "healers_kit"
+     },
+     {
+      "name": "Faretra",
+      "quantity": 1,
+      "ref": "quiver"
+     },
+     {
+      "name": "Abiti da viaggiatore",
+      "quantity": 1,
+      "ref": "travelers_clothes"
+     }
+    ],
+    "gold": 14
+   },
+   "b": {
+    "gold": 50
+   }
+  },
+  "page": 93,
+  "description": "Punteggi di caratteristica: Forza, Destrezza, Costituzione\nTalento: Aggressore selvaggio (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Atletica e Intimidire\nCompetenza negli strumenti: Un tipo di gioco a scelta (vedi \"Equipaggiamento\")\nEquipaggiamento: a scelta tra A e B: (A) lancia, arco corto, 20 frecce, gioco (lo stesso scelto sopra), borsa del guaritore, faretra, abiti da viaggiatore, 14 mo; o (B) 50 mo",
+  "text": "Punteggi di caratteristica: Forza, Destrezza, Costituzione\nTalento: Aggressore selvaggio (vedi capitolo \"Talenti\")\nCompetenze nelle abilità: Atletica e Intimidire\nCompetenza negli strumenti: Un tipo di gioco a scelta (vedi \"Equipaggiamento\")\nEquipaggiamento: a scelta tra A e B: (A) lancia, arco corto, 20 frecce, gioco (lo stesso scelto sopra), borsa del guaritore, faretra, abiti da viaggiatore, 14 mo; o (B) 50 mo"
+ }
+]

@@ -1,0 +1,442 @@
+[
+ {
+  "id": "dragonborn__draconic_ancestry",
+  "name": "Discendenza draconica",
+  "choice": {
+   "type": "option",
+   "count": 1,
+   "options": [
+    {
+     "id": "blue",
+     "name": "Blu (Fulmine)"
+    },
+    {
+     "id": "bronze",
+     "name": "Bronzo (Fulmine)"
+    },
+    {
+     "id": "black",
+     "name": "Nero (Acido)"
+    },
+    {
+     "id": "brass",
+     "name": "Ottone (Fuoco)"
+    },
+    {
+     "id": "copper",
+     "name": "Rame (Acido)"
+    },
+    {
+     "id": "green",
+     "name": "Verde (Veleno)"
+    },
+    {
+     "id": "silver",
+     "name": "Argento (Freddo)"
+    },
+    {
+     "id": "gold",
+     "name": "Oro (Fuoco)"
+    },
+    {
+     "id": "red",
+     "name": "Rosso (Fuoco)"
+    },
+    {
+     "id": "white",
+     "name": "Bianco (Freddo)"
+    }
+   ]
+  },
+  "page": 94,
+  "description": "Il personaggio discende da un progenitore draconico. Scegli la tipologia dalla tabella Antenati draconici. La tua decisione definisce il tipo soffio e il tratto di resistenza ai danni, ma anche l'aspetto del personaggio."
+ },
+ {
+  "id": "dragonborn__breath_weapon",
+  "name": "Soffio",
+  "page": 94,
+  "description": "Quando il personaggio esegue l'azione di Attacco durante il turno, può sostituire uno dei suoi attacchi con un'esalazione di energia magica in un cono di 4,5 metri o in una linea lunga 9 metri e larga 1,5 (puoi scegliere la forma a ogni utilizzo). Ogni creatura nell'area deve effettuare un tiro salvezza su Destrezza (CD 8 più il modificatore di Costituzione e il bonus di competenza del personaggio). In caso di fallimento, vengono inflitti 1d10 danni del tipo determinato dal tratto Discendenza draconica. In caso di successo, subisce soltanto la metà di quei danni. I danni aumentano di 1d10 quando il personaggio raggiunge il 5º livello (2d10), l'11º livello (3d10) e il 17º livello (4d10). Il personaggio può utilizzare il Soffio un numero di volte pari al valore del suo bonus di competenza e recuperare tutti gli utilizzi spesi quando completa un riposo lungo."
+ },
+ {
+  "id": "dragonborn__damage_resistance",
+  "name": "Resistenza ai danni",
+  "page": 94,
+  "description": "Il personaggio dispone di resistenza ai danni del tipo determinato dal tratto Discendenza draconica."
+ },
+ {
+  "id": "darkvision",
+  "name": "Scurovisione",
+  "page": 94,
+  "description": "La gittata della scurovisione dipende dalla specie e dal lignaggio scelto."
+ },
+ {
+  "id": "dragonborn__draconic_flight",
+  "name": "Volo draconico",
+  "level": 5,
+  "page": 94,
+  "description": "Quando il personaggio raggiunge il 5º livello, può incanalare dell'energia draconica per volare temporaneamente. Come azione bonus, può far spuntare delle ali spettrali dalla sua schiena che durano per 10 minuti, fino al momento in cui decide di farle scomparire (nessuna azione richiesta) o finché non diventa incapacitato. Durante quel periodo, è dotato di una velocità di volo pari alla sua velocità. L'aspetto delle ali varia in base al tipo di energia del Soffio. Dopo aver usato questo tratto, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "elf__elven_lineage",
+  "name": "Lignaggio elfico",
+  "choice": {
+   "type": "option",
+   "count": 1,
+   "options": [
+    {
+     "id": "drow",
+     "name": "Drow",
+     "summary": "Scurovisione 36 m\nLuci danzanti\nLivello 3 · Luminescenza\nLivello 5 · Oscurità",
+     "grants": [
+      {
+       "text": "Scurovisione 36 m"
+      },
+      {
+       "spell": "dancing_lights"
+      },
+      {
+       "spell": "faerie_fire",
+       "level": 3
+      },
+      {
+       "spell": "darkness",
+       "level": 5
+      }
+     ]
+    },
+    {
+     "id": "high_elf",
+     "name": "Elfo alto",
+     "summary": "Trucchetto da mago a scelta (sostituibile a ogni riposo lungo)\nLivello 3 · Individuazione del magico\nLivello 5 · Passo velato",
+     "grants": [
+      {
+       "spellChoice": {
+        "class": "wizard",
+        "level": 0,
+        "note": "sostituibile a ogni riposo lungo"
+       }
+      },
+      {
+       "spell": "detect_magic",
+       "level": 3
+      },
+      {
+       "spell": "misty_step",
+       "level": 5
+      }
+     ]
+    },
+    {
+     "id": "wood_elf",
+     "name": "Elfo dei boschi",
+     "summary": "Velocità 10,5 m\nArtificio druidico\nLivello 3 · Passo veloce\nLivello 5 · Passare senza tracce",
+     "speed": 35,
+     "grants": [
+      {
+       "text": "Velocità 10,5 m"
+      },
+      {
+       "spell": "druidcraft"
+      },
+      {
+       "spell": "longstrider",
+       "level": 3
+      },
+      {
+       "spell": "pass_without_trace",
+       "level": 5
+      }
+     ]
+    }
+   ]
+  },
+  "page": 94,
+  "description": "Come parte di un lignaggio, è dotato di abilità soprannaturali. Scegli un lignaggio dalla tabella Lignaggi elfici. Il personaggio otterrà il beneficio di 1º livello di quel determinato lignaggio. Quando raggiunge i livelli 3 e 5, apprenderà un incantesimo di livello superiore, come mostrato nella tabella. Tale incantesimo è sempre considerato come preparato. Può lanciarlo una volta senza consumare uno slot incantesimo e ne recupera l'utilizzo in questo modo dopo aver completato un riposo lungo. Può anche lanciarlo usando gli slot incantesimo a sua disposizione del livello appropriato. La caratteristica da incantatore del personaggio può essere Intelligenza, Saggezza o Carisma per gli incantesimi lanciati con questo tratto (decidi l'abilità quando scegli il lignaggio)."
+ },
+ {
+  "id": "elf__fey_ancestry",
+  "name": "Retaggio fatato",
+  "page": 94,
+  "description": "Dispone di vantaggio ai tiri salvezza eseguiti per evitare o terminare la condizione affascinato su se stesso."
+ },
+ {
+  "id": "elf__keen_senses",
+  "name": "Sensi acuti",
+  "choice": {
+   "type": "skill",
+   "count": 1,
+   "options": [
+    "insight",
+    "perception",
+    "survival"
+   ]
+  },
+  "page": 94,
+  "description": "Ha competenza nelle abilità Intuizione, Percezione o Sopravvivenza."
+ },
+ {
+  "id": "elf__trance",
+  "name": "Trance",
+  "page": 94,
+  "description": "Non ha bisogno di dormire e la magia non può farlo addormentare. Può completare un riposo lungo in 4 ore rimanendo in uno stato di trance meditativa, durante il quale resta cosciente."
+ },
+ {
+  "id": "gnome__gnomish_cunning",
+  "name": "Astuzia gnomesca",
+  "page": 95,
+  "description": "Dispone di vantaggio a i tiri salvezza su Intelligenza, Saggezza e Carisma."
+ },
+ {
+  "id": "gnome__gnomish_lineage",
+  "name": "Lignaggio gnomesco",
+  "choice": {
+   "type": "option",
+   "count": 1,
+   "options": [
+    {
+     "id": "forest_gnome",
+     "name": "Gnomo delle foreste",
+     "summary": "Illusione minore\nParlare con gli animali (sempre preparato)",
+     "grants": [
+      {
+       "spell": "minor_illusion"
+      },
+      {
+       "spell": "speak_with_animals",
+       "note": "sempre preparato"
+      }
+     ]
+    },
+    {
+     "id": "rock_gnome",
+     "name": "Gnomo delle rocce",
+     "summary": "Riparare\nPrestidigitazione\nPuò creare piccoli congegni meccanici",
+     "grants": [
+      {
+       "spell": "mending"
+      },
+      {
+       "spell": "prestidigitation"
+      },
+      {
+       "text": "Può creare piccoli congegni meccanici"
+      }
+     ]
+    }
+   ]
+  },
+  "page": 95,
+  "description": "Come parte di un lignaggio, è dotato di abilità soprannaturali. Scegli una delle opzioni seguenti. A prescindere da quella selezionata, la caratteristica da incantatore del personaggio può essere Intelligenza, Saggezza o Carisma per gli incantesimi lanciati con questo tratto (decidi l'abilità quando scegli il lignaggio): Gnomo delle foreste. Il personaggio conosce il trucchetto illusione minore. Inoltre, l'incantesimo parlare con gli animali è sempre considerato come preparato. Può lanciarlo senza consumare uno slot incantesimo un numero di volte pari al suo bonus di competenza e riacquista tutti gli usi spesi al termine di un riposo lungo. Può anche lanciare l'incantesimo usando uno qualsiasi degli slot incantesimo a sua disposizione. Gnomo delle rocce. Conosce i trucchetti riparare e prestidigitazione. Inoltre, può impiegare 10 minuti di lancio di prestidigitazione per creare un piccolo dispositivo meccanico (CA 5, 1 PF), come un giocattolo, un accendifuoco o un carillon. Una volta creato, puoi determinare il suo effetto scegliendolo fra quelli di prestidigitazione. Il dispositivo lo produrrà ogni volta che il personaggio o un'altra creatura utilizza un'azione bonus per attivarlo a contatto. Se l'effetto selezionato presenta ulteriori opzioni, puoi sceglierne una al momento della creazione del congegno. Per esempio, puoi selezionare l'effetto di accensione o spegnimento e decidere quale dei due applicare. Il dispositivo creato non può eseguirli entrambi. Il personaggio può avere in contemporanea fino a tre oggetti del genere. Ciascuno si smantella 8 ore dopo la sua creazione o finché non lo fa il personaggio stesso con un'azione di Contatto o Utilizzo."
+ },
+ {
+  "id": "goliath__powerful_build",
+  "name": "Costituzione robusta",
+  "page": 95,
+  "description": "Ha vantaggio a qualsiasi prova di caratteristica effettuata per non essere afferrato. Inoltre, la capacità di trasporto del personaggio è quella di una taglia superiore."
+ },
+ {
+  "id": "goliath__giant_ancestry",
+  "name": "Discendenza gigantica",
+  "choice": {
+   "type": "option",
+   "count": 1,
+   "options": [
+    {
+     "id": "frosts_chill",
+     "name": "Brivido gelante (gigante del gelo)"
+    },
+    {
+     "id": "hills_tumble",
+     "name": "Forza della collina (gigante delle colline)"
+    },
+    {
+     "id": "fires_burn",
+     "name": "Fuoco bruciante (gigante del fuoco)"
+    },
+    {
+     "id": "stones_endurance",
+     "name": "Resistenza della pietra (gigante delle pietre)"
+    },
+    {
+     "id": "clouds_jaunt",
+     "name": "Salta-nuvole (gigante delle nuvole)"
+    },
+    {
+     "id": "storms_thunder",
+     "name": "Tuono tempestoso (gigante delle tempeste)"
+    }
+   ]
+  },
+  "page": 95,
+  "description": "Il personaggio discende dai giganti. Sceglie uno dei seguenti doni soprannaturali derivati dal suo retaggio. Il personaggio può utilizzare il beneficio un numero di volte pari al valore del suo bonus di competenza e recupera tutti gli utilizzi spesi quando completa un riposo lungo: Brivido gelante (gigante del gelo). Quando colpisce un bersaglio con un tiro per colpire e gli infligge dei danni, può anche infliggergli 1d6 danni da freddo e ridurre la sua velocità di 3 metri fino all'inizio del proprio turno successivo. Forza della collina (gigante delle colline). Quando colpisce una creatura di taglia Grande o inferiore con un tiro per colpire e le infligge dei danni, quest'ultima può cadere prona. Fuoco bruciante (gigante del fuoco). Quando colpisce un bersaglio con un tiro per colpire e gli infligge dei danni, può anche infliggergli 1d10 danni da fuoco. Resistenza della pietra (gigante delle pietre). Quando subisce danni, può usare una reazione per tirare 1d12. Aggiungi il suo modificatore di Costituzione al numero ottenuto e sottrai il totale ai danni subiti. Salta-nuvole (gigante delle nuvole). Come azione bonus, può teletrasportarsi magicamente di un massimo di 9 metri fino a uno spazio libero che è in grado di vedere. Tuono tempestoso (gigante delle tempeste). Quando subisce danni da una creatura entro 18 metri da sé, può usare una reazione per infliggerle 1d8 danni da tuono."
+ },
+ {
+  "id": "goliath__large_form",
+  "name": "Forma Grande",
+  "level": 5,
+  "page": 95,
+  "description": "A partire dal 5º livello, come azione bonus può diventare di taglia Grande se si trova in uno spazio abbastanza ampio. La trasformazione dura per 10 minuti o finché non la interrompe (nessuna azione richiesta). Per tutta la sua durata, ottiene vantaggio alle prove di Forza e la sua velocità aumenta di 3 metri. Dopo aver usato questo tratto, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "halfling__halfling_nimbleness",
+  "name": "Agilità halfling",
+  "page": 96,
+  "description": "Può attraversare lo spazio occupato da qualsiasi creatura più grande di lui, ma non può soffermarcisi."
+ },
+ {
+  "id": "halfling__brave",
+  "name": "Coraggioso",
+  "page": 96,
+  "description": "Dispone di vantaggio ai tiri salvezza eseguiti per evitare o terminare la condizione spaventato su se stesso."
+ },
+ {
+  "id": "halfling__luck",
+  "name": "Fortuna",
+  "page": 96,
+  "description": "Quando effettui una prova con d20 e ottieni 1, puoi ritirare il dado e devi utilizzare il nuovo risultato."
+ },
+ {
+  "id": "halfling__naturally_stealthy",
+  "name": "Furtività innata",
+  "page": 96,
+  "description": "Può effettuare l'azione di Nascondersi anche se è oscurato solo da una singola creatura, purché questa sia più grande di lui di almeno una taglia."
+ },
+ {
+  "id": "dwarf__stonecunning",
+  "name": "Esperto minatore",
+  "page": 96,
+  "description": "Come azione bonus, il personaggio ottiene percezione tellurica con un raggio di 18 metri per 10 minuti. Per poterla utilizzare, deve trovarsi su una superficie di pietra o toccarla. La pietra deve essere naturale o lavorata. Il personaggio può utilizzare questa azione bonus un numero di volte pari al valore del suo bonus di competenza, recuperando tutti gli utilizzi spesi quando completa un riposo lungo."
+ },
+ {
+  "id": "dwarf__dwarven_resilience",
+  "name": "Resilienza nanica",
+  "page": 96,
+  "description": "Ha resistenza ai danni da veleno. Dispone di vantaggio sui tiri salvezza eseguiti per evitare o terminare la condizione avvelenato su se stesso."
+ },
+ {
+  "id": "dwarf__dwarven_toughness",
+  "name": "Robustezza nanica",
+  "page": 96,
+  "description": "I punti ferita massimi di un nano aumentano di 1 e aumentano di nuovo di 1 ogni volta che acquisisce un livello."
+ },
+ {
+  "id": "orc__relentless_endurance",
+  "name": "Resistenza implacabile",
+  "page": 96,
+  "description": "Quando scende a 0 punti ferita ma non viene ucciso sul colpo, può decidere di rimanere a 1 punto ferita. Dopo averlo usato, non può riutilizzare questo tratto prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "orc__adrenaline_rush",
+  "name": "Scarica di adrenalina",
+  "page": 96,
+  "description": "L'orco può utilizzare l'azione di Scatto come azione bonus. Ogni volta che lo fa, ottiene un numero di punti ferita temporanei pari al suo bonus di competenza. Il personaggio può usare questo tratto un numero di volte pari al valore del suo bonus di competenza e recupera tutti gli utilizzi spesi quando completa un riposo breve o lungo."
+ },
+ {
+  "id": "tiefling__fiendish_legacy",
+  "name": "Retaggio immondo",
+  "choice": {
+   "type": "option",
+   "count": 1,
+   "options": [
+    {
+     "id": "abyssal",
+     "name": "Abissale",
+     "summary": "Resistenza ai danni veleno\nSpruzzo velenoso\nLivello 3 · Raggio di infermità\nLivello 5 · Blocca persone",
+     "grants": [
+      {
+       "text": "Resistenza ai danni veleno"
+      },
+      {
+       "spell": "poison_spray"
+      },
+      {
+       "spell": "ray_of_sickness",
+       "level": 3
+      },
+      {
+       "spell": "hold_person",
+       "level": 5
+      }
+     ]
+    },
+    {
+     "id": "chthonic",
+     "name": "Ctonio",
+     "summary": "Resistenza ai danni necrotico\nTocco gelido\nLivello 3 · Vita falsata\nLivello 5 · Raggio di affaticamento",
+     "grants": [
+      {
+       "text": "Resistenza ai danni necrotico"
+      },
+      {
+       "spell": "chill_touch"
+      },
+      {
+       "spell": "false_life",
+       "level": 3
+      },
+      {
+       "spell": "ray_of_enfeeblement",
+       "level": 5
+      }
+     ]
+    },
+    {
+     "id": "infernal",
+     "name": "Infernale",
+     "summary": "Resistenza ai danni fuoco\nDardo di fuoco\nLivello 3 · Intimorire infernale\nLivello 5 · Oscurità",
+     "grants": [
+      {
+       "text": "Resistenza ai danni fuoco"
+      },
+      {
+       "spell": "fire_bolt"
+      },
+      {
+       "spell": "hellish_rebuke",
+       "level": 3
+      },
+      {
+       "spell": "darkness",
+       "level": 5
+      }
+     ]
+    }
+   ]
+  },
+  "page": 96,
+  "description": "Grazie alla sua discendenza è dotato di abilità soprannaturali. Scegli un retaggio dalla tabella Retaggi immondi. Dopodiché, il personaggio otterrà il beneficio di 1º livello del retaggio selezionato.\nQuando raggiunge i livelli 3 e 5, apprenderà un incantesimo di livello superiore, come mostrato nella tabella. Tale incantesimo è sempre considerato come preparato. Può lanciarlo una volta senza consumare uno slot incantesimo e ne recupera l'utilizzo in questo modo dopo aver completato un riposo lungo. Può anche lanciarlo usando gli slot incantesimo a sua disposizione del livello appropriato. La caratteristica da incantatore del personaggio può essere Intelligenza, Saggezza o Carisma per gli incantesimi lanciati con questo tratto (decidi l'abilità quando scegli il retaggio)."
+ },
+ {
+  "id": "tiefling__otherworldly_presence",
+  "name": "Presenza ultraterrena",
+  "page": 96,
+  "description": "Conosce il trucchetto taumaturgia. Quando lo lancia sfruttando questo tratto, l'incantesimo utilizza la stessa caratteristica da incantatore del tratto Retaggio immondo."
+ },
+ {
+  "id": "human__resourceful",
+  "name": "Intraprendente",
+  "page": 97,
+  "description": "Ottiene Ispirazione eroica ogni volta che completa un riposo lungo."
+ },
+ {
+  "id": "human__skillful",
+  "name": "Pluriabilità",
+  "choice": {
+   "type": "skill",
+   "count": 1,
+   "options": "any"
+  },
+  "page": 97,
+  "description": "Acquisisce competenza in un'abilità a sua scelta."
+ },
+ {
+  "id": "human__versatile",
+  "name": "Versatile",
+  "choice": {
+   "type": "feat",
+   "category": "origin"
+  },
+  "page": 97,
+  "description": "Ottiene un talento Origini a sua scelta (vedi capitolo \"Talenti\"). È consigliato il talento Abile."
+ }
+]

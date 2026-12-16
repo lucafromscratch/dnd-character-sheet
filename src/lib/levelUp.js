@@ -1,0 +1,470 @@
+// Avanzamento di livello e multiclasse: dalla scheda e dalle scelte dell'utente a una modifica (patch) della scheda.
+import { getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELLS } from './dataAccess.js'
+import { abilityMod } from './dndCalc.js'
+import { meetsMulticlassPrerequisites } from './multiclass.js'
+import {
+  createDraft, featChoiceSelections, featChoiceState, getRequirements, getProgression, getSpellRequirements, validateClassSelections,
+} from './characterBuilder.js'
+import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
+import {
+  normalizeEffectsInput,
+  normalizeFeatBenefits,
+  normalizeSavingThrows,
+  resolveFeatBenefits,
+} from './effectAdapter.js'
+import { applyEffects } from './effects.js'
+import { applyEffectPatch, applySavingThrowPatch, applySkillPatch } from './effectPatch.js'
+import { calculateCharacterArmorClass } from './armorClass.js'
+import { inspectCharacterCatalog } from './characterCatalog.js'
+
+const maxHitDie = (classId) => Number(getClass(classId)?.hitDie.slice(1) ?? 0)
+const invalidSubclass = draft => draft.subclassId && getSubclass(draft.subclassId)?.classId !== draft.classId
+const resolvedFeatBenefitEffects = (feat, selections, context, selectionState, onDiagnostic) => {
+  const resolved = resolveFeatBenefits(feat, {
+    ...(selections ?? {}),
+    ...selectionState,
+  }, { onDiagnostic, context })
+  return normalizeEffectsInput({
+    featBenefits: resolved,
+    ...context,
+  }, { onDiagnostic })
+}
+export const totalLevel = (character) => character.classes.reduce((sum, c) => sum + c.level, 0)
+
+const hpBonusPerLevel = (character) => {
+  let bonus = 0
+  if (character.features.some((f) => f.id?.endsWith('__dwarven_toughness'))) bonus += 1
+  return bonus
+}
+
+const ownedStatisticEffects = (features, onDiagnostic) => features.flatMap((feature) => {
+  const feat = getFeat(feature.id)
+  const definitions = feature.customFeat ? feature.benefits : feat?.benefits
+  const benefits = Array.isArray(definitions)
+    ? definitions.filter((benefit) => benefit?.type === 'modifyStatistic')
+    : []
+  if (!benefits.length) return []
+  return normalizeFeatBenefits(benefits, {
+    source: feature.customFeat ? feature.source : `feat:${feat.id}`,
+    level: feature.level ?? 1,
+    choiceId: feat.id,
+  }, onDiagnostic)
+})
+
+const hpStatisticBonusPerLevel = (features) =>
+  ownedStatisticEffects(features).reduce((bonus, effect) =>
+    effect.target === 'hp.max' && effect.mode === 'perLevel'
+      ? bonus + effect.value
+      : bonus, 0)
+
+/** Bozza per prendere un livello in più in una classe che il personaggio ha già. */
+export const levelUpDraft = (character, classId) => {
+  const entry = character.classes.find((c) => c.classId === classId)
+  if (!entry || !getClass(classId) || invalidSubclass(entry)) return null
+  const level = entry.level + 1
+  const choices = Object.values(character.featureChoices ?? {}).flat()
+  const maneuverFeature = Object.keys(character.featureChoices ?? {}).find((id) => findSubclassFeature(id)?.choice?.catalog === 'maneuvers')
+  return {
+    ...createDraft(), classId, level, fromLevel: level, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), subclassId: entry.subclassId || '', knownSubclass: entry.subclassId || '', backgroundId: '',
+    knownSkills: Object.keys(character.skillProfSources ?? {}),
+    knownExpertise: Object.entries(character.skillProfSources ?? {}).filter(([, list]) => list.some((s) => s.level >= 2)).map(([skill]) => skill),
+    knownSavingThrows: Object.entries(character.savingThrowProfs ?? {}).filter(([, proficient]) => proficient).map(([ability]) => ability),
+    knownMasteries: [...(character.weaponMasteries ?? [])], knownStyles: choices,
+    knownManeuvers: maneuverFeature ? [...character.featureChoices[maneuverFeature]] : [],
+  }
+}
+
+/** Bozza per aggiungere una nuova classe (primo livello come multiclasse). */
+export const multiclassDraft = (character, classId) => ({
+  ...createDraft(), classId, level: 1, multiclass: true, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), backgroundId: '',
+  knownSkills: Object.keys(character.skillProfSources ?? {}), knownMasteries: [...(character.weaponMasteries ?? [])],
+  knownStyles: Object.values(character.featureChoices ?? {}).flat(),
+})
+
+/** Bozza per la prima classe di una scheda ancora senza classi (scheda vuota). */
+export const firstClassDraft = (character, classId) => ({
+  ...createDraft(), classId, level: 1, backgroundId: '', knownSkills: Object.keys(character.skillProfSources ?? {}),
+})
+
+/** Le classi che si possono aggiungere, con il motivo se non si può (requisiti di caratteristica non soddisfatti). */
+export const multiclassOptions = (character, classes) =>
+  classes.filter((c) => !character.classes.some((e) => e.classId === c.id)).map((c) => ({
+    cls: c, allowed: meetsMulticlassPrerequisites([...character.classes.map((e) => e.classId), c.id], character.abilities),
+  }))
+
+/** PF guadagnati: media del dado (o tiro), Costituzione e bonus statici per livello. */
+export const hpGain = (character, classId, { method = 'average', roll = 1 } = {}) => {
+  const die = maxHitDie(classId)
+  if (!die) return 0
+  const bonusPerLevel = hpBonusPerLevel(character) + hpStatisticBonusPerLevel(character.features)
+  // il primo livello del primo personaggio dà sempre il massimo del dado
+  if (character.classes.length === 0) return Math.max(1, die + abilityMod(character.abilities.con) + bonusPerLevel)
+  const base = method === 'roll' ? Math.min(die, Math.max(1, roll)) : Math.floor(die / 2) + 1
+  return Math.max(1, base + abilityMod(character.abilities.con) + bonusPerLevel)
+}
+
+export const validateLevelUp = (draft) => {
+  if (!draft || !getClass(draft.classId)) return ['class']
+  if (invalidSubclass(draft)) return ['subclass']
+  const req = getRequirements(draft)
+  if (!req) return ['class']
+  return validateClassSelections(draft, req, { levelUp: true })
+}
+
+/** Privilegi nuovi che il livello concede (senza i segnaposto delle scelte, che compaiono come scelta effettuata). */
+export const newFeatures = (character, draft) => {
+  if (!draft || invalidSubclass(draft)) return []
+  const progression = getProgression(draft)
+  if (!progression) return []
+  const entry = character.classes.find((c) => c.classId === draft.classId)
+  const subclassIsNew = Boolean(draft.subclassId && !entry?.subclassId)
+  return progression.features
+    .filter((f) => (f.source.startsWith('subclass:') && subclassIsNew) || f.level >= (draft.fromLevel ?? 1))
+    .filter((f) => {
+      const record = findFeature(f.id) ?? findSubclassFeature(f.id)
+      return !(record?.choice?.type === 'abilityScoreImprovement' || f.id.startsWith('subclass_') || record?.choice?.category === 'epic_boon')
+    })
+    .filter((f, i, all) => all.findIndex((g) => g.id === f.id && g.source === f.source) === i)
+    .filter((f) => !character.features.some((e) => e.id === f.id && e.source === f.source))
+}
+
+/**
+ * Calcola la modifica da applicare alla scheda (da passare a updateCharacter).
+ * `hp` è l'esito di hpGain; per un nuovo personaggio multiclasse il primo livello non dà il massimo del dado.
+ */
+export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
+  if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || inspectCharacterCatalog(character).blockLevelUp) return {}
+  const normalizeInput = (input) => normalizeEffectsInput(input, { onDiagnostic })
+  const applyEffectsWithDiagnostics = (effects) => applyEffects(effects, { onDiagnostic })
+  const cls = getClass(draft.classId)
+  const req = getRequirements(draft)
+  const existing = character.classes.find((c) => c.classId === draft.classId)
+  const classSource = `class:${cls.id}`
+
+  const classes = existing
+    ? character.classes.map((c) => (c.classId === cls.id ? { ...c, level: draft.level, subclassId: c.subclassId || draft.subclassId } : c))
+    : [...character.classes, { classId: cls.id, level: 1, subclassId: '' }]
+  const characterLevelAfter = totalLevel(character) + 1
+  const hitDice = existing
+    ? character.hitDice.map((d) => (d.classId === cls.id ? { ...d, total: d.total + 1, current: d.current + 1 } : d))
+    : [...character.hitDice, { classId: cls.id, die: cls.hitDie, total: 1, current: 1 }]
+
+  const gainedFeatures = newFeatures(character, draft)
+  const features = [...character.features, ...gainedFeatures.map((f) => ({ id: f.id, name: f.name, source: f.source, level: f.level }))]
+  const gainedFeatureGrantEffects = gainedFeatures.flatMap((feature) => {
+    const record = findFeature(feature.id) ?? findSubclassFeature(feature.id)
+    if (!record?.grants) return []
+    return normalizeInput({
+      grants: record.grants,
+      source: feature.source,
+      level: feature.level,
+    })
+  })
+  const gainedFeatureGrantResult = applyEffectsWithDiagnostics(gainedFeatureGrantEffects)
+  const featBenefitEffects = []
+  for (const level of req.asiLevels) {
+    const pick = draft.asi[level]
+    if (pick?.choice !== 'feat' || !pick.feat) continue
+    const feat = getFeat(pick.feat)
+    features.push({ id: feat.id, name: feat.name, source: classSource, level: characterLevelAfter, description: feat.description ?? '' })
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`), {
+      source: `feat:${feat.id}`,
+      level: characterLevelAfter,
+      choiceId: feat.id,
+    }, featChoiceState(draft), onDiagnostic))
+  }
+  if (draft.boon) {
+    const boon = getFeat(draft.boon)
+    features.push({ id: boon.id, name: boon.name, source: classSource, level: characterLevelAfter, description: boon.description })
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(boon, featChoiceSelections(draft, boon, `boon:${boon.id}`), {
+      source: `feat:${boon.id}`,
+      level: characterLevelAfter,
+      choiceId: boon.id,
+    }, featChoiceState(draft), onDiagnostic))
+  }
+
+  // Gli ASI passano dagli effects; i PF si adeguano poi al nuovo modificatore di Costituzione.
+  const asiEffects = req.asiLevels.flatMap((level) => normalizeInput({
+    choice: { type: 'abilityScoreImprovement' },
+    selectedChoice: draft.asi[level],
+    source: classSource,
+    level: draft.level,
+    choiceId: 'asi',
+  }))
+  const asiEffectResult = applyEffectsWithDiagnostics(asiEffects)
+  const featBenefitEffectResult = applyEffectsWithDiagnostics(featBenefitEffects)
+  const combinedAbilityPatch = { ...(asiEffectResult.patch.abilities ?? {}) }
+  for (const [ability, operations] of Object.entries(featBenefitEffectResult.patch.abilities ?? {})) {
+    combinedAbilityPatch[ability] = [
+      ...(combinedAbilityPatch[ability] ?? []),
+      ...(Array.isArray(operations) ? operations : [operations]),
+    ]
+  }
+  const combinedEffectPatch = {
+    ...asiEffectResult.patch,
+    ...featBenefitEffectResult.patch,
+    abilities: combinedAbilityPatch,
+  }
+  const patchedAbilities = applyEffectPatch(character, combinedEffectPatch, { onDiagnostic }).abilities
+  const abilities = { ...character.abilities }
+  for (const ability of Object.keys(combinedAbilityPatch)) {
+    abilities[ability] = patchedAbilities[ability]
+  }
+  const levelsAfter = classes.reduce((sum, c) => sum + c.level, 0)
+  const retroactive = (abilityMod(abilities.con) - abilityMod(character.abilities.con)) * levelsAfter
+  const maxHp = character.hp.max + hp - hpStatisticBonusPerLevel(character.features) + retroactive
+  const ownedStatisticPatch = applyEffectsWithDiagnostics(
+    ownedStatisticEffects(character.features, onDiagnostic),
+  ).patch.statistics
+  const statisticPatch = {}
+  for (const patch of [ownedStatisticPatch, featBenefitEffectResult.patch.statistics]) {
+    for (const [target, operations] of Object.entries(patch ?? {})) {
+      statisticPatch[target] = [
+        ...(statisticPatch[target] ?? []),
+        ...(Array.isArray(operations) ? operations : [operations]),
+      ]
+    }
+  }
+  const updatedStatistics = applyEffectPatch({
+    hp: { ...character.hp, max: maxHp },
+    ac: character.ac,
+    speed: character.speed,
+    initiativeBonus: character.initiativeBonus ?? 0,
+  }, { statistics: statisticPatch }, {
+    level: levelsAfter,
+    previousLevel: totalLevel(character),
+    onDiagnostic,
+  })
+
+  const classSkillEffects = normalizeInput({
+    skillProficiencies: draft.classSkills,
+    source: classSource,
+    level: draft.level,
+  })
+  const classSkillEffectResult = applyEffectsWithDiagnostics(classSkillEffects)
+  let skillProfSources = applySkillPatch(
+    { skillProfSources: character.skillProfSources },
+    classSkillEffectResult.patch.skillProfSources,
+    { onDiagnostic },
+  ).skillProfSources
+  const expertiseFeature = req.progression.features.find((feature) => {
+    if (feature.level !== draft.level) return false
+    const choice = findFeature(feature.id)?.choice ?? findSubclassFeature(feature.id)?.choice
+    return choice?.type === 'expertise'
+  })
+  const expertiseEffects = normalizeInput({
+    choice: { type: 'expertise' },
+    selectedChoice: draft.expertise,
+    source: expertiseFeature?.source ?? classSource,
+    level: draft.level,
+    choiceId: expertiseFeature?.id,
+  })
+  const expertiseEffectResult = applyEffectsWithDiagnostics(expertiseEffects)
+  skillProfSources = applySkillPatch(
+    { skillProfSources },
+    expertiseEffectResult.patch.skillProfSources,
+    { onDiagnostic },
+  ).skillProfSources
+  skillProfSources = applySkillPatch(
+    { skillProfSources },
+    featBenefitEffectResult.patch.skillProfSources,
+    { onDiagnostic },
+  ).skillProfSources
+  skillProfSources = applySkillPatch(
+    { skillProfSources },
+    gainedFeatureGrantResult.patch.skillProfSources,
+    { onDiagnostic },
+  ).skillProfSources
+  const proficiencyChoiceEffects = req.profFeatures.flatMap((feature) => {
+    const choice = findFeature(feature.id)?.choice ?? findSubclassFeature(feature.id)?.choice
+    const pick = draft.profChoices[feature.id]
+    if (choice?.type === 'skill') {
+      const selections = Array.isArray(pick?.skills) ? pick.skills : pick?.skill ? [pick.skill] : []
+      if (selections.length) {
+        return normalizeInput({
+          choice,
+          selectedChoice: selections,
+          source: feature.source,
+          level: draft.level,
+          choiceId: feature.id,
+        })
+      }
+    }
+    if (choice?.skills && pick?.skill) {
+      return normalizeInput({
+        choice,
+        selectedChoice: pick,
+        source: classSource,
+        level: draft.level,
+        choiceId: feature.id,
+      })
+    }
+    return []
+  })
+  const proficiencyChoiceEffectsResult = applyEffectsWithDiagnostics(proficiencyChoiceEffects)
+  skillProfSources = applySkillPatch(
+    { skillProfSources },
+    proficiencyChoiceEffectsResult.patch.skillProfSources,
+    { onDiagnostic },
+  ).skillProfSources
+
+  const classProficiencies = character.classes.length === 0
+    ? {
+        toolProficiencies: cls.toolProficiencies,
+        weaponProficiencies: cls.weaponProficiencies,
+        armorProficiencies: cls.armorProficiencies,
+      }
+    : !existing
+      ? {
+          toolProficiencies: cls.multiclass.tools ?? [],
+          weaponProficiencies: cls.multiclass.weapons ?? [],
+          armorProficiencies: cls.multiclass.armor ?? [],
+        }
+      : {}
+  const classProficiencyEffects = normalizeInput({
+    ...classProficiencies,
+    toolProficiencies: [...(classProficiencies.toolProficiencies ?? []), ...draft.toolChoices],
+    source: classSource,
+    level: draft.level,
+  })
+  const toolChoiceEffects = Object.entries(draft.profChoices ?? {}).flatMap(([featureId, pick]) =>
+    pick?.tool
+      ? normalizeInput({
+          toolProficiencies: [pick.tool],
+          source: classSource,
+          level: draft.level,
+          choiceId: featureId,
+        })
+      : [],
+  )
+  const proficiencyEffectsResult = applyEffectsWithDiagnostics([
+    ...classProficiencyEffects,
+    ...toolChoiceEffects,
+  ])
+  const mergeProficiencyPatches = (base = {}, ...extras) => {
+    const merged = { ...base }
+    for (const extra of extras) {
+      for (const [target, operations] of Object.entries(extra ?? {})) {
+        merged[target] = [
+          ...(Array.isArray(merged[target]) ? merged[target] : merged[target] ? [merged[target]] : []),
+          ...(Array.isArray(operations) ? operations : [operations]),
+        ]
+      }
+    }
+    return merged
+  }
+  const featAndClassProficiencyPatch = {
+    ...proficiencyEffectsResult.patch,
+    toolProficiencies: mergeProficiencyPatches(
+      proficiencyEffectsResult.patch.toolProficiencies,
+      featBenefitEffectResult.patch.toolProficiencies,
+      gainedFeatureGrantResult.patch.toolProficiencies,
+    ),
+    weaponProficiencies: mergeProficiencyPatches(
+      proficiencyEffectsResult.patch.weaponProficiencies,
+      featBenefitEffectResult.patch.weaponProficiencies,
+      gainedFeatureGrantResult.patch.weaponProficiencies,
+    ),
+    armorProficiencies: mergeProficiencyPatches(
+      proficiencyEffectsResult.patch.armorProficiencies,
+      featBenefitEffectResult.patch.armorProficiencies,
+      gainedFeatureGrantResult.patch.armorProficiencies,
+    ),
+  }
+  const proficiencies = applyEffectPatch(character, featAndClassProficiencyPatch, { onDiagnostic })
+
+  let savingThrowProfs = character.savingThrowProfs
+  if (character.classes.length === 0) {
+    // prima classe della scheda: competenze complete
+    const savingThrowEffects = normalizeSavingThrows(cls.savingThrows, {
+      source: classSource,
+      level: draft.level,
+    }, onDiagnostic)
+    const savingThrowEffectResult = applyEffectsWithDiagnostics(savingThrowEffects)
+    savingThrowProfs = applySavingThrowPatch(
+      character,
+      savingThrowEffectResult.patch.savingThrowProfs,
+    ).savingThrowProfs
+  }
+  savingThrowProfs = applySavingThrowPatch(
+    { savingThrowProfs },
+    gainedFeatureGrantResult.patch.savingThrowProfs,
+  ).savingThrowProfs
+
+  const featureChoices = { ...character.featureChoices }
+  for (const [featureId, styleId] of Object.entries(draft.styles)) featureChoices[featureId] = [...(featureChoices[featureId] ?? []), styleId]
+  if (req.progression.maneuverFeature && draft.maneuvers.length) {
+    const id = req.progression.maneuverFeature.id
+    featureChoices[id] = [...(featureChoices[id] ?? []), ...draft.maneuvers]
+  }
+
+  const spellReq = getSpellRequirements(draft)
+  let spellcasting = !character.spellcasting.ability && spellReq?.ability
+    ? { ...character.spellcasting, ability: spellReq.ability }
+    : character.spellcasting
+  const spellGrantEffects = gainedFeatures.flatMap((feature) => {
+    const record = findFeature(feature.id) ?? findSubclassFeature(feature.id)
+    return fixedSpellGrantEffects(record?.grants, {
+      source: feature.source,
+      level: levelsAfter,
+      grantLevel: draft.level,
+    }, SPELLS, { onDiagnostic })
+  })
+  // Un'unica passata su grant dei privilegi e incantesimi dei talenti: il patch degli effects
+  // dei talenti è già calcolato sopra (featBenefitEffectResult), quindi passa come
+  // additionalSpellPatch invece di rieseguire applyEffects e duplicarne le diagnostiche.
+  // Stesso pattern di characterBuilder.js.
+  const featSpellPatch = featBenefitEffectResult.patch.spellcasting?.spells ?? []
+  if (spellGrantEffects.length || featSpellPatch.length) {
+    spellcasting = {
+      ...spellcasting,
+      spells: applySpellGrantEffects({
+        effects: spellGrantEffects,
+        spells: spellcasting.spells,
+        spellCatalog: SPELLS,
+        onDiagnostic,
+        additionalSpellPatch: featSpellPatch,
+      }),
+    }
+  }
+  const featLanguages = applyEffectPatch(character, {
+    languages: featBenefitEffectResult.patch.languages,
+  }, { onDiagnostic }).languages
+  const gainedLanguages = applyEffectPatch(
+    { languages: featLanguages },
+    { languages: gainedFeatureGrantResult.patch.languages },
+    { onDiagnostic },
+  ).languages
+  const updatedCharacterForArmor = {
+    ...character,
+    classes,
+    abilities,
+    equipment: character.equipment,
+    featureChoices,
+  }
+  const ac = calculateCharacterArmorClass(updatedCharacterForArmor)
+
+  return {
+    classes, hitDice, features, abilities,
+    hp: { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
+    ac,
+    speed: updatedStatistics.speed,
+    initiativeBonus: updatedStatistics.initiativeBonus,
+    savingThrowProfs, skillProfSources,
+    toolProficiencies: proficiencies.toolProficiencies,
+    armorProficiencies: proficiencies.armorProficiencies,
+    weaponProficiencies: proficiencies.weaponProficiencies,
+    languages: gainedLanguages,
+    weaponMasteries: [...character.weaponMasteries, ...draft.masteries], featureChoices, spellcasting,
+  }
+}
+
+/** Rimuove una classe con i suoi dadi vita e privilegi. I PF massimi restano invariati: si correggono a mano. */
+export const removeClassPatch = (character, classId) => {
+  const ownedBy = (source) => source === `class:${classId}` || (source?.startsWith('subclass:') && getSubclass(source.slice(9))?.classId === classId)
+  return {
+    classes: character.classes.filter((c) => c.classId !== classId),
+    hitDice: character.hitDice.filter((d) => d.classId !== classId),
+    features: character.features.filter((f) => !ownedBy(f.source)),
+  }
+}

@@ -1,0 +1,152 @@
+[
+ {
+  "id": "dragonborn",
+  "name": "Dragonide",
+  "creatureType": "Umanoide",
+  "size": "Media",
+  "speed": 30,
+  "traits": [
+   "dragonborn__draconic_ancestry",
+   "dragonborn__breath_weapon",
+   "dragonborn__damage_resistance",
+   {
+    "id": "darkvision",
+    "range": 18
+   },
+   "dragonborn__draconic_flight"
+  ],
+  "page": 94,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 150-210 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "elf",
+  "name": "Elfo",
+  "creatureType": "Umanoide",
+  "size": "Media",
+  "speed": 30,
+  "traits": [
+   "elf__fey_ancestry",
+   "elf__elven_lineage",
+   {
+    "id": "darkvision",
+    "range": 18
+   },
+   "elf__keen_senses",
+   "elf__trance"
+  ],
+  "page": 94,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 150-180 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "gnome",
+  "name": "Gnomo",
+  "creatureType": "Umanoide",
+  "size": "Piccola",
+  "speed": 30,
+  "traits": [
+   "gnome__gnomish_cunning",
+   {
+    "id": "darkvision",
+    "range": 18
+   },
+   "gnome__gnomish_lineage"
+  ],
+  "page": 95,
+  "description": "Tipo di creatura: umanoide\nTaglia: Piccola (altezza di circa 90-120 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "goliath",
+  "name": "Goliath",
+  "creatureType": "Umanoide",
+  "size": "Media",
+  "speed": 35,
+  "traits": [
+   "goliath__powerful_build",
+   "goliath__giant_ancestry",
+   "goliath__large_form"
+  ],
+  "page": 95,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 210-240 centimetri)\nVelocità: 10,5 metri"
+ },
+ {
+  "id": "halfling",
+  "name": "Halfling",
+  "creatureType": "Umanoide",
+  "size": "Piccola",
+  "speed": 30,
+  "traits": [
+   "halfling__halfling_nimbleness",
+   "halfling__brave",
+   "halfling__luck",
+   "halfling__naturally_stealthy"
+  ],
+  "page": 96,
+  "description": "Tipo di creatura: umanoide\nTaglia: Piccola (altezza di circa 60-90 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "dwarf",
+  "name": "Nano",
+  "creatureType": "Umanoide",
+  "size": "Media",
+  "speed": 30,
+  "traits": [
+   "dwarf__stonecunning",
+   "dwarf__dwarven_resilience",
+   "dwarf__dwarven_toughness",
+   {
+    "id": "darkvision",
+    "range": 36
+   }
+  ],
+  "page": 96,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 120-150 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "orc",
+  "name": "Orco",
+  "creatureType": "Umanoide",
+  "size": "Media",
+  "speed": 30,
+  "traits": [
+   "orc__adrenaline_rush",
+   {
+    "id": "darkvision",
+    "range": 36
+   },
+   "orc__relentless_endurance"
+  ],
+  "page": 96,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 180-210 centimetri)\nVelocità: 9 metri"
+ },
+ {
+  "id": "tiefling",
+  "name": "Tiefling",
+  "creatureType": "Umanoide",
+  "size": "Media o Piccola",
+  "speed": 30,
+  "traits": [
+   "tiefling__otherworldly_presence",
+   {
+    "id": "darkvision",
+    "range": 18
+   },
+   "tiefling__fiendish_legacy"
+  ],
+  "page": 96,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 120-210 centimetri) o Piccola (altezza di circa 90-120 centimetri), a tua scelta quando scegli la specie\nVelocità: 9 metri"
+ },
+ {
+  "id": "human",
+  "name": "Umano",
+  "creatureType": "Umanoide",
+  "size": "Media o Piccola",
+  "speed": 30,
+  "traits": [
+   "human__resourceful",
+   "human__skillful",
+   "human__versatile"
+  ],
+  "page": 97,
+  "description": "Tipo di creatura: umanoide\nTaglia: Media (altezza di circa 120-210 centimetri) o Piccola (altezza di circa 60-120 centimetri), a tua scelta quando scegli la specie\nVelocità: 9 metri"
+ }
+]

@@ -1,0 +1,3 @@
+Quest'opera include materiale tratto dal System Reference Document 5.2.1 ("SRD 5.2.1") di Wizards of the Coast LLC, disponibile all'indirizzo https://www.dndbeyond.com/srd. Il SRD 5.2.1 è concesso in licenza ai sensi della licenza di attribuzione 4.0 Internazionale di Creative Commons, disponibile all'indirizzo https://creativecommons.org/licenses/by/4.0/legalcode.
+
+Il catalogo italiano incluso nell'app è una selezione adattata per la scheda personaggio. Le modifiche comprendono la conversione in JSON, gli identificatori inglesi, la riformattazione di testi e tabelle, le sintesi e la codifica delle regole. Questa attribuzione riguarda la base SRD. I pacchetti importati dall'utente restano soggetti alle rispettive licenze.

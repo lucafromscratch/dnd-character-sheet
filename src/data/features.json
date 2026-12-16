@@ -1,0 +1,1195 @@
+[
+ {
+  "id": "unarmored_defense_barbarian",
+  "name": "Difesa senza armatura",
+  "page": 33,
+  "description": "Se il barbaro non indossa un'armatura, la Classe Armatura base corrisponde a 10 più i modificatori di Destrezza e Costituzione. Un barbaro può usare uno scudo e ottenere comunque questo beneficio."
+ },
+ {
+  "id": "rage",
+  "name": "Ira",
+  "uses": {
+   "column": "rage",
+   "recharge": "long",
+   "shortRestRegain": 1
+  },
+  "page": 32,
+  "description": "Può infondere in se stesso un potere primordiale chiamato \"ira\", una forza che conferisce una potenza e una resistenza straordinarie. Può entrare in ira come azione bonus se non sta indossando un'armatura pesante.\nIl barbaro può entrare in ira il numero di volte indicato per il proprio livello da barbaro nella colonna Ire della tabella Privilegi del barbaro. Per quanto riguarda gli utilizzi consumati, ne recupera uno dopo aver completato un riposo breve e li recupera tutti dopo un riposo lungo.\nQuando è in atto, l'ira segue le regole indicate di seguito.\nResistenza ai danni. Un barbaro dispone di resistenza ai danni contundenti, perforanti e taglienti.\nDanni dell'ira. Quando effettua un attacco con un'arma o con un colpo senz'armi usando Forza, e infligge danni al bersaglio, il barbaro ottiene un bonus ai danni che aumenta man mano che sale di livello, come indicato nella colonna Danni dell'ira della tabella Privilegi del barbaro.\nVantaggio nella Forza. Il barbaro dispone di vantaggio alle prove di Forza e ai tiri salvezza su Forza.\nNiente concentrazione o incantesimi. Il barbaro non può mantenere la concentrazione e non può lanciare incantesimi.\nDurata. L'ira dura fino al termine del turno successivo del barbaro e termina anticipatamente se il barbaro indossa un'armatura pesante o è incapacitato. Se l'ira è ancora in atto nel suo turno successivo, è possibile prolungarla per un altro turno eseguendo una delle seguenti azioni:\n• Effettuando un tiro per colpire contro un nemico.\n• Costringendo un nemico a effettuare un tiro salvezza.\n• Effettuando un'azione bonus per prolungare l'ira. Ogni volta che l'ira viene prolungata, dura fino alla fine del turno successivo del barbaro. Si può mantenere un'ira per un massimo di 10 minuti."
+ },
+ {
+  "id": "weapon_mastery",
+  "name": "Padronanza d'armi",
+  "page": 33,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "barbarian": {
+    "page": 33,
+    "description": "Il barbaro è addestrato nell'uso delle armi, e per questo può avvalersi della proprietà di padronanza per due tipi di armi da mischia semplici o da guerra a sua scelta, come le asce bipenne e le asce. Ogni volta che termina un riposo lungo, può esercitarsi con le armi e cambiare una delle armi scelte.\nQuando si raggiungono determinati livelli da barbaro, si ottiene la capacità di utilizzare le proprietà di padronanza di più tipi di armi, come indicato nella colonna Padronanza d'armi della tabella Privilegi del barbaro."
+   },
+   "fighter": {
+    "page": 54,
+    "description": "Il guerriero è addestrato nell'uso delle armi, e per questo può avvalersi della proprietà di padronanza per tre tipi di armi semplici o da guerra a sua scelta. Ogni volta che termina un riposo lungo, può esercitarsi con le armi e cambiare una delle armi scelte.\nQuando si raggiungono determinati livelli da guerriero, si ottiene la capacità di utilizzare le proprietà di padronanza di più tipi di armi, come indicato nella colonna Padronanza d'armi della tabella Privilegi del guerriero."
+   },
+   "rogue": {
+    "page": 56,
+    "description": "Il ladro è addestrato nell'uso delle armi, e per questo può avvalersi della proprietà di padronanza per due tipi di armi a sua scelta in cui ha competenza, come i pugnali e gli archi corti.\nOgni volta che completa un riposo lungo, può cambiare il tipo di arma utilizzato. Per esempio, è possibile passare alle proprietà di padronanza per scimitarre e spade corte."
+   },
+   "paladin": {
+    "page": 71,
+    "description": "Il paladino è addestrato nell'uso delle armi, e per questo può avvalersi della proprietà di padronanza per due tipi di armi a sua scelta in cui ha competenza, come le spade lunghe e i giavellotti.\nOgni volta che completa un riposo lungo, può cambiare il tipo di arma utilizzato. Per esempio, è possibile passare alle proprietà di padronanza per alabarde e mazzafrusti."
+   },
+   "ranger": {
+    "page": 76,
+    "description": "Il ranger è addestrato nell'uso delle armi, e per questo può avvalersi della proprietà di padronanza per due tipi di armi a sua scelta in cui ha competenza, come gli archi lunghi e le spade corte.\nOgni volta che completa un riposo lungo, può cambiare il tipo di arma utilizzato. Per esempio, è possibile passare alle proprietà di padronanza per scimitarre e spade lunghe."
+   }
+  }
+ },
+ {
+  "id": "reckless_attack",
+  "name": "Attacco irruento",
+  "page": 33,
+  "description": "Il barbaro può ignorare ogni preoccupazione per la sua difesa e attaccare in preda a una maggiore ferocia. Quando effettua il primo tiro per colpire nel suo turno, può decidere di sferrare un attacco irruento. Così facendo, fino all'inizio del suo turno successivo, dispone di vantaggio ai tiri per colpire che usano Forza; tuttavia, anche i tiri per colpire contro il barbaro dispongono di vantaggio."
+ },
+ {
+  "id": "danger_sense",
+  "name": "Percezione del pericolo",
+  "page": 33,
+  "description": "Il barbaro ottiene una percezione prodigiosa di tutto ciò che nei paraggi non è come dovrebbe essere, cosa che lo agevola quando deve evitare i pericoli. Dispone di vantaggio nei tiri salvezza su Destrezza, a meno che non sia incapacitato."
+ },
+ {
+  "id": "primal_knowledge",
+  "name": "Conoscenza primordiale",
+  "choice": {
+   "type": "skill",
+   "count": 1,
+   "options": [
+    "animal_handling",
+    "athletics",
+    "intimidation",
+    "nature",
+    "perception",
+    "survival"
+   ]
+  },
+  "page": 33,
+  "description": "Il barbaro acquisisce competenza in un'altra abilità a scelta dalla lista delle abilità disponibili per i barbari di 1º livello.\nInoltre, mentre l'ira è in atto, può incanalare il potere primordiale quando compie dei tentativi per la riuscita di determinate attività; ogni volta che effettua una prova di caratteristica utilizzando una delle seguenti abilità, può effettuarla come prova di Forza anche se normalmente usa una caratteristica diversa: Acrobazia, Intimidire, Percezione, Furtività o Sopravvivenza. Quando usa questa caratteristica, la Forza rappresenta il potere primordiale che scorre nel suo corpo, affinandone l'agilità, l'orientamento e i sensi."
+ },
+ {
+  "id": "subclass_barbarian",
+  "name": "Sottoclasse del barbaro",
+  "page": 33,
+  "description": "Il personaggio ottiene una sottoclasse del barbaro a scelta. La descrizione della sottoclasse Cammino del berserker segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da barbaro. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da barbaro attuale o a quelli inferiori."
+ },
+ {
+  "id": "asi",
+  "name": "Aumento dei punteggi di caratteristica",
+  "choice": {
+   "type": "abilityScoreImprovement"
+  },
+  "page": 33,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "barbarian": {
+    "page": 33,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da barbaro."
+   },
+   "bard": {
+    "page": 37,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da bardo."
+   },
+   "cleric": {
+    "page": 43,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da chierico."
+   },
+   "druid": {
+    "page": 49,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da druido."
+   },
+   "fighter": {
+    "page": 54,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente al 6º, all'8º, al 12º, al 14º e al 16º livello da guerriero."
+   },
+   "rogue": {
+    "page": 57,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 10º, al 12º e al 16º livello da ladro."
+   },
+   "wizard": {
+    "page": 61,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da mago."
+   },
+   "monk": {
+    "page": 67,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da monaco."
+   },
+   "paladin": {
+    "page": 72,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da paladino."
+   },
+   "ranger": {
+    "page": 76,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da ranger."
+   },
+   "sorcerer": {
+    "page": 81,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da stregone."
+   },
+   "warlock": {
+    "page": 87,
+    "description": "Il personaggio ottiene l'aumento dei punteggi di caratteristica (vedi capitolo \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. Questo privilegio si ottiene nuovamente all'8º, al 12º e al 16º livello da warlock."
+   }
+  }
+ },
+ {
+  "id": "extra_attack",
+  "name": "Attacco extra",
+  "grants": {
+   "attacksPerAttackAction": 2
+  },
+  "page": 33,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "barbarian": {
+    "page": 33,
+    "description": "Quando effettua l'azione di Attacco nel proprio turno, il barbaro può attaccare due volte anziché una."
+   },
+   "fighter": {
+    "page": 54,
+    "description": "Quando effettua l'azione di Attacco nel proprio turno, il guerriero può attaccare due volte anziché una."
+   },
+   "monk": {
+    "page": 68,
+    "description": "Quando effettua l'azione di Attacco nel proprio turno, il monaco può attaccare due volte anziché una."
+   },
+   "paladin": {
+    "page": 72,
+    "description": "Quando effettua l'azione di Attacco nel proprio turno, il paladino può attaccare due volte anziché una."
+   },
+   "ranger": {
+    "page": 76,
+    "description": "Quando effettua l'azione di Attacco nel proprio turno, il ranger può attaccare due volte anziché una."
+   }
+  }
+ },
+ {
+  "id": "fast_movement",
+  "name": "Movimento veloce",
+  "page": 33,
+  "description": "La velocità del barbaro aumenta di 3 metri, purché non indossi un'armatura pesante."
+ },
+ {
+  "id": "instinctive_pounce",
+  "name": "Balzo istintivo",
+  "page": 34,
+  "description": "Come parte dell'azione bonus che il personaggio esegue per entrare in ira, può muoversi fino alla metà della sua velocità."
+ },
+ {
+  "id": "feral_instinct",
+  "name": "Istinto ferino",
+  "page": 33,
+  "description": "Gli istinti del barbaro sono talmente affinati da fornirgli vantaggio ai tiri per l'iniziativa."
+ },
+ {
+  "id": "brutal_strike",
+  "name": "Colpo brutale",
+  "page": 34,
+  "description": "Usando Attacco irruento, nel proprio turno il personaggio può rinunciare a qualsiasi vantaggio su un tiro per colpire a scelta basato sulla Forza. Il tiro per colpire scelto non deve disporre di svantaggio. Se il tiro per colpire va a segno, il bersaglio subisce 1d10 di danni extra dello stesso tipo di danni inflitti dall'arma o dal colpo senz'armi, e il personaggio può causare uno degli effetti di Colpo brutale tra quelli elencati di seguito.\nColpo violento. Il bersaglio viene spinto a 4,5 metri di distanza dal personaggio. In seguito, il personaggio può muoversi fino alla metà della sua velocità in linea retta verso il bersaglio senza provocare attacchi di opportunità.\nColpo spaccaossa. La velocità del bersaglio viene ridotta di 4,5 metri fino all'inizio del turno successivo del barbaro. Un bersaglio può essere influenzato da un solo Colpo spaccaossa alla volta, quello più recente."
+ },
+ {
+  "id": "relentless_rage",
+  "name": "Ira implacabile",
+  "page": 34,
+  "description": "Grazie alla sua ira, il barbaro può continuare a combattere nonostante le ferite più gravi. Se scende a 0 punti ferita mentre è in preda all'ira e non è ucciso sul colpo, può effettuare un tiro salvezza su Costituzione con CD 10. Se lo supera, i punti ferita cambiano invece in un numero pari al doppio del livello da barbaro.\nOgni volta che utilizza questo privilegio dopo la prima, la CD aumenta di 5. Quando completa un riposo breve o lungo, la CD è ripristinata a 10."
+ },
+ {
+  "id": "improved_brutal_strike",
+  "name": "Colpo brutale migliorato",
+  "page": 34,
+  "description": "Livello 13\nIl barbaro ha affinato nuovi metodi per attaccare furiosamente. I seguenti effetti si aggiungono alle opzioni di Colpo brutale.\nColpo sbalorditivo. Il bersaglio subisce svantaggio al prossimo tiro salvezza e non può effettuare attacchi di opportunità fino all'inizio del turno successivo del personaggio.\nColpo di scissione. Prima dell'inizio del turno successivo del barbaro, il prossimo tiro per colpire effettuato da un'altra creatura contro il bersaglio ottiene un bonus di +5 al tiro. Un tiro per colpire può ottenere un solo bonus Colpo di scissione.\n\nLivello 17\nI danni extra del Colpo brutale aumentano a 2d10. Inoltre, il barbaro può utilizzare due diversi effetti del Colpo brutale quando usa questo privilegio."
+ },
+ {
+  "id": "persistent_rage",
+  "name": "Ira persistente",
+  "page": 34,
+  "description": "Quando effettua un tiro per l'iniziativa, il barbaro può recuperare tutti gli utilizzi di ira spesi. Dopo aver recuperato gli utilizzi di ira in questo modo, non può ripetere l'azione prima di aver completato un riposo lungo.\nInoltre, la sua ira è così feroce che ora dura 10 minuti senza che debba fare nulla per prolungarla a ogni round. L'ira termina anticipatamente se il personaggio è privo di sensi (e non semplicemente incapacitato) o indossa un'armatura pesante."
+ },
+ {
+  "id": "indomitable_might",
+  "name": "Potenza indomabile",
+  "page": 34,
+  "description": "Se il totale di una prova di Forza o di un tiro salvezza su Forza del barbaro è inferiore al suo punteggio di Forza, il barbaro può usare quel punteggio al posto del totale."
+ },
+ {
+  "id": "epic_boon",
+  "name": "Dono epico",
+  "choice": {
+   "type": "feat",
+   "category": "epic_boon"
+  },
+  "page": 34,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "barbarian": {
+    "page": 34,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono dell'offensiva irresistibile."
+   },
+   "bard": {
+    "page": 38,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del richiamo degli incantesimi."
+   },
+   "cleric": {
+    "page": 43,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del fato."
+   },
+   "druid": {
+    "page": 49,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del viaggio dimensionale."
+   },
+   "fighter": {
+    "page": 54,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono delle abilità di combattimento."
+   },
+   "rogue": {
+    "page": 57,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono dello spirito notturno."
+   },
+   "wizard": {
+    "page": 61,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del richiamo degli incantesimi."
+   },
+   "monk": {
+    "page": 68,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono dell'offensiva irresistibile."
+   },
+   "paladin": {
+    "page": 73,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono della vista pura."
+   },
+   "ranger": {
+    "page": 77,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del viaggio dimensionale."
+   },
+   "sorcerer": {
+    "page": 81,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del viaggio dimensionale."
+   },
+   "warlock": {
+    "page": 88,
+    "description": "Il personaggio ottiene un Dono epico (vedi \"Talenti\") o un altro talento a scelta di cui possiede i prerequisiti. È consigliato il Dono del fato."
+   }
+  }
+ },
+ {
+  "id": "primal_champion",
+  "name": "Campione primordiale",
+  "page": 34,
+  "description": "Il barbaro diventa un'incarnazione del potere primordiale. Il suo punteggio di Forza e Costituzione aumenta di 4, fino a un massimo di 25."
+ },
+ {
+  "id": "spellcasting_bard",
+  "name": "Incantesimi",
+  "page": 36,
+  "description": "Il bardo impara a lanciare incantesimi attraverso le arti bardiche. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi da bardo, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Un bardo conosce due trucchetti a scelta tratti dalla lista degli incantesimi da bardo. Sono consigliati beffa crudele e luci danzanti.\nOgni volta che il personaggio ottiene un livello da bardo, può sostituire uno dei suoi trucchetti con un altro trucchetto a scelta dalla lista degli incantesimi da bardo.\nQuando il personaggio raggiunge il 4º e il 10º livello da bardo, impara un altro trucchetto a scelta dalla lista degli incantesimi da bardo, come indicato nella colonna Trucchetti della tabella Privilegi del bardo.\nSlot incantesimo. La tabella Privilegi del bardo mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie quattro incantesimi di 1º livello dalla lista degli incantesimi da bardo. Sono consigliati charme su persone, spruzzo colorato, sussurri dissonanti e parola guaritrice.\nIl numero di incantesimi nella lista aumenta man mano che si ottengono livelli da bardo, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del bardo. Ogni volta che il numero cresce, il bardo deve scegliere altri incantesimi dalla lista degli incantesimi da bardo finché il numero di incantesimi sulla sua lista non combacia con quello mostrato nella tabella. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un bardo di 3º livello, la sua lista di incantesimi preparati può includere sei incantesimi di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio del bardo gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da bardo.\nCambiare gli incantesimi preparati. Quando ottiene un livello da bardo, il personaggio può sostituire un incantesimo sulla propria lista con un altro incantesimo da bardo di cui possiede degli slot.\nCaratteristica da incantatore. Carisma è la caratteristica da incantatore per gli incantesimi da bardo.\nFocus da incantatore. Un bardo può usare uno strumento musicale come focus da incantatore per i suoi incantesimi da bardo."
+ },
+ {
+  "id": "bardic_inspiration",
+  "name": "Ispirazione bardica",
+  "uses": {
+   "abilityMod": "cha",
+   "min": 1,
+   "recharge": "long",
+   "rechargeByLevel": {
+    "5": "short"
+   },
+   "dieColumn": "bardicDie"
+  },
+  "page": 35,
+  "description": "Un bardo può ispirare gli altri in maniera soprannaturale tramite le parole, la musica o la danza. Questa ispirazione è rappresentata dal dado di Ispirazione bardica, un d6.\nUtilizzare l'Ispirazione bardica. Come azione bonus, il bardo può ispirare un'altra creatura entro 18 metri da sé che può vederlo o sentirlo. Quella creatura ottiene uno dei suoi dadi di Ispirazione bardica. Una creatura può possedere un solo dado di Ispirazione bardica alla volta.\nUna volta entro l'ora successiva, quando fallisce una prova con d20, la creatura può tirare il dado di Ispirazione bardica e aggiungere il risultato al d20, trasformando potenzialmente il fallimento in un successo. Un dado di Ispirazione bardica viene speso quando viene tirato.\nNumero di utilizzi. Il bardo può conferire un dado di Ispirazione bardica un numero di volte pari al valore del suo modificatore di Carisma (minimo di una volta) e recuperare tutti gli utilizzi spesi quando completa un riposo lungo.\nAi livelli superiori. Il dado di Ispirazione bardica cambia quando si raggiungono determinati livelli da bardo, come indicato nella colonna Dado bardico della tabella Privilegi del bardo. Il dado diventa un d8 al 5º livello, un d10 al 10º livello e un d12 al 15º livello."
+ },
+ {
+  "id": "jack_of_all_trades",
+  "name": "Factotum",
+  "page": 37,
+  "description": "Il bardo può aggiungere metà del suo bonus di competenza (arrotondato per difetto) a qualsiasi prova di caratteristica effettuata che utilizzi competenza in un'abilità che non ha ancora appreso e che non utilizzi il suo bonus di competenza.\nPer esempio, se effettua una prova di Forza (Atletica) ed è privo di competenza in Atletica, può aggiungere metà del suo bonus di competenza alla prova."
+ },
+ {
+  "id": "expertise_bard",
+  "name": "Maestria",
+  "choice": {
+   "type": "expertise",
+   "count": 2,
+   "byLevel": {
+    "9": 2
+   }
+  },
+  "page": 37,
+  "description": "Il bardo ottiene Maestria (vedi \"Glossario delle regole\") in due abilità a scelta in cui ha competenza. Sono consigliate Intrattenere e Persuasione se il personaggio ha competenza in queste due.\nAl livello 9, il bardo ottiene Maestria in altre due abilità a scelta in cui ha competenza."
+ },
+ {
+  "id": "subclass_bard",
+  "name": "Sottoclasse del bardo",
+  "page": 37,
+  "description": "Il personaggio ottiene una sottoclasse del bardo a scelta. La descrizione della sottoclasse Collegio della Sapienza segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da bardo. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da bardo attuale o a quelli inferiori."
+ },
+ {
+  "id": "font_of_inspiration",
+  "name": "Fonte di ispirazione",
+  "page": 37,
+  "description": "Il bardo recupera tutti i suoi utilizzi spesi di Ispirazione bardica quando completa un riposo breve o lungo.\nInoltre, può spendere uno slot incantesimo (nessuna azione richiesta) per recuperare un utilizzo speso di Ispirazione bardica."
+ },
+ {
+  "id": "countercharm",
+  "name": "Controfascino",
+  "page": 37,
+  "description": "Il bardo ottiene la capacità di usare note musicali o parole del potere per interferire negli effetti di influenza mentale. Se il bardo o una creatura entro 9 metri da lui fallisce un tiro salvezza contro un effetto che applica la condizione affascinato o spaventato, il bardo può usare una reazione per far sì che il tiro salvezza venga ripetuto e che il nuovo tiro disponga di vantaggio."
+ },
+ {
+  "id": "magical_secrets",
+  "name": "Segreti magici",
+  "page": 37,
+  "description": "Il bardo ha attinto ai segreti provenienti da una vasta gamma di tradizioni magiche. Ogni volta che il personaggio raggiunge un livello da bardo (incluso il livello attuale) e il numero di incantesimi preparati nella tabella Privilegi del bardo aumenta, il personaggio può scegliere un nuovo incantesimo preparato qualsiasi dalle liste degli incantesimi da bardo, chierico, druido e mago. Per il personaggio, gli incantesimi scelti contano come incantesimi da bardo (vedi la sezione di ciascuna classe per i rispettivi incantesimi). Inoltre, ogni volta che sostituisce un incantesimo preparato per la propria classe, può farlo con un incantesimo di queste liste."
+ },
+ {
+  "id": "superior_inspiration",
+  "name": "Ispirazione superiore",
+  "page": 38,
+  "description": "Quando il bardo tira per l'iniziativa, se ha meno di due utilizzi di Ispirazione bardica, li recupera finché non ne ha due."
+ },
+ {
+  "id": "words_of_creation",
+  "name": "Parole della creazione",
+  "page": 38,
+  "description": "Il bardo padroneggia due Parole della creazione: le parole della vita e della morte. Pertanto, gli incantesimi parola del potere guarire e parola del potere uccidere sono sempre considerati preparati. Quando lancia uno dei due incantesimi, il bardo può bersagliare una seconda creatura se questa si trova entro 3 metri dal primo bersaglio."
+ },
+ {
+  "id": "spellcasting_cleric",
+  "name": "Incantesimi",
+  "page": 41,
+  "description": "Il chierico impara a lanciare incantesimi attraverso la preghiera e la meditazione. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicarle agli incantesimi del chierico, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Il chierico conosce tre trucchetti a scelta tratti dalla lista degli incantesimi da chierico. Sono consigliati guida, fiamma sacra e taumaturgia.\nOgni volta che il personaggio ottiene un livello da chierico, può sostituire uno dei suoi trucchetti con un altro trucchetto a scelta dalla lista degli incantesimi da chierico.\nQuando il personaggio raggiunge il 4º e il 10º livello da chierico, impara un altro trucchetto a scelta dalla lista degli incantesimi da chierico, come indicato nella colonna Trucchetti della tabella Privilegi del chierico.\nSlot incantesimo. La tabella Privilegi del chierico mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie quattro incantesimi di 1º livello dalla lista degli incantesimi da chierico. Sono consigliati benedizione, cura ferite, dardo tracciante e scudo della fede.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da chierico, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del chierico. Ogni volta che il numero cresce, il chierico deve scegliere altri incantesimi dalla lista degli incantesimi da chierico finché il numero di incantesimi sulla sua lista non combacia con quello mostrato nella tabella. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un chierico di 3º livello, la sua lista di incantesimi preparati può includere sei incantesimi di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio del chierico gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da chierico.\nCambiare gli incantesimi preparati. Quando il chierico completa un riposo lungo, può modificare la sua lista di incantesimi preparati, sostituendo quelli che preferisce con altri incantesimi da chierico di cui possiede degli slot incantesimo.\nCaratteristica da incantatore. Saggezza è la caratteristica da incantatore usata per gli incantesimi da chierico.\nFocus da incantatore. Il chierico può usare un simbolo sacro come focus da incantatore per i suoi incantesimi da chierico."
+ },
+ {
+  "id": "divine_order",
+  "name": "Ordine divino",
+  "page": 41,
+  "description": "Il chierico si dedica a uno dei seguenti ruoli sacri a scelta.\nProtettore. Addestrato a combattere, il chierico ha acquisito competenza con le armi da guerra e con le armature pesanti.\nTaumaturgo. Il chierico conosce un trucchetto extra dalla lista degli incantesimi da chierico. Inoltre, la connessione mistica con il divino gli conferisce un bonus alle prove di Intelligenza (Arcano o Religione). Il bonus è pari al suo modificatore di Saggezza (minimo di +1)."
+ },
+ {
+  "id": "channel_divinity_cleric",
+  "name": "Incanalare divinità",
+  "uses": {
+   "column": "channelDivinity",
+   "recharge": "short",
+   "shortRestRegain": 1
+  },
+  "page": 42,
+  "description": "Il chierico può incanalare l'energia divina direttamente dai Piani Esterni, usandola per alimentare gli effetti magici. Un chierico parte con due effetti: scintilla divina e scacciare non morti, ciascuno descritto di seguito. Ogni volta che il personaggio usa Incanalare divinità di questa classe, è possibile scegliere l'effetto desiderato della classe. Con livelli superiori da chierico si ottengono opzioni di effetto aggiuntive.\nIl chierico può usare Incanalare divinità due volte. Per quanto riguarda gli utilizzi consumati, ne recupera uno dopo aver completato un riposo breve e li recupera tutti dopo un riposo lungo. Quando il personaggio raggiunge determinati livelli da chierico, ottiene degli usi aggiuntivi, come mostrato nella colonna Incanalare divinità della tabella Privilegi del chierico.\nSe un effetto di Incanalare divinità richiede un tiro salvezza, la CD equivale alla CD del tiro salvezza sull'incantesimo del privilegio Incantesimi di questa classe.\nScintilla divina. Come azione di Magia, il chierico punta il simbolo sacro verso una creatura entro 9 metri e che si trova nel suo campo visivo e concentra l'energia divina su di essa. Poi, tira 1d8 e aggiunge il suo modificatore di Saggezza. Ripristina i punti ferita della creatura di un numero pari a quello del totale o costringe la creatura a effettuare un tiro salvezza su Costituzione. Se lo fallisce, la creatura subisce danni necrotici o radiosi (a scelta) pari al risultato del tiro. Se invece lo supera, subisce la metà di quei danni (arrotondati per difetto).\nIl personaggio tira un d8 aggiuntivo quando raggiunge il 7º (2d8), il 13º (3d8) e il 18º (4d8) livello da chierico.\nScacciare non morti. Come azione di Magia, il chierico brandisce il simbolo sacro e condanna le creature non morte. Ogni non morto a scelta entro 9 metri dal chierico deve effettuare un tiro salvezza su Saggezza. Se la creatura fallisce il tiro salvezza, è spaventata e incapacitata per 1 minuto. Per tutta la durata, la creatura cerca di allontanarsi il più possibile dal chierico durante i suoi turni. L'effetto termina anticipatamente se la creatura subisce danni, o se il chierico è incapacitato o morto."
+ },
+ {
+  "id": "subclass_cleric",
+  "name": "Sottoclasse del chierico",
+  "page": 43,
+  "description": "Il personaggio ottiene una sottoclasse del chierico a scelta. La descrizione della sottoclasse Dominio della Vita segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da chierico. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da chierico attuale o a quelli inferiori."
+ },
+ {
+  "id": "sear_undead",
+  "name": "Bruciare i non morti",
+  "page": 43,
+  "description": "Ogni volta che il chierico usa scacciare non morti, può tirare un numero di d8 pari al modificatore di Saggezza (minimo di 1d8) e sommarli. Ogni non morto che fallisce il tiro salvezza contro quell'utilizzo di scacciare non morti subisce danni radiosi pari alla somma dei tiri. I danni non interrompono l'effetto di Scacciare non morti."
+ },
+ {
+  "id": "blessed_strikes",
+  "name": "Colpi benedetti",
+  "page": 43,
+  "description": "In battaglia, il chierico è permeato di potere divino e ottiene una delle seguenti opzioni a scelta (se ottiene entrambe le opzioni da una sottoclasse del chierico di un manuale più vecchio, usa solo l'opzione scelta per questo privilegio).\nColpo divino. Una volta per ogni suo turno, quando il chierico colpisce una creatura con un tiro per colpire usando un'arma, può far sì che il bersaglio subisca 1d8 danni necrotici o radiosi extra (a scelta).\nIncantesimi potenti. Il personaggio aggiunge il suo modificatore di Saggezza al danno che infligge con qualsiasi trucchetto da chierico."
+ },
+ {
+  "id": "divine_intervention",
+  "name": "Intervento divino",
+  "page": 43,
+  "description": "Il chierico può invocare una divinità o un pantheon affinché intervenga a suo favore. Come azione di Magia, sceglie un incantesimo da chierico qualsiasi di 5º livello o inferiore che non richieda una reazione per essere lanciato. Come parte della stessa azione, il chierico lancia quell'incantesimo senza spendere uno slot incantesimo o senza avere bisogno di componenti materiali. Non può riutilizzare questo privilegio prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "improved_blessed_strikes",
+  "name": "Colpi benedetti migliorati",
+  "page": 43,
+  "description": "L'opzione scelta per i Colpi benedetti diventa più potente.\nColpo divino. I danni extra del Colpo divino aumentano a 2d8.\nIncantesimi potenti. Quando lancia un trucchetto da chierico infliggendo danni a una creatura, il chierico può infondere vitalità in se stesso o in un'altra creatura entro 18 metri da sé, concedendo un numero di punti ferita temporanei pari al doppio del suo modificatore di Saggezza."
+ },
+ {
+  "id": "greater_divine_intervention",
+  "name": "Intervento divino superiore",
+  "page": 43,
+  "description": "Il chierico può invocare un intervento divino ancora più potente. Quando usa il privilegio Intervento divino, può scegliere desiderio tra gli incantesimi. Se lo fa, non può usare di nuovo Intervento divino finché non completa 2d4 riposi lunghi."
+ },
+ {
+  "id": "druidic",
+  "name": "Druidico",
+  "grants": {
+   "languages": [
+    "Druidico"
+   ]
+  },
+  "page": 48,
+  "description": "Un druido conosce il Druidico, la lingua segreta del suo ordine. Imparando questa lingua antica, ha sbloccato anche la magia della comunicazione con gli animali; l'incantesimo parlare con gli animali è sempre considerato preparato.\nIl druido può usare il Druidico per lasciare messaggi nascosti. Il druido e coloro che conoscono il Druidico sono in grado di individuare tali messaggi automaticamente. Altri possono notare la presenza di un messaggio superando una prova di Intelligenza (Indagare) con CD 15, ma non possono decifrarlo senza l'aiuto della magia."
+ },
+ {
+  "id": "spellcasting_druid",
+  "name": "Incantesimi",
+  "page": 46,
+  "description": "Il druido ha imparato a lanciare incantesimi attraverso lo studio delle forze mistiche della natura. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicarle agli incantesimi del druido, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Un druido conosce due trucchetti a scelta tratti dalla lista degli incantesimi da druido. Sono consigliati artificio druidico e produrre fiamma.\nOgni volta che il personaggio ottiene un livello da druido, può sostituire uno dei suoi trucchetti con un altro trucchetto a scelta dalla lista degli incantesimi da druido.\nQuando il personaggio raggiunge il 4º e il 10º livello da druido, impara un altro trucchetto a scelta dalla lista degli incantesimi da druido, come indicato nella colonna Trucchetti della tabella Privilegi del druido.\nSlot incantesimo. La tabella Privilegi del druido mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, il personaggio sceglie quattro incantesimi di 1º livello dalla lista degli incantesimi da druido. Sono consigliati amicizia con gli animali, cura ferite, luminescenza e onda tonante.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da druido, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del druido. Ogni volta che il numero cresce, il druido deve scegliere altri incantesimi dalla lista degli incantesimi da druido finché il numero di incantesimi sulla sua lista non combacia con quello mostrato nella tabella. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un druido di 3º livello, la sua lista di incantesimi preparati può includere sei incantesimi di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio del druido gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da druido.\nCambiare gli incantesimi preparati. Quando il druido completa un riposo lungo, può modificare la sua lista di incantesimi preparati, sostituendo quelli che preferisce con altri incantesimi da druido cui possiede degli slot incantesimo.\nCaratteristica da incantatore. Saggezza è la caratteristica da incantatore usata per gli incantesimi da druido.\nFocus da incantatore. Il druido può usare un focus druidico come focus da incantatore per i suoi incantesimi da druido."
+ },
+ {
+  "id": "primal_order",
+  "name": "Ordine primordiale",
+  "page": 48,
+  "description": "Il druido si dedica a uno dei seguenti ruoli sacri a scelta.\nMago. Il druido conosce un trucchetto extra dalla lista degli incantesimi da druido. Inoltre, la connessione mistica con natura gli conferisce un bonus alle prove di Intelligenza (Arcano o Natura). Il bonus è pari al suo modificatore di Saggezza (bonus minimo di +1).\nCustode. Addestrato a combattere, il druido ha acquisito competenza con le armi da guerra e con le armature medie."
+ },
+ {
+  "id": "wild_companion",
+  "name": "Compagno selvatico",
+  "page": 49,
+  "description": "Il druido può evocare in suo soccorso uno spirito della natura che assume una forma animale. Come azione di Magia, il druido può spendere uno slot incantesimo o un utilizzo di Forma selvatica per lanciare l'incantesimo trova famiglio senza l'ausilio di componenti materiali.\nUna volta lanciato l'incantesimo in questo modo, il famiglio evocato sarà un folletto e svanirà quando il druido avrà completato un riposo lungo."
+ },
+ {
+  "id": "wild_shape",
+  "name": "Forma selvatica",
+  "uses": {
+   "column": "wildShape",
+   "recharge": "short",
+   "shortRestRegain": 1
+  },
+  "page": 48,
+  "description": "La forza della natura permette al druido di assumere la forma di un animale. Come azione bonus, il druido assume le sembianze di una bestia di cui ha appreso la forma per questo privilegio (vedi \"Forme conosciute\" di seguito). Rimane in quella forma per un numero di ore pari alla metà del livello da druido o finché non utilizza di nuovo Forma selvatica, o non è incapacitato o morto. Il druido può anche abbandonare la forma da animale anticipatamente come azione bonus.\nNumero di utilizzi. Il druido può utilizzare Forma selvatica due volte. Per quanto riguarda gli utilizzi consumati, ne recupera uno dopo aver completato un riposo breve e li recupera tutti dopo un riposo lungo.\nQuando il personaggio raggiunge determinati livelli da druido, ottiene degli usi aggiuntivi, come mostrato nella colonna Forma selvatica della tabella Privilegi del druido.\nForme conosciute. Per questo privilegio, il druido conosce quattro forme bestiali scelte tra le schede delle statistiche delle bestie con un grado di sfida massimo pari a 1/4 e che siano prive di velocità di volo (vedi \"Animali\" nel capitolo \"Mostri\" per le schede delle statistiche). Sono consigliati il topo, il cavallo da galoppo, il ragno e il lupo. Al termine di un riposo lungo, il druido può sostituire una delle forme conosciute con un'altra.\nQuando il personaggio raggiunge determinati livelli da druido, il numero di forme conosciute e il grado di sfida massimo per queste forme aumenta, come indicato nella tabella Forme bestiali. Inoltre, a partire dall'8º livello, il druido può adottare una forma dotata di velocità di volo.\nQuando scegli le forme conosciute, puoi consultare altre fonti per trovare le bestie adeguate, sempre che il Game Master lo consenta.\nForme bestiali\nLivello · Forme · Velocità\nda druido · conosciute · GS max · di volo\n2 · 4 · 1/4 · No\n4 · 6 · 1/2 · No\n8 · 8 · 1 · Sì\nRegole durante il mutamento della forma. Mentre assume una determinata forma, il druido mantiene la sua personalità, i ricordi e la capacità di parlare. Si applicano le regole seguenti: Punti ferita temporanei. Quando assume una\nForma selvatica, il druido ottiene un numero\ndi punti ferita temporanei pari al suo livello da\ndruido. Statistiche di gioco. Le statistiche di gioco del\ndruido vengono sostituite dalle statistiche della\nbestia, ma il druido conserva il proprio tipo di\ncreatura, i punti ferita, i Dadi Vita, i punteggi\ndi Intelligenza, Saggezza e Carisma, i propri privilegi di classe, le proprie lingue e i propri talenti.\nConserva inoltre tutte le sue abilità e competenze\nnei tiri salvezza, per le quali utilizza il suo bonus\ndi competenza, oltre a ottenere quelle della\ncreatura. Se la creatura possiede un'abilità o un\nmodificatore del tiro salvezza superiori a quelli\ndel druido, il personaggio usa la scheda delle\nstatistiche della creatura anziché la propria. Non si possono lanciare incantesimi. Il druido\nnon può lanciare incantesimi, ma il mutamento\ndella forma non interrompe la sua concentrazione\ne non interferisce con un incantesimo già lanciato. Oggetti. La capacità di maneggiare gli oggetti\nè determinata dagli arti della forma bestiale\ne non dai propri. In più, un druido può scegliere\nse lasciare cadere l'equipaggiamento nel suo\nspazio, se tale equipaggiamento si fonde nella sua\nnuova forma o se indossarlo. L'equipaggiamento\nindossato funziona normalmente, ma spetta al\nGM decidere se è pratico o meno che la nuova\nforma indossi ogni determinato oggetto d'equipaggiamento, in base alla taglia e alla forma della\ncreatura. L'equipaggiamento del druido non\ncambia per adattarsi alla nuova forma, e ogni\noggetto di equipaggiamento che la nuova forma\nnon può indossare deve cadere a terra o fondersi\nnella nuova forma del druido. L'equipaggiamento\nfuso alla nuova forma non ha alcun effetto finché\nil druido non abbandona quella forma."
+ },
+ {
+  "id": "subclass_druid",
+  "name": "Sottoclasse del druido",
+  "page": 49,
+  "description": "Il personaggio ottiene una sottoclasse del druido a scelta. La descrizione della sottoclasse Circolo della Terra segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da druido. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da druido attuale o a quelli inferiori."
+ },
+ {
+  "id": "wild_resurgence",
+  "name": "Rinascita selvatica",
+  "page": 49,
+  "description": "Una volta per ogni suo turno, se il druido ha consumato tutti i suoi utilizzi di Forma selvatica, può ripristinare un utilizzo spendendo uno slot incantesimo (nessuna azione richiesta).\nInoltre, può spendere un utilizzo di Forma selvatica (nessuna azione richiesta) per ottenere uno slot incantesimo di 1º livello, ma non potrà farlo di nuovo finché non completa un riposo lungo."
+ },
+ {
+  "id": "elemental_fury",
+  "name": "Furia elementale",
+  "page": 49,
+  "description": "La forza degli elementi scorre attraverso il druido, facendogli ottenere una delle seguenti opzioni a scelta.\nIncantesimi potenti. Il personaggio aggiunge il suo modificatore di Saggezza al danno che infligge con qualsiasi trucchetto da druido.\nColpo primordiale. Una volta per ogni suo turno, quando il druido colpisce una creatura con un tiro per colpire usando un'arma o un attacco della forma bestiale in Forma selvatica, può far sì che il bersaglio subisca 1d8 danni da freddo, fuoco, fulmine o tuono extra (a scelta)."
+ },
+ {
+  "id": "improved_elemental_fury",
+  "name": "Furia elementale migliorata",
+  "page": 49,
+  "description": "L'opzione scelta per la Furia elementale diventa più potente, come descritto di seguito.\nIncantesimi potenti. Quando il personaggio lancia un trucchetto da druido con un raggio pari o superiore a 3 metri, la gittata dell'incantesimo aumenta di 90 metri.\nColpo primordiale. I danni extra del Colpo primordiale aumentano a 2d8."
+ },
+ {
+  "id": "beast_spells",
+  "name": "Incantesimi bestiali",
+  "page": 49,
+  "description": "Mentre utilizza Forma selvatica, il druido può lanciare incantesimi in forma bestiale, fatta eccezione per gli incantesimi che abbiano bisogno di componenti materiali con un costo specificato o che consumino la propria componente materiale."
+ },
+ {
+  "id": "archdruid",
+  "name": "Arcidruido",
+  "page": 49,
+  "description": "La vitalità della natura fiorisce costantemente all'interno del druido, concedendogli i seguenti benefici.\nForma selvatica sempreverde. Ogni volta che il druido tira per l'iniziativa e non ha utilizzi disponibili di Forma Selvatica, ne recupera uno.\nMago della natura. Il druido può convertire gli utilizzi di Forma selvatica in slot incantesimo (nessuna azione richiesta). Sceglie un numero di utilizzi di Forma selvatica non spesi e li converte in un singolo slot incantesimo; ogni utilizzo contribuisce a 2 livelli di incantesimo. Per esempio, se converte due utilizzi di Forma selvatica, ottiene uno slot incantesimo di 4º livello. Dopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo.\nCorpo senza tempo. La magia primordiale che fluisce nel druido rallenta il suo invecchiamento. Per ogni 10 anni trascorsi, il corpo del druido invecchia soltanto di 1 anno."
+ },
+ {
+  "id": "second_wind",
+  "name": "Recuperare energie",
+  "uses": {
+   "column": "secondWind",
+   "recharge": "short",
+   "shortRestRegain": 1
+  },
+  "page": 54,
+  "description": "Un guerriero possiede una riserva limitata di resistenza fisica e mentale a cui può attingere. Come azione bonus, può usarla per recuperare punti ferita pari a 1d10 più il suo livello da guerriero.\nPuò utilizzare questo privilegio due volte. Per quanto riguarda gli utilizzi consumati, ne recupera uno dopo aver completato un riposo breve e li recupera tutti dopo un riposo lungo.\nQuando il personaggio raggiunge determinati livelli da guerriero, ottiene più utilizzi di questo privilegio, come indicato nella colonna Recuperare energie della tabella Privilegi del guerriero."
+ },
+ {
+  "id": "fighting_style",
+  "name": "Stile di combattimento",
+  "choice": {
+   "catalog": "fightingStyles",
+   "count": 1
+  },
+  "page": 53,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "fighter": {
+    "page": 53,
+    "description": "Il guerriero ha affinato le sue doti marziali e ottiene un talento Stile di combattimento a scelta (vedi capitolo \"Talenti\"). È consigliata la Difesa.\nOgni volta che il personaggio ottiene un livello da guerriero, può sostituire il talento scelto con un altro talento Stile di combattimento."
+   },
+   "paladin": {
+    "page": 71,
+    "description": "Il paladino ottiene un talento Stile di combattimento a sua scelta (vedi capitolo \"Talenti\" per i talenti). Tuttavia, invece di sceglierne uno tra quelli proposti, è possibile avvalersi dell'opzione sottostante.\nGuerriero benedetto. Il paladino impara due trucchetti da chierico a scelta (consulta la sezione della classe del chierico per una lista dei suoi incantesimi). Sono consigliati guida e fiamma sacra. I trucchetti scelti valgono come incantesimi da paladino e la caratteristica da incantatore per usarli è Carisma. Ogni volta che il personaggio ottiene un livello da paladino, puoi sostituire uno dei trucchetti con un altro trucchetto da chierico."
+   },
+   "ranger": {
+    "page": 76,
+    "description": "Il ranger ottiene un talento Stile di combattimento a sua scelta (vedi \"Talenti\"). Tuttavia, invece di sceglierne uno tra quelli proposti, è possibile avvalersi dell'opzione sottostante.\nGuerriero druidico. Il ranger apprende due trucchetti da druido a scelta (vedi la sezione della classe del druido per una lista dei relativi incantesimi). Sono consigliati guida e luce splendente. I trucchetti scelti valgono come incantesimi da ranger e la caratteristica da incantatore per usarli è Saggezza. Ogni volta che il personaggio ottiene un livello da ranger, può sostituire uno dei trucchetti con un altro trucchetto da druido."
+   }
+  }
+ },
+ {
+  "id": "action_surge",
+  "name": "Azione impetuosa",
+  "uses": {
+   "base": 1,
+   "byLevel": {
+    "17": 2
+   },
+   "recharge": "short"
+  },
+  "page": 54,
+  "description": "Il guerriero può spingersi oltre i suoi normali limiti per un istante. Nel suo turno, può effettuare un'azione aggiuntiva, fatta eccezione per l'azione di Magia.\nDopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo breve o lungo. A partire dal 17º livello, il guerriero può utilizzare questo privilegio due volte prima di un riposo, ma soltanto una volta nello stesso turno."
+ },
+ {
+  "id": "tactical_mind",
+  "name": "Mente tattica",
+  "sharesPool": "second_wind",
+  "page": 54,
+  "description": "Il guerriero possiede una mente tattica sia sul campo di battaglia che fuori. Quando fallisce una prova di caratteristica, può spendere un utilizzo di Recuperare energie per spingersi verso il successo. Invece di recuperare punti ferita, il guerriero tira 1d10 e aggiunge il risultato alla prova di caratteristica, trasformandola potenzialmente in un successo. Se la prova fallisce di nuovo, questo utilizzo di Recuperare energie non viene speso."
+ },
+ {
+  "id": "subclass_fighter",
+  "name": "Sottoclasse del guerriero",
+  "page": 54,
+  "description": "Il personaggio ottiene una sottoclasse del guerriero a scelta. La descrizione della sottoclasse Campione segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da guerriero. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da guerriero attuale o a quelli inferiori."
+ },
+ {
+  "id": "tactical_shift",
+  "name": "Spostamento tattico",
+  "page": 54,
+  "description": "Ogni volta che il guerriero attiva Recuperare energie con un'azione bonus, può muoversi fino a metà della sua velocità senza provocare attacchi di opportunità."
+ },
+ {
+  "id": "indomitable",
+  "name": "Indomabile",
+  "uses": {
+   "base": 1,
+   "byLevel": {
+    "13": 2,
+    "17": 3
+   },
+   "recharge": "long"
+  },
+  "page": 54,
+  "description": "Se il personaggio fallisce un tiro salvezza, può ripetere il tiro con un bonus pari al suo livello da guerriero. Deve usare il nuovo risultato e non può riutilizzare questo privilegio prima di aver completato un riposo lungo.\nPrima di un riposo lungo, il personaggio può utilizzare questo privilegio due volte a partire dal 13º livello e tre volte a partire dal 17º livello."
+ },
+ {
+  "id": "tactical_master",
+  "name": "Signore delle tattiche",
+  "page": 54,
+  "description": "Quando il guerriero attacca con un'arma di cui può utilizzare la proprietà di padronanza, per quell'attacco può sostituirla con le proprietà spinta, fiaccare o lentezza."
+ },
+ {
+  "id": "extra_attack_2",
+  "name": "Due attacchi extra",
+  "grants": {
+   "attacksPerAttackAction": 3
+  },
+  "page": 54,
+  "description": "Quando effettua l'azione di attacco nel proprio turno, il guerriero può attaccare tre volte anziché una."
+ },
+ {
+  "id": "studied_attacks",
+  "name": "Attacchi studiati",
+  "page": 54,
+  "description": "Il guerriero studia gli avversari e apprende da ogni attacco che effettua. Se effettua un tiro per colpire contro una creatura e manca il bersaglio, dispone di vantaggio sul tiro per colpire successivo che effettua contro quella creatura prima della fine del suo turno successivo."
+ },
+ {
+  "id": "indomitable_2",
+  "name": "Indomabile (due utilizzi)",
+  "upgradeOf": "indomitable",
+  "page": 54,
+  "description": "Se il personaggio fallisce un tiro salvezza, può ripetere il tiro con un bonus pari al suo livello da guerriero. Deve usare il nuovo risultato e non può riutilizzare questo privilegio prima di aver completato un riposo lungo.\nPrima di un riposo lungo, il personaggio può utilizzare questo privilegio due volte a partire dal 13º livello e tre volte a partire dal 17º livello."
+ },
+ {
+  "id": "action_surge_2",
+  "name": "Azione impetuosa (due utilizzi)",
+  "upgradeOf": "action_surge",
+  "page": 54,
+  "description": "Il guerriero può spingersi oltre i suoi normali limiti per un istante. Nel suo turno, può effettuare un'azione aggiuntiva, fatta eccezione per l'azione di Magia.\nDopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo breve o lungo. A partire dal 17º livello, il guerriero può utilizzare questo privilegio due volte prima di un riposo, ma soltanto una volta nello stesso turno."
+ },
+ {
+  "id": "indomitable_3",
+  "name": "Indomabile (tre utilizzi)",
+  "upgradeOf": "indomitable",
+  "page": 54,
+  "description": "Se il personaggio fallisce un tiro salvezza, può ripetere il tiro con un bonus pari al suo livello da guerriero. Deve usare il nuovo risultato e non può riutilizzare questo privilegio prima di aver completato un riposo lungo.\nPrima di un riposo lungo, il personaggio può utilizzare questo privilegio due volte a partire dal 13º livello e tre volte a partire dal 17º livello."
+ },
+ {
+  "id": "extra_attack_3",
+  "name": "Tre attacchi extra",
+  "grants": {
+   "attacksPerAttackAction": 4
+  },
+  "page": 54,
+  "description": "Quando effettua l'azione di attacco nel proprio turno, il guerriero può attaccare quattro volte anziché una."
+ },
+ {
+  "id": "sneak_attack",
+  "name": "Attacco furtivo",
+  "page": 56,
+  "description": "Il ladro sa come colpire con precisione sfruttando la distrazione di un avversario. Una volta per turno, può infliggere 1d6 danni extra a una creatura che colpisce con un tiro per colpire, se dispone di vantaggio al tiro e l'attacco è eseguito con un'arma accurata o a distanza. Il danno aggiuntivo è dello stesso tipo di quello dell'arma.\nNon è necessario avere vantaggio al tiro per colpire se almeno uno degli alleati si trova entro 1,5 metri dal bersaglio, l'alleato non è incapacitato e il ladro non dispone di svantaggio al tiro per colpire.\nIl danno extra aumenta man mano che il ladro sale di livello, come mostrato nella colonna Attacco furtivo della tabella Privilegi del ladro."
+ },
+ {
+  "id": "thieves_cant",
+  "name": "Gergo ladresco",
+  "grants": {
+   "languages": [
+    "Gergo Ladresco"
+   ]
+  },
+  "page": 56,
+  "description": "Il ladro ha appreso varie lingue nelle comunità in cui ha affinato le proprie competenze illecite. Per questo, conosce il Gergo ladresco e un'altra lingua a scelta, selezionabili dalle tabelle delle lingue al capitolo \"Creazione del personaggio\"."
+ },
+ {
+  "id": "expertise_rogue",
+  "name": "Maestria",
+  "choice": {
+   "type": "expertise",
+   "count": 2,
+   "byLevel": {
+    "6": 2
+   }
+  },
+  "page": 55,
+  "description": "Il ladro ottiene maestria in due abilità a scelta in cui ha competenza. Se il personaggio ha competenza in Rapidità di mano e Furtività, è consigliabile scegliere queste due.\nAl livello 6, il ladro ottiene maestria in altre due competenze nelle abilità a sua scelta."
+ },
+ {
+  "id": "cunning_action",
+  "name": "Azione scaltra",
+  "page": 56,
+  "description": "La prontezza di spirito e l'agilità ti consentono di muoverti e di agire in fretta. Per questo, durante il suo turno può eseguire una delle seguenti azioni come azione bonus: Scatto, Disimpegno o Nascondersi."
+ },
+ {
+  "id": "steady_aim",
+  "name": "Mira ferma",
+  "page": 56,
+  "description": "Come azione bonus, il ladro ottiene un vantaggio al prossimo tiro per colpire durante il turno in corso. Può utilizzare questo privilegio solo se non si è mosso durante questo turno e, dopo averlo usato, la sua velocità è ridotta a 0 fino al termine del turno."
+ },
+ {
+  "id": "subclass_rogue",
+  "name": "Sottoclasse del ladro",
+  "page": 56,
+  "description": "Il personaggio ottiene una sottoclasse del ladro a scelta. La descrizione della sottoclasse Furfante segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da ladro. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da ladro attuale o a quelli inferiori."
+ },
+ {
+  "id": "cunning_strike",
+  "name": "Colpo astuto",
+  "page": 57,
+  "description": "Il ladro ha ideato modi più astuti di utilizzare il proprio Attacco furtivo. Quando infligge danni da Attacco furtivo, è possibile aggiungere uno dei seguenti effetti del Colpo astuto. Ogni effetto prevede un costo in dadi di danno dell'Attacco furtivo. Il dado da spendere viene rimosso prima del tiro e l'effetto entra in vigore subito dopo aver inflitto i danni dell'attacco. Per esempio, se si aggiunge il veleno, è necessario rimuovere 1d6 dai danni dell'Attacco furtivo prima di tirare.\nSe uno degli effetti di Colpo astuto richiede un tiro salvezza, la CD equivale a 8 più il modificatore di Destrezza e il bonus di competenza.\nInciampo (costo: 1d6). Se il bersaglio è una creatura di taglia Grande o di dimensioni inferiori, deve superare un tiro salvezza su Destrezza, altrimenti cade a terra prona.\nRitirata (costo: 1d6). Subito dopo l'attacco, il ladro può muoversi fino a metà della sua velocità senza provocare attacchi di opportunità.\nVeleno (costo: 1d6). Il ladro aggiunge una tossina al proprio attacco, costringendo il bersaglio a effettuare un tiro salvezza su Costituzione. Se lo fallisce, è avvelenato per 1 minuto. Alla fine di ogni suo turno, il bersaglio avvelenato ripete il tiro salvezza e, se lo supera, l'effetto svanisce.\nPer utilizzare questo effetto, è necessario avere con sé le sostanze da avvelenatore."
+ },
+ {
+  "id": "uncanny_dodge",
+  "name": "Schivata prodigiosa",
+  "page": 57,
+  "description": "Quando viene colpito con un tiro per colpire da un attaccante nel suo campo visivo, il ladro può usare la sua reazione per dimezzare i danni subiti (arrotondati per difetto)."
+ },
+ {
+  "id": "reliable_talent",
+  "name": "Dote affidabile",
+  "page": 57,
+  "description": "Ogni volta che il ladro effettua una prova di caratteristica in un'abilità o uno strumento in cui ha competenza, può considerare un tiro di d20 dal 9 in giù come 10."
+ },
+ {
+  "id": "evasion",
+  "name": "Elusione",
+  "page": 57,
+  "description": "Le regole di questo privilegio dipendono dalla classe del personaggio.",
+  "byClass": {
+   "rogue": {
+    "page": 57,
+    "description": "Ora il ladro può schivare agilmente determinati pericoli. Quando è soggetto a un effetto che gli consente di effettuare un tiro salvezza su Destrezza per dimezzare i danni, non subisce alcun danno se lo supera, e soltanto la metà dei danni se lo fallisce. Il personaggio non può utilizzare questo privilegio se è incapacitato."
+   },
+   "monk": {
+    "page": 68,
+    "description": "Quando è soggetto a un effetto che gli consente di effettuare un tiro salvezza su Destrezza per dimezzare i danni, non subisce alcun danno se lo supera, e soltanto la metà dei danni se lo fallisce.\nIl monaco non beneficia di questo privilegio se è incapacitato."
+   }
+  }
+ },
+ {
+  "id": "improved_cunning_strike",
+  "name": "Colpo astuto migliorato",
+  "page": 57,
+  "description": "Il ladro può utilizzare fino a due effetti di Colpo astuto quando infligge danni da Attacco furtivo, pagando il relativo costo in dadi per ciascuno di essi."
+ },
+ {
+  "id": "devious_strikes",
+  "name": "Colpi infidi",
+  "page": 57,
+  "description": "Il ladro ha scoperto nuovi modi più infidi di utilizzare il proprio Attacco furtivo. I seguenti effetti si aggiungono alle opzioni di Colpo astuto.\nAtterramento (costo: 6d6). Il bersaglio deve superare un tiro salvezza su Costituzione, altrimenti diventa privo di sensi per 1 minuto o finché non subisce dei danni. Dopodiché, ripete il tiro salvezza alla fine di ogni suo turno e, se lo supera, l'effetto svanisce.\nConfusione (costo: 2d6). Il bersaglio deve superare un tiro salvezza su Costituzione, altrimenti nel suo turno successivo potrà fare solo una delle seguenti azioni: muoversi o effettuare un'azione o un'azione bonus.\nRabbuio (costo: 3d6). Il bersaglio deve superare un tiro salvezza su Destrezza, altrimenti è accecato fino al termine del proprio turno successivo."
+ },
+ {
+  "id": "slippery_mind",
+  "name": "Mente sfuggente",
+  "page": 57,
+  "description": "La mente arguta del ladro è particolarmente difficile da controllare, per questo ottiene competenza nei tiri salvezza su Saggezza e Carisma."
+ },
+ {
+  "id": "elusive",
+  "name": "Inafferrabile",
+  "page": 57,
+  "description": "Il ladro è talmente sfuggente che gli attaccanti riescono raramente ad avere il sopravvento su di lui. Nessun tiro per colpire può avere vantaggio contro il ladro, a meno che non sia incapacitato."
+ },
+ {
+  "id": "stroke_of_luck",
+  "name": "Colpo di fortuna",
+  "page": 57,
+  "description": "Il ladro ha un'incredibile propensione per avere successo quando ne ha bisogno. Se fallisce una prova con d20, può trasformare il risultato in un 20.\nDopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo breve o lungo."
+ },
+ {
+  "id": "ritual_adept",
+  "name": "Adepto dei rituali",
+  "page": 60,
+  "description": "Il mago può lanciare qualsiasi incantesimo come rituale se quell'incantesimo possiede il descrittore rituale ed è presente nel suo libro degli incantesimi. Non è necessario che sia preparato, ma per poterlo lanciare in questo modo è necessario leggere il libro."
+ },
+ {
+  "id": "spellcasting_wizard",
+  "name": "Incantesimi",
+  "page": 60,
+  "description": "In quanto studioso della magia arcana, il mago ha imparato a lanciare incantesimi. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi del mago, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Il mago conosce tre trucchetti a scelta. Sono consigliati luce, mano magica e raggio di gelo. Ogni volta che il personaggio completa un riposo lungo, puoi sostituire uno dei suoi trucchetti di questo privilegio con un altro trucchetto a scelta.\nDopo aver raggiunto il 4º e il 10º livello da mago, il personaggio apprende un altro trucchetto a scelta, come mostrato nella colonna Trucchetti della tabella Privilegi del mago.\nLibro degli incantesimi. Lo studio delle arti arcane da parte del mago ha raggiunto il suo apice con la creazione di un particolare tomo: il suo libro degli incantesimi. Si tratta di un oggetto minuscolo che pesa 1,5 chilogrammi, conta 100 pagine e può essere letto solo dal personaggio o da qualcuno che lanci identificare. L'aspetto e i materiali che compongono il libro sono a tua discrezione: potrebbe essere un tomo dal dorso dorato o una raccolta di pergamene tenute insieme con della corda.\nIl libro contiene gli incantesimi di 1º livello o superiore noti al personaggio. Inizia con sei incantesimi da mago di 1º livello a scelta. Sono consigliati individuazione del magico, caduta morbida, armatura magica, dardo incantato, sonno e onda tonante.\nOgni volta che il personaggio acquisisce un livello da mago dopo il 1º, puoi aggiungere due incantesimi da mago a scelta al libro degli incantesimi. Ognuno di essi deve essere di un livello di cui il mago possiede degli slot incantesimo, come indicato nella tabella Privilegi del mago. Gli incantesimi rappresentano il culmine delle ricerche arcane svolte regolarmente dal personaggio.\nSlot incantesimo. La tabella Privilegi del mago mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per farlo, devi scegliere quattro incantesimi dal suo libro degli incantesimi. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da mago, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del mago. Ogni volta che il numero cresce, il mago deve scegliere altri incantesimi finché il numero sulla lista non combacia con quello mostrato nella tabella Privilegi del mago. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un mago di 3º livello, la sua lista di incantesimi preparati può includere sei incantesimi di 1º e 2º livello in qualsiasi combinazione presi dal suo libro degli incantesimi.\nSe un altro privilegio del mago gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da mago.\nCambiare gli incantesimi preparati. Quando il mago completa un riposo lungo, può modificare la sua lista di incantesimi preparati, sostituendo quelli che preferisce con altri incantesimi inclusi nel suo libro.\nCaratteristica da incantatore. Intelligenza è la caratteristica da incantatore per gli incantesimi da mago.\nFocus da incantatore. Il mago può usare un focus arcano o il suo libro degli incantesimi come focus da incantatore per i propri incantesimi da mago."
+ },
+ {
+  "id": "arcane_recovery",
+  "name": "Recupero arcano",
+  "uses": {
+   "base": 1,
+   "recharge": "long"
+  },
+  "page": 60,
+  "description": "Il mago può recuperare parte della sua energia magica studiando il libro degli incantesimi. Quando completa un riposo breve, sceglie quali slot incantesimo spesi desidera recuperare. Gli slot incantesimo possono avere un livello totale pari o inferiore alla metà del livello da mago (arrotondato per eccesso) e nessuno slot può essere di livello pari o superiore al 6º. Per esempio, se il mago è di 4º livello, può recuperare un massimo di due livelli di slot incantesimo, ripristinando o uno slot incantesimo di 2º livello o due di 1º livello.\nDopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "scholar",
+  "name": "Studioso",
+  "choice": {
+   "type": "expertise",
+   "count": 1,
+   "options": [
+    "arcana",
+    "investigation",
+    "medicine",
+    "nature",
+    "religion",
+    "history"
+   ]
+  },
+  "page": 60,
+  "description": "Durante il suo studio della magia, il mago si è specializzato anche in un'altra disciplina. Scegli una delle seguenti abilità in cui il personaggio ha competenza: Arcano, Indagare, Medicina, Natura, Religione o Storia. Il mago possiederà maestria nell'abilità selezionata."
+ },
+ {
+  "id": "subclass_wizard",
+  "name": "Sottoclasse del mago",
+  "page": 61,
+  "description": "Il personaggio ottiene una sottoclasse del mago a scelta. La descrizione della sottoclasse Invocatore segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da mago. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da mago attuale o a quelli inferiori."
+ },
+ {
+  "id": "memorize_spell",
+  "name": "Memorizzare incantesimi",
+  "page": 61,
+  "description": "Quando il mago completa un riposo breve, può studiare il proprio libro degli incantesimi e sostituire uno degli incantesimi da mago preparati di 1º livello o superiore con un altro di 1º livello o superiore dal libro."
+ },
+ {
+  "id": "spell_mastery",
+  "name": "Maestria negli incantesimi",
+  "page": 61,
+  "description": "Il mago raggiunge una tale padronanza nell'uso di certi incantesimi da poterli lanciare a volontà. Dal suo libro degli incantesimi, sceglie un incantesimo di 1º livello e uno di 2º livello con il tempo di lancio di un'azione. Tali incantesimi sono sempre considerati come preparati. Inoltre, il mago può lanciarli al loro livello più basso senza spendere slot incantesimo. Per lanciarli a un livello superiore, deve invece spendere uno slot incantesimo.\nOgni volta che il mago completa un riposo lungo, può studiare il proprio libro e sostituire uno di quegli incantesimi con un altro pertinente dello stesso livello (preso dal libro)."
+ },
+ {
+  "id": "signature_spells",
+  "name": "Incantesimi personali",
+  "page": 61,
+  "description": "Il mago sceglie due incantesimi di 3º livello contenuti nel suo libro degli incantesimi come suoi incantesimi personali. Tali incantesimi sono sempre considerati come preparati. Inoltre, il mago può lanciarli una volta ciascuno al 3º livello senza spendere slot incantesimo. Quando lo fa, non può lanciarli di nuovo in questo modo finché non completa un riposo breve o lungo. Per lanciarli a un livello superiore, deve invece spendere uno slot incantesimo."
+ },
+ {
+  "id": "martial_arts",
+  "name": "Arti marziali",
+  "page": 66,
+  "description": "Grazie alla sua perizia nelle arti marziali, un monaco padroneggia stili di combattimento che fanno uso di colpi senz'armi e delle seguenti armi da monaco:\n• Armi da mischia semplici\n• Armi da mischia da guerra con la proprietà leggera Un monaco ottiene i benefici seguenti fintantoché è senz'armi o impugna soltanto armi da monaco, non indossa alcuna armatura e non impugna uno scudo:\nColpo senz'armi bonus. Il monaco può effettuare un colpo senz'armi come azione bonus.\nDado di Arti marziali. Un monaco può tirare 1d6 al posto dei normali danni del suo colpo senz'armi o della sua arma da monaco. Questo dado cambia man mano che il personaggio acquisisce altri livelli da monaco, come indicato nella colonna Arti marziali nella tabella Privilegi del monaco.\nAttacchi destri. Un monaco può usare il modificatore di Destrezza invece del modificatore di Forza per i tiri per colpire e i tiri per i danni dei suoi colpi senz'armi e delle sue armi da monaco. Inoltre, quando utilizza le opzioni di afferrare o spingere del suo colpo senz'armi, il monaco può utilizzare il suo modificatore di Destrezza invece del modificatore di Forza per determinare la CD del tiro salvezza."
+ },
+ {
+  "id": "unarmored_defense_monk",
+  "name": "Difesa senza armatura",
+  "page": 67,
+  "description": "Se il personaggio non sta indossando un'armatura o impugnando uno scudo, la Classe Armatura base corrisponde a 10 più i modificatori di Destrezza e Saggezza."
+ },
+ {
+  "id": "monks_focus",
+  "name": "Concentrazione da monaco",
+  "uses": {
+   "column": "focusPoints",
+   "recharge": "short"
+  },
+  "page": 67,
+  "description": "La concentrazione e l'addestramento marziale del monaco gli permettono di imbrigliare una fonte di energia straordinaria dentro di sé. Questa energia è rappresentata dai punti concentrazione. Il numero di punti posseduti è determinato dal livello da monaco, come indicato nella colonna Punti concentrazione nella tabella Privilegi del monaco.\nQuesti punti possono essere spesi per potenziare o alimentare alcuni privilegi del monaco. Inizialmente il monaco conosce tre di questi privilegi: Difesa paziente, Passo del vento e Raffica di colpi, descritti di seguito.\nQuando un monaco spende un punto concentrazione, quel punto non è più disponibile finché non completa un riposo breve o lungo, alla fine del quale il monaco recupera tutti i punti spesi.\nAlcune caratteristiche che utilizzano i punti concentrazione richiedono che il bersaglio effettui un tiro salvezza. La CD del tiro salvezza è pari a 8 più il modificatore di Saggezza e il bonus di competenza del monaco.\nRaffica di colpi. Il monaco può spendere 1 punto concentrazione per sferrare due colpi senz'armi come azione bonus.\nDifesa paziente. Il monaco può effettuare l'azione di Disimpegno come azione bonus. In alternativa, può spendere 1 punto concentrazione per effettuare le azioni di Disimpegno e Schivata come azione bonus.\nPasso del vento. Il monaco può utilizzare l'azione di Scatto come azione bonus. In alternativa, può spendere 1 punto concentrazione per effettuare le azioni di Disimpegno e Scatto come azione bonus; inoltre, la sua distanza di salto raddoppia per quel turno."
+ },
+ {
+  "id": "uncanny_metabolism",
+  "name": "Metabolismo straordinario",
+  "page": 67,
+  "description": "Quando effettua un tiro per l'iniziativa, il monaco può recuperare tutti i punti concentrazione spesi. Quando lo fa, tira un dado di Arti marziali e recupera un numero di punti ferita pari al suo livello da monaco più il risultato ottenuto.\nDopo aver utilizzato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "unarmored_movement",
+  "name": "Movimento senza armatura",
+  "page": 67,
+  "description": "La velocità del monaco aumenta di 3 metri, purché non indossi un'armatura o impugni uno scudo. Questo bonus aumenta man mano che il personaggio acquisisce altri livelli da monaco, come indicato nella tabella Privilegi del monaco."
+ },
+ {
+  "id": "deflect_attacks",
+  "name": "Devia attacchi",
+  "page": 67,
+  "description": "Quando viene colpito da un tiro per colpire che include danni contundenti, perforanti o taglienti, il monaco può usare una reazione per ridurre i danni totali dell'attacco che ha subito. La riduzione è pari a 1d10 più il suo modificatore di Destrezza e il suo livello da monaco.\nSe i danni vengono ridotti a 0, il monaco può spendere 1 punto concentrazione per deviare parte della forza dell'attacco. Se lo fa, deve scegliere una creatura nel suo campo visivo entro 1,5 metri da sé se l'attacco era in mischia; se l'attacco era a distanza, deve scegliere una creatura nel suo campo visivo entro 18 metri da sé che non sia dietro copertura totale. Quella creatura deve superare un tiro salvezza su Destrezza o subire danni pari a due tiri del dado di Arti marziali più il modificatore di Destrezza del monaco. I danni sono dello stesso tipo di danni inflitti dall'attacco."
+ },
+ {
+  "id": "subclass_monk",
+  "name": "Sottoclasse del monaco",
+  "page": 67,
+  "description": "Il personaggio ottiene una sottoclasse del monaco a scelta. La descrizione della sottoclasse Guerriero della Mano Aperta segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da monaco. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da monaco attuale o a quelli inferiori."
+ },
+ {
+  "id": "slow_fall",
+  "name": "Caduta lenta",
+  "page": 68,
+  "description": "Un monaco può usare la sua reazione quando cade per ridurre gli eventuali danni da caduta di un ammontare pari a cinque volte il suo livello da monaco."
+ },
+ {
+  "id": "stunning_strike",
+  "name": "Colpo stordente",
+  "page": 68,
+  "description": "Una volta per turno, quando il monaco colpisce una creatura con un'arma da monaco o un colpo senz'armi, può spendere 1 punto concentrazione per tentare un colpo stordente. Il bersaglio deve effettuare un tiro salvezza su Costituzione. Se lo fallisce, è stordito fino all'inizio del turno successivo del monaco. Se lo supera, la velocità del bersaglio è dimezzata fino all'inizio del turno successivo del monaco, e il prossimo tiro per colpire effettuato contro il bersaglio prima di allora dispone di vantaggio."
+ },
+ {
+  "id": "empowered_strikes",
+  "name": "Colpi potenziati",
+  "page": 68,
+  "description": "Ogni volta che il monaco infligge danni con un colpo senz'armi, il colpo può infliggere un tipo di danno a scelta tra Forza e il suo tipo di danno normale."
+ },
+ {
+  "id": "acrobatic_movement",
+  "name": "Movimento acrobatico",
+  "page": 68,
+  "description": "Se il personaggio non sta indossando un'armatura o impugnando uno scudo, ottiene la capacità di muoversi lungo le superfici verticali e sulle superfici liquide durante il suo turno senza cadere durante il movimento."
+ },
+ {
+  "id": "self_restoration",
+  "name": "Autorigenerazione",
+  "page": 68,
+  "description": "Con la sola forza di volontà, il monaco può rimuovere le seguenti condizioni da se stesso al termine di ogni suo turno: affascinato, spaventato o avvelenato.\nInoltre, la rinuncia a cibo e bevande non comporta livelli di indebolimento."
+ },
+ {
+  "id": "heightened_focus",
+  "name": "Concentrazione superiore",
+  "page": 68,
+  "description": "Difesa paziente, Passo del vento e Raffica di colpi ottengono i seguenti benefici.\nRaffica di colpi. Il monaco può spendere 1 punto concentrazione per usare Raffica di colpi ed infliggere tre colpi senz'armi anziché due.\nDifesa paziente. Quando il monaco spende un punto concentrazione per utilizzare Difesa paziente, ottiene un numero di punti ferita temporanei pari a due tiri del dado di Arti marziali.\nPasso del vento. Quando il monaco spende un punto concentrazione per utilizzare Passo del vento, può scegliere una creatura consenziente entro 1,5 metri da sé di taglia Grande o inferiore. Il monaco muove la creatura con sé fino al termine del suo turno. Questo movimento non provoca attacchi di opportunità."
+ },
+ {
+  "id": "deflect_energy",
+  "name": "Deviare energia",
+  "page": 68,
+  "description": "Ora il monaco può utilizzare il suo privilegio Devia attacchi contro gli attacchi che infliggono qualsiasi tipo di danno, non solo quelli contundenti, perforanti o taglienti."
+ },
+ {
+  "id": "disciplined_survivor",
+  "name": "Esperto di sopravvivenza disciplinato",
+  "page": 68,
+  "description": "La disciplina fisica e mentale del monaco gli conferisce competenza in tutti i tiri salvezza.\nInoltre, ogni volta che effettua un tiro salvezza e fallisce, può spendere 1 punto concentrazione per ripetere il tiro. Deve usare il nuovo risultato."
+ },
+ {
+  "id": "perfect_focus",
+  "name": "Concentrazione perfetta",
+  "page": 68,
+  "description": "Quando il monaco tira per l'iniziativa e non usa Metabolismo straordinario, può recuperare i punti concentrazione spesi fino ad averne 4, se ne ha 3 o meno."
+ },
+ {
+  "id": "superior_defense",
+  "name": "Difesa superiore",
+  "page": 68,
+  "description": "All'inizio del suo turno, il monaco può spendere 3 punti concentrazione per rafforzare se stesso contro i danni per 1 minuto o finché non è incapacitato. In quell'intervallo di tempo, ottiene resistenza a tutti i danni tranne a quelli da Forza."
+ },
+ {
+  "id": "body_and_mind",
+  "name": "Corpo e mente",
+  "page": 68,
+  "description": "La mente e il corpo del monaco hanno raggiunto nuove vette. I punteggi di Destrezza e Saggezza aumentano di 4, fino a un massimo di 25."
+ },
+ {
+  "id": "lay_on_hands",
+  "name": "Imposizione delle mani",
+  "uses": {
+   "perLevel": 5,
+   "recharge": "long"
+  },
+  "page": 71,
+  "description": "Il tocco benedetto di un paladino è in grado di guarire le ferite. Un paladino possiede una riserva di poteri curativi che si ricostituisce quando completa un riposo lungo. Questa gli consente di ripristinare un numero totale di punti ferita pari a cinque volte il proprio livello da paladino.\nCome azione bonus, il paladino può toccare una creatura (anche se stesso) e attingere al potere della sua riserva per ripristinare un certo numero di punti ferita in quella creatura, fino all'ammontare massimo in essa disponibile.\nInoltre, può consumare 5 punti ferita della riserva per curare l'avvelenamento. In questo caso, i punti ferita impiegati non vanno a ripristinare quelli della creatura interessata."
+ },
+ {
+  "id": "spellcasting_paladin",
+  "name": "Incantesimi",
+  "page": 71,
+  "description": "Il paladino impara a lanciare incantesimi attraverso la preghiera e la meditazione. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi da paladino, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nSlot incantesimo. La tabella Privilegi del paladino mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie due incantesimi da paladino di 1º livello. Sono consigliati eroismo e punizione incandescente.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da paladino, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del paladino. Ogni volta che il numero cresce, il paladino deve scegliere altri incantesimi finché il numero sulla lista non combacia con quello mostrato nella tabella Privilegi del paladino. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un paladino di 5º livello, la sua lista di incantesimi preparati può includere sei incantesimi da paladino di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio del paladino gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da paladino.\nCambiare gli incantesimi preparati. Quando completa un riposo lungo, il paladino può sostituire un incantesimo sulla propria lista con un altro incantesimo di cui possiede degli slot.\nCaratteristica da incantatore. Carisma è la caratteristica da incantatore per gli incantesimi da paladino.\nFocus da incantatore. Il paladino può usare un simbolo sacro come focus da incantatore per i suoi incantesimi da paladino."
+ },
+ {
+  "id": "paladins_smite",
+  "name": "Punizione del paladino",
+  "page": 71,
+  "description": "L'incantesimo punizione divina è sempre considerato preparato. Inoltre, il paladino può lanciarlo senza consumare alcuno slot incantesimo, ma deve completare un riposo lungo prima di poterlo lanciare nuovamente in questo modo."
+ },
+ {
+  "id": "channel_divinity_paladin",
+  "name": "Incanalare divinità",
+  "uses": {
+   "column": "channelDivinity",
+   "recharge": "short",
+   "shortRestRegain": 1
+  },
+  "page": 72,
+  "description": "Il paladino può incanalare l'energia divina direttamente dai Piani Esterni, usandola per alimentare effetti magici. Inizia con uno di questi effetti: Percezione del Divino, descritto di seguito. Gli altri privilegi del paladino gli conferiscono ulteriori effetti di Incanalare Divinità. Ogni volta che il personaggio usa Incanalare Divinità di questa classe, è possibile scegliere l'effetto desiderato della classe.\nIl paladino può usare Incanalare divinità due volte. Per quanto riguarda gli utilizzi consumati, ne recupera uno dopo aver completato un riposo breve e li recupera tutti dopo un riposo lungo. Ottiene un uso aggiuntivo una volta raggiunto il livello 11.\nSe un effetto di Incanalare divinità richiede un tiro salvezza, la CD equivale alla CD del tiro salvezza sull'incantesimo del privilegio Incantesimi di questa classe.\nPercezione del divino. Come azione bonus, il paladino può amplificare i propri sensi per individuare celestiali, immondi e non morti. Per i prossimi 10 minuti o finché non è incapacitato, conosce la posizione di ogni creatura summenzionata in un raggio di 18 metri da sé e può distinguerne la tipologia. Entro lo stesso raggio, il paladino individua anche la presenza di qualsiasi luogo o oggetto sacro o sacrilego, con gli stessi effetti dell'incantesimo santificare."
+ },
+ {
+  "id": "subclass_paladin",
+  "name": "Sottoclasse del paladino",
+  "page": 72,
+  "description": "Il personaggio ottiene una sottoclasse del paladino a scelta. La descrizione della sottoclasse Giuramento di Devozione segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da paladino. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da paladino attuale o a quelli inferiori."
+ },
+ {
+  "id": "faithful_steed",
+  "name": "Fido destriero",
+  "page": 72,
+  "description": "Il paladino può richiedere l'aiuto di una cavalcatura ultraterrena e l'incantesimo trova cavalcatura è sempre considerato preparato.\nPuò lanciarlo una volta senza consumare uno slot incantesimo e ne recupera l'utilizzo dopo aver completato un riposo lungo."
+ },
+ {
+  "id": "aura_of_protection",
+  "name": "Aura di protezione",
+  "page": 72,
+  "description": "Il paladino sprigiona un'aura protettiva invisibile in una emanazione di 3 metri che ha origine da sé. L'aura diventa inattiva quando è incapacitato.\nL'aura conferisce al personaggio e ai suoi alleati un bonus ai tiri salvezza pari al suo modificatore di Carisma (fino a un bonus minimo di +1).\nSe è presente un altro paladino, le creature possono usufruire di una sola Aura di protezione per volta: spetta alla creatura interessata scegliere quale."
+ },
+ {
+  "id": "abjure_foes",
+  "name": "Abiurare nemici",
+  "page": 72,
+  "description": "Come azione di Magia, il paladino può consumare uno degli usi di Incanalare divinità per sopraffare gli avversari. Dopo aver estratto il suo simbolo sacro o l'arma, può prendere di mira un numero di creature corrispondente al proprio modificatore di Carisma (minimo una creatura) che egli può vedere in un raggio di 18 metri da sé. Ogni bersaglio deve superare un tiro salvezza su Saggezza, altrimenti sarà spaventato per 1 minuto o finché non subirà dei danni. Mentre è in questa condizione, nel proprio turno può svolgere solo una delle seguenti azioni: muoversi, effettuare un'azione o un'azione bonus."
+ },
+ {
+  "id": "aura_of_courage",
+  "name": "Aura di coraggio",
+  "page": 72,
+  "description": "Il paladino e i suoi alleati sono immuni alla paura finché si trovano all'interno dell'Aura di protezione. Se un alleato spaventato entra nel suo raggio d'influenza, non subirà più l'effetto della paura finché sarà al suo interno."
+ },
+ {
+  "id": "radiant_strikes",
+  "name": "Colpi radiosi",
+  "page": 72,
+  "description": "I colpi del paladino ora possiedono poteri soprannaturali. Quando colpisce un bersaglio con un tiro per colpire utilizzando un'arma da mischia o un colpo senz'armi, questo subisce 1d8 danni radiosi aggiuntivi."
+ },
+ {
+  "id": "restoring_touch",
+  "name": "Tocco rigenerante",
+  "page": 72,
+  "description": "Quando il paladino usa Imposizione delle mani su una creatura, può anche liberarla da una delle seguenti condizioni: accecato, affascinato, assordato, paralizzato, spaventato o stordito. Per farlo, è necessario attingere a 5 punti ferita della riserva curativa di Imposizione delle mani per ognuna delle condizioni rimosse. Tuttavia, i punti consumati non ripristinano i punti ferita della creatura."
+ },
+ {
+  "id": "aura_expansion",
+  "name": "Ampliamento dell'aura",
+  "page": 72,
+  "description": "L'Aura di protezione del paladino è ora un'emanazione di 9 metri."
+ },
+ {
+  "id": "spellcasting_ranger",
+  "name": "Incantesimi",
+  "page": 76,
+  "description": "Il ranger ha imparato a incanalare l'essenza della natura per usare la magia. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi da ranger, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nSlot incantesimo. La tabella Privilegi del ranger mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie due incantesimi da ranger di 1º livello. Sono consigliati cura ferite e colpo intrappolante.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da ranger, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del ranger. Ogni volta che il numero cresce, il ranger deve scegliere altri incantesimi finché il numero sulla lista non combacia con quello mostrato nella tabella Privilegi del ranger. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di un ranger di 5º livello, la sua lista di incantesimi preparati può includere sei incantesimi da ranger di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio del ranger gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da ranger.\nCambiare gli incantesimi preparati. Quando completa un riposo lungo, il ranger può sostituire un incantesimo sulla propria lista con un altro incantesimo di cui possiede degli slot.\nCaratteristica da incantatore. Saggezza è la caratteristica da incantatore usata per gli incantesimi da ranger.\nFocus da incantatore. Il ranger può usare un focus druidico per i suoi incantesimi da ranger."
+ },
+ {
+  "id": "favored_enemy",
+  "name": "Nemico prescelto",
+  "uses": {
+   "column": "favoredEnemies",
+   "recharge": "long"
+  },
+  "page": 76,
+  "description": "L'incantesimo marchio del cacciatore del ranger è sempre considerato come preparato. È possibile lanciarlo due volte senza spendere alcuno slot incantesimo. I suoi utilizzi vengono ripristinati dopo aver completato un riposo lungo.\nIl numero di volte in cui è possibile lanciare tale incantesimo aumenta al raggiungimento di determinati livelli da ranger, come mostrato nella colonna Nemico prescelto della tabella Privilegi del ranger."
+ },
+ {
+  "id": "deft_explorer",
+  "name": "Esploratore esperto",
+  "page": 76,
+  "description": "Grazie ai suoi tanti viaggi, il ranger ottiene i seguenti benefici.\nMaestria. Il ranger può scegliere una delle competenze nelle abilità in cui non possiede maestria, così da ottenerla.\nLingue. Il ranger conosce due lingue a scelta dal relativo elenco nel capitolo \"Creazione del personaggio\"."
+ },
+ {
+  "id": "subclass_ranger",
+  "name": "Sottoclasse del ranger",
+  "page": 76,
+  "description": "Il personaggio ottiene una sottoclasse del ranger a scelta. La descrizione della sottoclasse Cacciatore segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da ranger. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da ranger attuale o a quelli inferiori."
+ },
+ {
+  "id": "roving",
+  "name": "Girovago",
+  "page": 77,
+  "description": "La velocità del ranger aumenta di 3 metri, purché non indossi un'armatura pesante. Inoltre, ha una velocità di scalata e nuoto pari alla propria velocità."
+ },
+ {
+  "id": "expertise_ranger",
+  "name": "Maestria",
+  "choice": {
+   "type": "expertise",
+   "count": 2
+  },
+  "page": 77,
+  "description": "Il ranger può scegliere due delle competenze nelle abilità in cui non possiede maestria, così da ottenerla."
+ },
+ {
+  "id": "tireless",
+  "name": "Instancabile",
+  "page": 77,
+  "description": "Le forze primordiali ora alimentano i viaggi del ranger, fornendogli i seguenti benefici.\nPunti ferita temporanei. Come azione di Magia, il ranger può ottenere un numero di punti ferita temporanei pari a 1d8 + il suo modificatore di Saggezza (minimo di 1 punto ferita temporaneo). Il personaggio può utilizzare questa azione un numero di volte pari al valore del suo modificatore di Saggezza (minimo una volta) e recupera tutti gli utilizzi consumati quando completa un riposo lungo.\nDiminuisci indebolimento. Quando il ranger completa un riposo breve, il suo livello di indebolimento, se presente, diminuisce di 1."
+ },
+ {
+  "id": "relentless_hunter",
+  "name": "Cacciatore implacabile",
+  "page": 77,
+  "description": "Pur subendo danni, il ranger non interrompe la sua concentrazione sul marchio del cacciatore."
+ },
+ {
+  "id": "natures_veil",
+  "name": "Velo della natura",
+  "page": 77,
+  "description": "Il ranger invoca gli spiriti della natura per nascondersi magicamente. Come azione bonus, può conferirsi la condizione di invisibilità fino al termine del suo turno successivo.\nIl personaggio può utilizzare questo privilegio un numero di volte pari al valore del suo modificatore di Saggezza (minimo una volta) e recupera tutti gli utilizzi consumati quando completa un riposo lungo."
+ },
+ {
+  "id": "precise_hunter",
+  "name": "Precisione del cacciatore",
+  "page": 77,
+  "description": "Il ranger ottiene vantaggio ai tiri per colpire contro la creatura su cui è posto il suo marchio del cacciatore."
+ },
+ {
+  "id": "feral_senses",
+  "name": "Sensi ferini",
+  "page": 77,
+  "description": "Il legame con le forze della natura conferisce al ranger vista cieca entro un raggio di 9 metri."
+ },
+ {
+  "id": "foe_slayer",
+  "name": "Sterminatore di nemici",
+  "page": 77,
+  "description": "I danni del marchio del cacciatore sono calcolati con un d10 anziché un d6."
+ },
+ {
+  "id": "spellcasting_sorcerer",
+  "name": "Incantesimi",
+  "page": 79,
+  "description": "Attingendo alla propria magia innata, lo stregone è in grado di lanciare incantesimi. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi da stregone, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Il personaggio conosce quattro trucchetti da stregone a scelta. Sono consigliati luce, prestidigitazione, stretta folgorante e stregoneria esplosiva. Ogni volta che il personaggio ottiene un livello da stregone, può sostituire uno dei trucchetti di questo privilegio con un altro trucchetto a scelta.\nDopo aver raggiunto il 4º e il 10º livello da stregone, il personaggio apprende un altro trucchetto a scelta, come mostrato nella colonna Trucchetti della tabella Privilegi dello stregone.\nSlot incantesimo. La tabella Privilegi dello stregone mostra gli slot incantesimo disponibili per i propri incantesimi di 1º livello o superiore. Tutti gli slot incantesimo consumati vengono ripristinati una volta completato un riposo lungo.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie due incantesimi da stregone di 1º livello. Sono consigliati mani brucianti e individuazione del magico.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da stregone, come mostrato nella colonna Incantesimi preparati della tabella Privilegi dello stregone. Ogni volta che il numero cresce, lo stregone deve scegliere altri incantesimi finché il numero sulla lista non combacia con quello mostrato nella tabella Privilegi dello stregone. Gli incantesimi scelti devono essere di un livello di cui possiede degli slot incantesimo. Per esempio, nel caso di uno stregone di 3º livello, la sua lista di incantesimi preparati può includere sei incantesimi da stregone di 1º e 2º livello in qualsiasi combinazione.\nSe un altro privilegio dello stregone gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da stregone.\nCambiare gli incantesimi preparati. Quando completa un riposo lungo, lo stregone può sostituire un incantesimo sulla propria lista con un altro incantesimo da stregone di cui possiede degli slot.\nCaratteristica da incantatore. Carisma è la caratteristica da incantatore per gli incantesimi da stregone.\nFocus da incantatore. Uno stregone può usare un focus arcano come focus da incantatore per i suoi incantesimi da stregone."
+ },
+ {
+  "id": "innate_sorcery",
+  "name": "Stregoneria innata",
+  "uses": {
+   "base": 2,
+   "recharge": "long"
+  },
+  "page": 79,
+  "description": "Lo stregone è stato segnato in maniera indelebile da un evento del suo passato, che gli ha conferito un potere magico dormiente. Come azione bonus, può scatenarlo per 1 minuto e ottenere i seguenti benefici per la sua durata:\n• La CD del tiro salvezza sull'incantesimo degli incantesimi da stregone aumenta di 1.\n• Lo stregone ha vantaggio ai tiri per colpire degli incantesimi lanciati. Il personaggio può utilizzare questo privilegio per due volte e recuperare tutti gli utilizzi spesi quando completa un riposo lungo."
+ },
+ {
+  "id": "font_of_magic",
+  "name": "Fonte di magia",
+  "uses": {
+   "column": "sorceryPoints",
+   "recharge": "long"
+  },
+  "page": 80,
+  "description": "Lo stregone può attingere alla fonte del potere magico dentro di sé. Essa è rappresentata dai punti stregoneria, che gli consentono di creare una vasta gamma di effetti magici.\nUno stregone parte con 2 punti stregoneria e ne ottiene altri ai livelli superiori, come indicato nella colonna Punti stregoneria nella tabella Privilegi dello stregone. Non può avere un numero di punti stregoneria superiore al numero indicato nella tabella per il suo livello. Il personaggio recupera tutti i punti stregoneria spesi quando completa un riposo lungo.\nÈ possibile sfruttare i punti stregoneria per alimentare le opzioni sottostanti, oltre che altri privilegi che ne fanno uso come Metamagia.\nConvertire gli slot incantesimo in punti stregoneria. Lo stregone può consumare uno slot incantesimo per ottenere un numero di punti stregoneria pari al livello dello slot (nessuna azione richiesta).\nCreare slot incantesimo. Come azione bonus, lo stregone può trasformare i punti stregoneria non spesi in uno slot incantesimo. La tabella Creazione degli slot incantesimo indica il costo di creazione di uno slot di un determinato livello, oltre che il livello da stregone minimo necessario per creare uno slot. Non è possibile creare slot incantesimo di livello superiore al 5º.\nOgni slot incantesimo creato tramite questo privilegio svanisce quando lo stregone completa un riposo lungo.\nCreazione degli slot incantesimo\nLivello slot · Costo punti · Liv. stregone\nincantesimo · stregoneria · minimo\n1 · 2 · 2\n2 · 3 · 3\n3 · 5 · 5\n4 · 6 · 7\n5 · 7 · 9"
+ },
+ {
+  "id": "metamagic",
+  "name": "Metamagia",
+  "page": 81,
+  "description": "Poiché la magia è un'abilità innata dello stregone, quest'ultimo può alterare i suoi incantesimi secondo necessità, per questo ottiene due opzioni di Metamagia dalla sezione Opzioni di metamagia, che si trova più avanti nella descrizione della classe. Le opzioni selezionate possono essere utilizzate per modificare temporaneamente gli incantesimi lanciati. Per fare uso di un'opzione, è necessario consumare il costo corrispondente in punti stregoneria.\nLo stregone può usare soltanto un'opzione di Metamagia su un incantesimo quando lo lancia, a meno che non sia specificato diversamente.\nOgni volta che il personaggio ottiene un livello da stregone, è possibile sostituire una delle opzioni di Metamagia con una che ancora non conosce. Lo stregone ottiene due ulteriori opzioni al 10º livello e altre due al 17º livello.\n\nIncantesimo celato\nCosto: 1 punto stregoneria Quando lo stregone lancia un incantesimo, può spendere 1 punto stregoneria per farlo senza utilizzare componenti verbali, somatiche o materiali, fatta eccezione per le componenti materiali consumate dall'incantesimo o il cui costo è specificato nella sua descrizione.\n\nIncantesimo distante\nCosto: 1 punto stregoneria Quando lo stregone lancia un incantesimo che ha una gittata pari o superiore a 1,5 metri, può spendere 1 punto stregoneria per raddoppiarla. Se invece lancia un incantesimo che ha una gittata a contatto, può spendere 1 punto stregoneria per aumentarla a 9 metri.\n\nIncantesimo esteso\nCosto: 1 punto stregoneria Quando lo stregone lancia un incantesimo di durata pari o superiore a 1 minuto, può spendere 1 punto stregoneria per raddoppiarla fino a un massimo di 24 ore.\nSe l'incantesimo interessato richiede concentrazione, il personaggio dispone di vantaggio a ogni tiro salvezza effettuato per mantenere la concentrazione.\n\nIncantesimo intensificato\nCosto: 2 punti stregoneria Quando lo stregone lancia un incantesimo che obbliga una creatura a effettuare un tiro salvezza, può spendere 2 punti stregoneria per infliggere svantaggio a un bersaglio dell'incantesimo sui tiri salvezza contro di esso.\n\nIncantesimo mirato\nCosto: 1 punto stregoneria Se lo stregone effettua un tiro per colpire per un incantesimo e fallisce, può spendere 1 punto stregoneria per tirare nuovamente il d20 e deve usare il nuovo risultato.\nLo stregone può utilizzare Incantesimo mirato anche se ha già utilizzato un'opzione diversa di Metamagia durante il lancio dell'incantesimo.\n\nIncantesimo potenziato\nCosto: 1 punto stregoneria Quando lo stregone tira per i danni di un incantesimo, può spendere 1 punto stregoneria per ripetere il tiro di un numero massimo di dadi pari al suo modificatore di Carisma (minimo di uno), e deve usare i nuovi risultati.\nLo stregone può utilizzare Incantesimo potenziato anche se ha già utilizzato un'opzione diversa di Metamagia durante il lancio dell'incantesimo.\n\nIncantesimo preciso\nCosto: 1 punto stregoneria Quando lo stregone lancia un incantesimo che obbliga altre creature a effettuare un tiro salvezza, può proteggere alcune di esse dalla piena forza dell'incantesimo. Per farlo, spende 1 punto stregoneria e sceglie un numero massimo di creature pari al suo modificatore di Carisma (minimo una creatura). Le creature scelte superano automaticamente i loro tiri salvezza contro l'incantesimo e non subiscono alcun danno se normalmente subirebbero la metà dei danni in caso di tiro salvezza superato.\n\nIncantesimo raddoppiato\nCosto: 1 punto stregoneria Quando lo stregone produce un incantesimo lanciabile consumando uno slot di livello superiore per colpire un bersaglio aggiuntivo, come charme su persone, può spendere 1 punto stregoneria per aumentarne il livello effettivo di 1.\n\nIncantesimo rapido\nCosto: 2 punti stregoneria Quando lo stregone lancia un incantesimo che ha un tempo di lancio di 1 azione, può spendere 2 punti stregoneria per cambiarlo a 1 azione bonus per quel lancio. Non è possibile eseguire questa modifica se il personaggio ha già lanciato un incantesimo di 1º livello o superiore nel turno attuale, così come non si può lanciare un incantesimo di 1º livello o superiore in questo turno dopo aver modificato l'incantesimo come indicato sopra.\n\nIncantesimo trasmutato\nCosto: 1 punto stregoneria Quando lo stregone lancia un incantesimo che infligge un tipo di danno presente nella lista seguente, può spendere 1 punto stregoneria per cambiare il tipo di danno in un altro della lista: acido, freddo, fulmine, fuoco, tuono, veleno."
+ },
+ {
+  "id": "subclass_sorcerer",
+  "name": "Sottoclasse dello stregone",
+  "page": 81,
+  "description": "Il personaggio ottiene una sottoclasse dello stregone a scelta. La descrizione della sottoclasse Stregoneria draconica segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da stregone. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da stregone attuale o a quelli inferiori."
+ },
+ {
+  "id": "sorcerous_restoration",
+  "name": "Ripristino stregonesco",
+  "page": 81,
+  "description": "Quando lo stregone completa un riposo breve, può recuperare i punti stregoneria consumati, ma non più di un numero pari a metà del proprio livello da stregone (arrotondato per difetto). Dopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "sorcery_incarnate",
+  "name": "Stregoneria incarnata",
+  "page": 81,
+  "description": "Se ha consumato tutti i suoi utilizzi di Stregoneria innata, come azione bonus può spendere 2 punti stregoneria per attivarla.\nInoltre, mentre il privilegio Stregoneria innata è attivo, lo stregone può usare fino a due delle sue opzioni di Metamagia su ogni incantesimo lanciato."
+ },
+ {
+  "id": "arcane_apotheosis",
+  "name": "Apoteosi arcana",
+  "page": 81,
+  "description": "Quando il privilegio Stregoneria innata è attivo, lo stregone può usare un'opzione di Metamagia a ogni turno senza dover consumare punti stregoneria."
+ },
+ {
+  "id": "pact_magic",
+  "name": "Magia del patto",
+  "page": 86,
+  "description": "Attraverso una cerimonia occulta, il warlock ha stretto un patto con un'entità misteriosa al fine di ottenere dei poteri magici. Nonostante sia poco più di una voce nelle tenebre dall'identità sconosciuta, il suo dono è alquanto concreto: la capacità di lanciare incantesimi. Consulta il capitolo \"Incantesimi\" per le regole relative al lancio degli incantesimi. Le informazioni sottostanti spiegano come applicare tali regole agli incantesimi da warlock, elencati nella relativa lista degli incantesimi più avanti nella descrizione della classe.\nTrucchetti. Il warlock conosce due trucchetti a scelta. Sono consigliati deflagrazione occulta e prestidigitazione. Ogni volta che il personaggio ottiene un livello da warlock, può sostituire uno dei trucchetti di questo privilegio con un altro trucchetto a scelta.\nDopo aver raggiunto il 4º e il 10º livello da warlock, il personaggio apprende un altro trucchetto a scelta, come mostrato nella colonna Trucchetti della tabella Privilegi del warlock.\nSlot incantesimo. La tabella Privilegi del warlock mostra quanti slot incantesimo sono a disposizione del personaggio per lanciare incantesimi da warlock dal 1º al 5º livello. La tabella mostra anche il livello di tali slot (tutti dello stesso livello). Il warlock recupera tutti gli slot incantesimo della Magia del patto spesi quando completa un riposo breve o lungo.\nPer esempio, se il warlock è di 5º livello, possiede due slot incantesimo di 3º livello. Per lanciare l'incantesimo di 1º livello charme su persone, deve consumare uno di questi slot e lanciarlo come un incantesimo di 3º livello.\nIncantesimi preparati di 1º livello o superiore. Con questo privilegio, il personaggio prepara una lista di incantesimi di 1º livello o superiore che può lanciare. Per iniziare, sceglie due incantesimi da warlock di 1º livello. Sono consigliati charme su persone e sortilegio.\nIl numero di incantesimi nella lista aumenta man mano che il personaggio ottiene livelli da warlock, come mostrato nella colonna Incantesimi preparati della tabella Privilegi del warlock. Ogni volta che il numero cresce, il warlock deve scegliere altri incantesimi finché il numero sulla lista non combacia con quello mostrato nella tabella Privilegi del warlock. Ognuno di questi incantesimi deve appartenere a un livello pari o inferiore al livello dello slot relativo al livello attuale del personaggio e indicato nella sua tabella. Per esempio, quando il warlock raggiunge il 6º livello, ottiene un nuovo incantesimo di un livello dal 1º al 3º.\nSe un altro privilegio del warlock gli fornisce incantesimi che sono sempre preparati, questi non contano ai fini del numero di incantesimi preparabili con questo privilegio. Tuttavia, valgono comunque come incantesimi da warlock.\nCambiare gli incantesimi preparati. Ogni volta che il personaggio ottiene un livello da warlock, può sostituire un incantesimo della lista con un altro incantesimo da warlock di livello adeguato.\nCaratteristica da incantatore. La caratteristica da incantatore per gli incantesimi da warlock è il Carisma.\nFocus da incantatore. Un warlock può usare un focus arcano come focus da incantatore per i suoi incantesimi da warlock."
+ },
+ {
+  "id": "eldritch_invocations",
+  "name": "Suppliche occulte",
+  "page": 85,
+  "description": "Il warlock ha scoperto le Suppliche occulte, ovvero frammenti di conoscenze proibite che gli conferiscono persistenti doti magiche o altre verità nascoste, tra cui la capacità di effettuare una supplica a scelta, come il Patto del Tomo. Per ulteriori dettagli sulle suppliche, consulta la sezione Opzioni di suppliche occulte dopo la descrizione di questa classe.\nPrerequisiti. Se una supplica ha un prerequisito, questo deve essere soddisfatto affinché venga appresa con successo. Per esempio, se la supplica richiede un warlock di 5º livello o superiore, è possibile farne uso solo una volta raggiunto il livello indicato.\nSostituire e ottenere suppliche. Ogni volta che il personaggio ottiene un livello da warlock, può sostituire una delle sue suppliche con un'altra di cui possiede i prerequisiti. Non è possibile sostituire una supplica che sia un prerequisito per un'altra supplica già in possesso del personaggio.\nQuando il warlock raggiunge livelli superiori, ottiene ulteriori suppliche a scelta, come indicato nella colonna Suppliche nella tabella Privilegi del warlock.\nNon è possibile scegliere una supplica più di una volta, salvo diversamente indicato.\n\nArmatura delle ombre\nIl warlock può lanciare armatura magica su se stesso senza spendere uno slot incantesimo.\n\nBalzo ultraterreno\nPrerequisito: warlock di 2º livello o superiore Il warlock può lanciare saltare su se stesso senza spendere uno slot incantesimo.\n\nConoscenze degli Antichi\nPrerequisito: warlock di 2º livello o superiore Un'antica entità ha conferito dei frammenti di conoscenza al warlock, consentendogli di ottenere un talento della categoria Origini a scelta (vedi capitolo \"Talenti\").\nRipetibile. Questa supplica è ottenibile più di una volta. A ogni utilizzo, è necessario selezionare un talento diverso della categoria Origini.\n\nDeflagrazione agonizzante\nPrerequisito: warlock di 2º livello o superiore, un trucchetto da warlock che infligge danni Il warlock sceglie uno dei suoi trucchetti che infligge danni e aggiunge il proprio modificatore di Carisma al tiro per i danni.\nRipetibile. Questa supplica è ottenibile più di una volta. A ogni utilizzo, è necessario selezionare un trucchetto diverso che ne soddisfi i prerequisiti.\n\nDeflagrazione respingente\nPrerequisito: warlock di 2º livello o superiore, un trucchetto da warlock che infligge danni con un tiro per colpire Il warlock sceglie uno dei suoi trucchetti conosciuti che infligge danni e richiede un tiro per colpire. Quando colpisce una creatura di taglia Grande o inferiore con quel trucchetto, può spingerla via di un massimo di 3 metri lontano da sé.\nRipetibile. Questa supplica è ottenibile più di una volta. A ogni utilizzo, è necessario selezionare un trucchetto diverso che ne soddisfi i prerequisiti.\n\nDono degli abissi\nPrerequisito: warlock di 5º livello o superiore Il warlock può respirare sott'acqua e ottenere una velocità di nuoto pari alla sua velocità.\nInoltre, può lanciare respirare sott'acqua senza consumare uno slot incantesimo. Per riutilizzare tale abilità in questo modo è necessario completare un riposo lungo.\n\nDono del protettore\nPrerequisito: warlock di 9º livello o superiore, supplica del Patto del tomo Quando il warlock evoca il Libro delle Ombre, al suo interno appare una nuova pagina. Con il suo permesso, una creatura può usare un'azione per scrivere il proprio nome su tale pagina, che può contenere tanti nomi quanto il modificatore di Carisma del warlock (minimo un nome).\nQuando una qualsiasi creatura il cui nome è sulla pagina si ritrova con 0 punti ferita, ma ancora in vita, questa passa magicamente a 1 punto ferita invece di 0. Una volta innescata la magia, nessun'altra creatura può trarne beneficio finché il warlock non completa un riposo lungo.\nCome azione di Magia, il warlock può cancellare magicamente un nome dalla pagina toccandolo.\n\nInvestitura del Signore delle Catene\nPrerequisito: Warlock di 5º livello o superiore, supplica del Patto della catena Quando il warlock lancia trova famiglio, infonde il famiglio evocato con parte del proprio potere occulto, conferendo alla creatura i seguenti benefici.\nVolo o nuoto. Il famiglio ottiene una velocità di volo o una velocità di nuoto (a scelta del warlock) di 12 metri.\nAttacco rapido. Come azione bonus, il warlock può ordinare al famiglio di effettuare l'azione di Attacco.\nDanni necrotici o radiosi. Quando il famiglio infligge danni contundenti, perforanti o taglienti, è possibile trasformarli in danni necrotici o radiosi.\nCD tiro salvezza dell'incantesimo del warlock. Se il famiglio costringe una creatura a effettuare un tiro salvezza, questo usa la CD del tiro salvezza dell'incantesimo del warlock.\nResistenza. Quando il famiglio subisce danni, il warlock può usare la sua reazione per conferirgli resistenza contro quel danno.\n\nLama assetata\nPrerequisito: warlock di 5º livello o superiore, supplica del Patto della lama Il warlock ottiene il privilegio Attacco extra solo per l'arma del patto. Questo consente all'incantatore di attaccare due volte invece di una quando usa quell'arma ed effettua l'azione di Attacco nel proprio turno.\n\nLama divoratrice\nPrerequisito: warlock di 12º livello o superiore, supplica Lama assetata L'Attacco extra della supplica Lama assetata consente di eseguire due attacchi aggiuntivi anziché uno.\n\nLancia occulta\nPrerequisito: warlock di 2º livello o superiore, un trucchetto da warlock che infligge danni Il warlock sceglie uno dei suoi trucchetti che infligge danni e ha una gittata di 3 metri o superiore. Quando l'incantesimo viene lanciato, la sua gittata aumenta di 9 metri per ogni livello da warlock.\nRipetibile. Questa supplica è ottenibile più di una volta. A ogni utilizzo, è necessario selezionare un trucchetto diverso che ne soddisfi i prerequisiti.\n\nMaestro di mille forme\nPrerequisito: warlock di 5º livello o superiore Il warlock può lanciare alterare se stesso senza spendere uno slot incantesimo.\n\nMaschera dei molti volti\nPrerequisito: warlock di 2º livello o superiore Il warlock può lanciare camuffare se stesso senza spendere uno slot incantesimo.\n\nMente occulta\nIl warlock dispone di vantaggio ai tiri salvezza su Costituzione per mantenere la concentrazione.\n\nPasso ascendente\nPrerequisito: warlock di 5º livello o superiore Il warlock può lanciare levitazione su se stesso senza spendere uno slot incantesimo.\n\nPatto della catena\nIl warlock impara l'incantesimo trova famiglio e può lanciarlo come azione di Magia senza spendere uno slot incantesimo.\nQuando il warlock lancia l'incantesimo, può scegliere per il suo famiglio una delle forme normali o una di quelle speciali seguenti: imp, pseudodrago, quasit, scheletro, sfinge della meraviglia, spiritello o serpente velenoso (vedi l'appendice \"Mostri\" per la scheda delle statistiche del famiglio).\nInoltre, quando effettua l'azione di Attacco, il warlock può rinunciare a uno dei suoi attacchi per consentire al famiglio di effettuare un attacco individuale con la sua reazione.\n\nPatto della lama\nCome azione bonus, il warlock può evocare un'arma del patto nella propria mano: un'arma da mischia semplice o da guerra a scelta con cui ha un legame. In alternativa, può crearne uno con un'arma magica che tocca. Non è possibile stabilire un legame con un'arma magica con cui qualcun altro è in sintonia o già legata a un altro warlock. Fino al termine del legame, il personaggio ha competenza nell'arma e può usarla come focus da incantatore.\nOgni volta che attacca con l'arma con cui ha un legame, al posto di Forza o Destrezza il warlock può usare il suo modificatore di Carisma per i tiri per colpire e per i danni. Inoltre, può far sì che infligga danni necrotici, psichici, radiosi o normali (a seconda della tipologia dell'arma).\nIl legame termina una volta riutilizzato il privilegio come azione bonus, quando l'arma è a più di 1,5 metri da sé per più di un minuto o se il personaggio muore. Un'arma evocata sparisce all'interruzione del legame.\n\nPatto del tomo\nMettendo insieme dei brandelli di tenebra, il warlock è in grado di evocare un libro nelle proprie mani dopo aver completato un riposo breve o lungo. Questo Libro delle Ombre (di cui puoi scegliere l'aspetto) contiene magia occulta accessibile solo al warlock e conferisce i benefici sottostanti. Se questo privilegio viene usato per evocare un altro libro o se il warlock muore, il libro sparisce.\nTrucchetti e rituali. Quando il libro appare, il warlock sceglie tre trucchetti e due incantesimi di 1º livello con il descrittore rituale. Gli incantesimi possono provenire dalla relativa lista di qualunque classe e devono essere incantesimi che il personaggio non ha già preparato. Finché il libro rimarrà con il warlock, gli incantesimi scelti sono considerati come preparati e valgono come incantesimi da warlock.\nFocus da incantatore. Il warlock può usare il libro come focus da incantatore.\n\nPunizione occulta\nPrerequisito: warlock di 5º livello o superiore, supplica del Patto della lama Una volta per turno, quando il warlock colpisce una creatura con l'arma del patto, può spendere uno slot incantesimo della Magia del patto per infliggere 1d8 danni da forza extra al bersaglio, più 1d8 aggiuntivo per ogni livello dello slot. Inoltre, se l'avversario è di taglia Enorme o inferiore, diventa prono.\n\nSguardo delle due menti\nPrerequisito: warlock di 5º livello o superiore Come azione bonus, il warlock può toccare una creatura consenziente e percepire il mondo attraverso i suoi sensi fino alla fine del proprio turno successivo. Finché la creatura si trova sullo stesso piano di esistenza del warlock, quest'ultimo può usare un'azione bonus nei turni successivi per mantenere il legame, estendendone la durata fino alla fine del suo turno successivo. In caso contrario, il legame si interrompe.\nMentre il warlock utilizza i sensi dell'altra creatura per percepire ciò che lo circonda, può anche trarre beneficio da qualsiasi senso speciale che possiede. Inoltre, se si trova entro 18 metri da tale creatura, può lanciare incantesimi come se si trovasse nel proprio spazio o in quello della creatura.\n\nSucchiavita\nPrerequisito: Warlock di 9º livello o superiore, supplica del Patto della lama Una volta per turno, quando il warlock colpisce una creatura con l'arma del patto, può infliggerle 1d6 danni extra di tipo necrotico, psichico o radioso (a scelta). Inoltre, può consumare uno dei suoi Dadi Vita per tirarlo e recuperare un numero di punti ferita pari al risultato ottenuto, più il modificatore di Costituzione (minimo 1 punto ferita).\n\nSussurri dalla tomba\nPrerequisito: warlock di 7º livello o superiore Il warlock può lanciare parlare con i morti senza spendere uno slot incantesimo.\n\nTutt'uno con le ombre\nPrerequisito: warlock di 5º livello o superiore Mentre il warlock è in un'area di oscurità o luce fioca, può lanciare invisibilità su di sé senza spendere uno slot incantesimo.\n\nVigore immondo\nPrerequisito: warlock di 2º livello o superiore Il warlock può lanciare vita falsata su se stesso senza spendere uno slot incantesimo. Quando l'incantesimo viene lanciato con questo privilegio, non è necessario effettuare il tiro per i punti ferita temporanei, poiché si ottiene in automatico il numero massimo possibile.\n\nVisione dei Reami Lontani\nPrerequisito: warlock di 9º livello o superiore Il warlock può lanciare occhio arcano senza spendere uno slot incantesimo.\n\nVisioni velate\nPrerequisito: warlock di 2º livello o superiore Il warlock può lanciare immagine silenziosa senza spendere uno slot incantesimo.\n\nVista del diavolo\nPrerequisito: warlock di 2º livello o superiore Il warlock può vedere normalmente con luce fioca e oscurità (sia di natura magica che non magica) entro 36 metri da sé.\n\nVista stregata\nPrerequisito: warlock di 15º livello o superiore Il warlock ottiene vista pura con un raggio di 9 metri."
+ },
+ {
+  "id": "magical_cunning",
+  "name": "Scaltrezza magica",
+  "page": 87,
+  "description": "Il warlock può eseguire un rito esoterico per 1 minuto. Dopo che lo ha portato a termine, recupera gli slot incantesimo spesi di Magia del patto, ma non più di un numero pari a metà del loro massimo (arrotondando per eccesso). Dopo aver usato questo privilegio, il personaggio non può riutilizzarlo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "subclass_warlock",
+  "name": "Sottoclasse del warlock",
+  "page": 87,
+  "description": "Il personaggio ottiene una sottoclasse del warlock a scelta. La descrizione della sottoclasse Patrono immondo segue quella di questa classe. Una sottoclasse è una specializzazione che conferisce dei privilegi a determinati livelli da warlock. Per il resto della sua carriera, il personaggio ottiene tutti i privilegi della sottoclasse pari al suo livello da warlock attuale o a quelli inferiori."
+ },
+ {
+  "id": "contact_patron",
+  "name": "Contatta patrono",
+  "page": 87,
+  "description": "In passato, il warlock contattava il proprio patrono attraverso degli intermediari. Invece, ora è in grado di farlo in maniera diretta e ha l'incantesimo contattare altri piani sempre preparato. Con questo privilegio, il warlock può lanciare l'incantesimo senza consumare uno slot, in modo da contattare il patrono. Inoltre, supera automaticamente il relativo tiro salvezza.\nDopo aver lanciato l'incantesimo in questo modo, non può farlo di nuovo prima di aver completato un riposo lungo."
+ },
+ {
+  "id": "mystic_arcanum",
+  "name": "Arcanum mistico",
+  "page": 87,
+  "description": "Il patrono del warlock gli rivela un segreto magico noto come arcanum. Tale arcanum è rappresentato da un incantesimo da warlock di 6º livello a scelta.\nIl warlock può lanciare l'arcanum una volta senza spendere alcuno slot incantesimo, ma deve completare un riposo lungo prima di poterlo lanciare nuovamente in questo modo.\nCome mostrato nella tabella Privilegi del warlock, il personaggio ottiene un altro incantesimo da warlock a scelta da lanciare in questo modo una volta raggiunti i livelli 13 (incantesimo di 7º livello), 15 (incantesimo di 8º livello) e 17 (incantesimo di 9º livello). Recupera tutti gli utilizzi del suo Arcanum mistico quando completa un riposo lungo.\nOgni volta che il personaggio ottiene un livello da warlock, è possibile sostituire uno degli incantesimi arcanum con un altro incantesimo da warlock dello stesso livello."
+ },
+ {
+  "id": "mystic_arcanum_7",
+  "name": "Arcanum mistico (incantesimo di 7° livello)",
+  "page": 87,
+  "description": "Il patrono del warlock gli rivela un segreto magico noto come arcanum. Tale arcanum è rappresentato da un incantesimo da warlock di 6º livello a scelta.\nIl warlock può lanciare l'arcanum una volta senza spendere alcuno slot incantesimo, ma deve completare un riposo lungo prima di poterlo lanciare nuovamente in questo modo.\nCome mostrato nella tabella Privilegi del warlock, il personaggio ottiene un altro incantesimo da warlock a scelta da lanciare in questo modo una volta raggiunti i livelli 13 (incantesimo di 7º livello), 15 (incantesimo di 8º livello) e 17 (incantesimo di 9º livello). Recupera tutti gli utilizzi del suo Arcanum mistico quando completa un riposo lungo.\nOgni volta che il personaggio ottiene un livello da warlock, è possibile sostituire uno degli incantesimi arcanum con un altro incantesimo da warlock dello stesso livello."
+ },
+ {
+  "id": "mystic_arcanum_8",
+  "name": "Arcanum mistico (incantesimo di 8° livello)",
+  "page": 87,
+  "description": "Il patrono del warlock gli rivela un segreto magico noto come arcanum. Tale arcanum è rappresentato da un incantesimo da warlock di 6º livello a scelta.\nIl warlock può lanciare l'arcanum una volta senza spendere alcuno slot incantesimo, ma deve completare un riposo lungo prima di poterlo lanciare nuovamente in questo modo.\nCome mostrato nella tabella Privilegi del warlock, il personaggio ottiene un altro incantesimo da warlock a scelta da lanciare in questo modo una volta raggiunti i livelli 13 (incantesimo di 7º livello), 15 (incantesimo di 8º livello) e 17 (incantesimo di 9º livello). Recupera tutti gli utilizzi del suo Arcanum mistico quando completa un riposo lungo.\nOgni volta che il personaggio ottiene un livello da warlock, è possibile sostituire uno degli incantesimi arcanum con un altro incantesimo da warlock dello stesso livello."
+ },
+ {
+  "id": "mystic_arcanum_9",
+  "name": "Arcanum mistico (incantesimo di 9° livello)",
+  "page": 87,
+  "description": "Il patrono del warlock gli rivela un segreto magico noto come arcanum. Tale arcanum è rappresentato da un incantesimo da warlock di 6º livello a scelta.\nIl warlock può lanciare l'arcanum una volta senza spendere alcuno slot incantesimo, ma deve completare un riposo lungo prima di poterlo lanciare nuovamente in questo modo.\nCome mostrato nella tabella Privilegi del warlock, il personaggio ottiene un altro incantesimo da warlock a scelta da lanciare in questo modo una volta raggiunti i livelli 13 (incantesimo di 7º livello), 15 (incantesimo di 8º livello) e 17 (incantesimo di 9º livello). Recupera tutti gli utilizzi del suo Arcanum mistico quando completa un riposo lungo.\nOgni volta che il personaggio ottiene un livello da warlock, è possibile sostituire uno degli incantesimi arcanum con un altro incantesimo da warlock dello stesso livello."
+ },
+ {
+  "id": "eldritch_master",
+  "name": "Maestro dell'occulto",
+  "page": 88,
+  "description": "Quando il warlock usa il suo privilegio Scaltrezza magica, recupera tutti gli slot incantesimo spesi di Magia del patto."
+ }
+]

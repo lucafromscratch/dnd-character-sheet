@@ -1,0 +1,32 @@
+[
+ {
+  "id": "str",
+  "name": "Forza",
+  "short": "FOR"
+ },
+ {
+  "id": "dex",
+  "name": "Destrezza",
+  "short": "DES"
+ },
+ {
+  "id": "con",
+  "name": "Costituzione",
+  "short": "COS"
+ },
+ {
+  "id": "int",
+  "name": "Intelligenza",
+  "short": "INT"
+ },
+ {
+  "id": "wis",
+  "name": "Saggezza",
+  "short": "SAG"
+ },
+ {
+  "id": "cha",
+  "name": "Carisma",
+  "short": "CAR"
+ }
+]

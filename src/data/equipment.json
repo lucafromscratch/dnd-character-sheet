@@ -1,0 +1,2962 @@
+{
+ "weapons": [
+  {
+   "id": "handaxe",
+   "name": "Ascia",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    },
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "quarterstaff",
+   "name": "Bastone ferrato",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d8"
+    }
+   ],
+   "mastery": "topple",
+   "weight": 2,
+   "cost": {
+    "amount": 2,
+    "coin": "sp"
+   },
+   "page": 103
+  },
+  {
+   "id": "sickle",
+   "name": "Falcetto",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d4",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "nick",
+   "weight": 1,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "javelin",
+   "name": "Giavellotto",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 9/36"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 103
+  },
+  {
+   "id": "spear",
+   "name": "Lancia",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    },
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d8"
+    }
+   ],
+   "mastery": "sap",
+   "weight": 1.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "light_hammer",
+   "name": "Martello leggero",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d4",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    },
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "nick",
+   "weight": 1,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "mace",
+   "name": "Mazza",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "contundente",
+   "properties": [],
+   "mastery": "sap",
+   "weight": 2,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "dagger",
+   "name": "Pugnale",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d4",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    },
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    },
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "nick",
+   "weight": 0.5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "greatclub",
+   "name": "Randello pesante",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    }
+   ],
+   "mastery": "push",
+   "weight": 5,
+   "cost": {
+    "amount": 2,
+    "coin": "sp"
+   },
+   "page": 103
+  },
+  {
+   "id": "club",
+   "name": "Randello",
+   "category": "simple",
+   "kind": "melee",
+   "damage": "1d4",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 1,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 103
+  },
+  {
+   "id": "shortbow",
+   "name": "Arco corto",
+   "category": "simple",
+   "kind": "ranged",
+   "damage": "1d6",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 24/96; freccia"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "light_crossbow",
+   "name": "Balestra leggera",
+   "category": "simple",
+   "kind": "ranged",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 24/96; quadrello"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 2.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "dart",
+   "name": "Dardo",
+   "category": "simple",
+   "kind": "ranged",
+   "damage": "1d4",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    },
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 0.125,
+   "cost": {
+    "amount": 5,
+    "coin": "cp"
+   },
+   "page": 103
+  },
+  {
+   "id": "sling",
+   "name": "Fionda",
+   "category": "simple",
+   "kind": "ranged",
+   "damage": "1d4",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 9/36; proiettile"
+    }
+   ],
+   "mastery": "slow",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 103
+  },
+  {
+   "id": "halberd",
+   "name": "Alabarda",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d10",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    },
+    {
+     "id": "reach",
+     "name": "Portata"
+    }
+   ],
+   "mastery": "cleave",
+   "weight": 3,
+   "cost": {
+    "amount": 20,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "greataxe",
+   "name": "Ascia bipenne",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d12",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    }
+   ],
+   "mastery": "cleave",
+   "weight": 3.5,
+   "cost": {
+    "amount": 30,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "battleaxe",
+   "name": "Ascia da battaglia",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d10"
+    }
+   ],
+   "mastery": "topple",
+   "weight": 2,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "glaive",
+   "name": "Falcione",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d10",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    },
+    {
+     "id": "reach",
+     "name": "Portata"
+    }
+   ],
+   "mastery": "graze",
+   "weight": 3,
+   "cost": {
+    "amount": 20,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "whip",
+   "name": "Frusta",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d4",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    },
+    {
+     "id": "reach",
+     "name": "Portata"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 1.5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "lance",
+   "name": "Lancia da cavaliere",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d10",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani",
+     "detail": "eccetto in sella"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    },
+    {
+     "id": "reach",
+     "name": "Portata"
+    }
+   ],
+   "mastery": "topple",
+   "weight": 3,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "maul",
+   "name": "Maglio",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "2d6",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    }
+   ],
+   "mastery": "topple",
+   "weight": 5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "warhammer",
+   "name": "Martello da guerra",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "contundente",
+   "properties": [
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d10"
+    }
+   ],
+   "mastery": "push",
+   "weight": 2.5,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "morningstar",
+   "name": "Mazza chiodata",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [],
+   "mastery": "sap",
+   "weight": 2,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "flail",
+   "name": "Mazzafrusto",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "contundente",
+   "properties": [],
+   "mastery": "sap",
+   "weight": 1,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "pike",
+   "name": "Picca",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d10",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    },
+    {
+     "id": "reach",
+     "name": "Portata"
+    }
+   ],
+   "mastery": "push",
+   "weight": 9,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "scimitar",
+   "name": "Scimitarra",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    },
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "nick",
+   "weight": 1.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "shortsword",
+   "name": "Spada corta",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d6",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    },
+    {
+     "id": "light",
+     "name": "Leggera"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "longsword",
+   "name": "Spada lunga",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d10"
+    }
+   ],
+   "mastery": "sap",
+   "weight": 1.5,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "greatsword",
+   "name": "Spadone",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "2d6",
+   "damageType": "tagliente",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    }
+   ],
+   "mastery": "graze",
+   "weight": 3,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "rapier",
+   "name": "Stocco",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "finesse",
+     "name": "Accurata"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "trident",
+   "name": "Tridente",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "thrown",
+     "name": "Lancio",
+     "detail": "gittata 6/18"
+    },
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d10"
+    }
+   ],
+   "mastery": "topple",
+   "weight": 2,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "war_pick",
+   "name": "Piccone da guerra",
+   "category": "martial",
+   "kind": "melee",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "versatile",
+     "name": "Versatile",
+     "detail": "1d10"
+    }
+   ],
+   "mastery": "sap",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 103
+  },
+  {
+   "id": "longbow",
+   "name": "Arco lungo",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1d8",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 45/180; freccia"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 1,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "hand_crossbow",
+   "name": "Balestra a mano",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1d6",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "light",
+     "name": "Leggera"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 9/36; quadrello"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1.5,
+   "cost": {
+    "amount": 75,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "heavy_crossbow",
+   "name": "Balestra pesante",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1d10",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 30/120; quadrello"
+    },
+    {
+     "id": "heavy",
+     "name": "Pesante"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "push",
+   "weight": 9,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "blowgun",
+   "name": "Cerbottana",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 7/30; ago"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 0.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "musket",
+   "name": "Moschetto",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1d12",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "two_handed",
+     "name": "Due mani"
+    },
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 12/36; proiettile"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "slow",
+   "weight": 5,
+   "cost": {
+    "amount": 500,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "pistol",
+   "name": "Pistola",
+   "category": "martial",
+   "kind": "ranged",
+   "damage": "1d10",
+   "damageType": "perforante",
+   "properties": [
+    {
+     "id": "ammunition",
+     "name": "Munizioni",
+     "detail": "gittata 9/27; proiettile"
+    },
+    {
+     "id": "loading",
+     "name": "Ricarica"
+    }
+   ],
+   "mastery": "vex",
+   "weight": 1.5,
+   "cost": {
+    "amount": 250,
+    "coin": "gp"
+   },
+   "page": 104
+  }
+ ],
+ "armor": [
+  {
+   "id": "padded_armor",
+   "name": "Armatura imbottita",
+   "category": "light",
+   "ac": {
+    "base": 11,
+    "addDex": true,
+    "dexMax": null
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": true,
+   "weight": 4,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "leather_armor",
+   "name": "Armatura di cuoio",
+   "category": "light",
+   "ac": {
+    "base": 11,
+    "addDex": true,
+    "dexMax": null
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "studded_leather_armor",
+   "name": "Armatura di cuoio borchiato",
+   "category": "light",
+   "ac": {
+    "base": 12,
+    "addDex": true,
+    "dexMax": null
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 6.5,
+   "cost": {
+    "amount": 45,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "hide_armor",
+   "name": "Armatura di pelle",
+   "category": "medium",
+   "ac": {
+    "base": 12,
+    "addDex": true,
+    "dexMax": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 6,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "chain_shirt",
+   "name": "Giaco di maglia",
+   "category": "medium",
+   "ac": {
+    "base": 13,
+    "addDex": true,
+    "dexMax": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 10,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "scale_mail",
+   "name": "Corazza a scaglie",
+   "category": "medium",
+   "ac": {
+    "base": 14,
+    "addDex": true,
+    "dexMax": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": true,
+   "weight": 22.5,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "breastplate",
+   "name": "Corazza di piastre",
+   "category": "medium",
+   "ac": {
+    "base": 14,
+    "addDex": true,
+    "dexMax": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 10,
+   "cost": {
+    "amount": 400,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "half_plate",
+   "name": "Mezza armatura",
+   "category": "medium",
+   "ac": {
+    "base": 15,
+    "addDex": true,
+    "dexMax": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": true,
+   "weight": 20,
+   "cost": {
+    "amount": 750,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "ring_mail",
+   "name": "Corazza ad anelli",
+   "category": "heavy",
+   "ac": {
+    "base": 14,
+    "addDex": false,
+    "dexMax": null
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": true,
+   "weight": 20,
+   "cost": {
+    "amount": 30,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "chain_mail",
+   "name": "Cotta di maglia",
+   "category": "heavy",
+   "ac": {
+    "base": 16,
+    "addDex": false,
+    "dexMax": null
+   },
+   "strengthReq": 13,
+   "stealthDisadvantage": true,
+   "weight": 27.5,
+   "cost": {
+    "amount": 75,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "splint_armor",
+   "name": "Corazza a strisce",
+   "category": "heavy",
+   "ac": {
+    "base": 17,
+    "addDex": false,
+    "dexMax": null
+   },
+   "strengthReq": 15,
+   "stealthDisadvantage": true,
+   "weight": 30,
+   "cost": {
+    "amount": 200,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "plate_armor",
+   "name": "Armatura a piastre",
+   "category": "heavy",
+   "ac": {
+    "base": 18,
+    "addDex": false,
+    "dexMax": null
+   },
+   "strengthReq": 15,
+   "stealthDisadvantage": true,
+   "weight": 32.5,
+   "cost": {
+    "amount": 1500,
+    "coin": "gp"
+   },
+   "page": 104
+  },
+  {
+   "id": "shield",
+   "name": "Scudo",
+   "category": "shields",
+   "ac": {
+    "bonus": 2
+   },
+   "strengthReq": null,
+   "stealthDisadvantage": false,
+   "weight": 3,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 104
+  }
+ ],
+ "tools": [
+  {
+   "id": "alchemists_supplies",
+   "name": "Scorte da alchimista",
+   "group": "artisan",
+   "ability": "int",
+   "weight": 4,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: identificare una sostanza (CD 15) o appiccare il fuoco (CD 15)\nCreazione: acido, fuoco dell'alchimista, borsa per componenti, olio, carta, profumo"
+  },
+  {
+   "id": "brewers_supplies",
+   "name": "Scorte da birraio",
+   "group": "artisan",
+   "ability": "int",
+   "weight": 4.5,
+   "cost": {
+    "amount": 20,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: individuare una bevanda avvelenata (CD 15) o identificare alcolici (CD 10)\nCreazione: antitossina"
+  },
+  {
+   "id": "calligraphers_supplies",
+   "name": "Scorte da calligrafo",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: scrivere testi usando una calligrafia articolata per impedirne la riproduzione (CD 15)\nCreazione: inchiostro, pergamena magica"
+  },
+  {
+   "id": "cobblers_tools",
+   "name": "Strumenti da calzolaio",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: modificare calzature per conferire vantaggio alla prossima prova di Destrezza (Acrobazia) di chi le indossa (CD 10)\nCreazione: attrezzi da scalatore"
+  },
+  {
+   "id": "cartographers_tools",
+   "name": "Strumenti da cartografo",
+   "group": "artisan",
+   "ability": "wis",
+   "weight": 3,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: disegnare una mappa di una piccola area (CD 15)\nCreazione: mappa"
+  },
+  {
+   "id": "leatherworkers_tools",
+   "name": "Strumenti da conciatore",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 105,
+   "description": "Utilizzo: aggiungere un motivo a un oggetto di cuoio (CD 10)\nCreazione: fionda, frusta, armatura di pelle, armatura di cuoio, armatura di cuoio borchiato, zaino, custodia per quadrelli da balestra, custodia per mappe o pergamene, pergamena, borsa, faretra, otre"
+  },
+  {
+   "id": "smiths_tools",
+   "name": "Strumenti da fabbro",
+   "group": "artisan",
+   "ability": "str",
+   "weight": 4,
+   "cost": {
+    "amount": 20,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: forzare l'apertura di una porta o un contenitore (CD 20)\nCreazione: Arma da mischia (eccetto randello, randello pesante, bastone ferrato e frusta), armatura media (eccetto di pelle), armatura pesante, sfere metalliche, secchio, triboli, catena, piede di porco, proiettili per armi da fuoco, rampino, pentola di ferro, spuntoni di ferro, proiettili da fionda"
+  },
+  {
+   "id": "carpenters_tools",
+   "name": "Strumenti da falegname",
+   "group": "artisan",
+   "ability": "str",
+   "weight": 3,
+   "cost": {
+    "amount": 8,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: sigillare o forzare l'apertura di una porta o un contenitore (CD 20)\nCreazione: randello, randello pesante, bastone ferrato, barile, forziere, scala a pioli, asta, ariete portatile, torcia"
+  },
+  {
+   "id": "jewelers_tools",
+   "name": "Strumenti da gioielliere",
+   "group": "artisan",
+   "ability": "int",
+   "weight": 1,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: determinare il valore di una gemma (CD 15)\nCreazione: focus arcano, simbolo sacro"
+  },
+  {
+   "id": "woodcarvers_tools",
+   "name": "Strumenti da intagliatore",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: intagliare un motivo nel legno (CD 10)\nCreazione: randello, randello pesante, bastone ferrato, armi a distanza (eccetto pistola, moschetto e fionda), focus arcano, frecce, quadrelli, focus druidico, pennino, aghi"
+  },
+  {
+   "id": "tinkers_tools",
+   "name": "Strumenti da inventore",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 5,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: realizzare un oggetto minuscolo sfruttando materiali di scarto che cadrà a pezzi dopo 1 minuto (CD 20)\nCreazione: moschetto, pistola, campanella, lanterna a lente sporgente, ampolla, lanterna schermabile, tagliola, serratura, manette, specchio, pala, fischietto da richiamo, acciarino con pietra focaia"
+  },
+  {
+   "id": "masons_tools",
+   "name": "Strumenti da muratore",
+   "group": "artisan",
+   "ability": "str",
+   "weight": 4,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: intagliare un simbolo o scavare un buco nella pietra (CD 10)\nCreazione: carrucola e paranco"
+  },
+  {
+   "id": "painters_supplies",
+   "name": "Strumenti da pittore",
+   "group": "artisan",
+   "ability": "wis",
+   "weight": 2.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: dipingere un'immagine riconoscibile di qualcosa che il personaggio ha visto (CD 10)\nCreazione: focus druidico, simbolo sacro"
+  },
+  {
+   "id": "glassblowers_tools",
+   "name": "Strumenti da soffiatore",
+   "group": "artisan",
+   "ability": "int",
+   "weight": 2.5,
+   "cost": {
+    "amount": 30,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: capire il contenuto di un oggetto di vetro delle ultime 24 ore (CD 15)\nCreazione: bottiglia di vetro, lente d'ingrandimento, cannocchiale, fiala"
+  },
+  {
+   "id": "weavers_tools",
+   "name": "Strumenti da tessitore",
+   "group": "artisan",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: rammendare tessuti lacerati (CD 10) o cucire un motivo minuscolo (CD 10)\nCreazione: armatura imbottita, cesto, giaciglio, coperta, abiti eleganti, rete, veste, corda, sacco, spago, tenda, abiti da viaggiatore"
+  },
+  {
+   "id": "potters_tools",
+   "name": "Strumenti da vasaio",
+   "group": "artisan",
+   "ability": "int",
+   "weight": 1.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: capire il contenuto di un oggetto di ceramica delle ultime 24 ore (CD 15)\nCreazione: brocca, lampada"
+  },
+  {
+   "id": "cooks_utensils",
+   "name": "Utensili da cuoco",
+   "group": "artisan",
+   "ability": "wis",
+   "weight": 4,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: migliorare il sapore del cibo (CD 10) o individuare cibo avariato o avvelenato (CD 15)\nCreazione: razioni"
+  },
+  {
+   "id": "forgery_kit",
+   "name": "Arnesi da falsario",
+   "group": "other",
+   "ability": "dex",
+   "weight": 2.5,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: scrivere 10 parole o meno copiando la scrittura di qualcun altro (CD 15) o duplicare un sigillo di cera (CD 20)"
+  },
+  {
+   "id": "thieves_tools",
+   "name": "Arnesi da scasso",
+   "group": "other",
+   "ability": "dex",
+   "weight": 0.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: scassinare una serratura (CD 15) o disattivare una trappola (CD 15)"
+  },
+  {
+   "id": "herbalism_kit",
+   "name": "Borsa da erborista",
+   "group": "other",
+   "ability": "int",
+   "weight": 1.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: identificare una pianta (CD 10)\nCreazione: antitossina, candela, borsa del guaritore, pozione di guarigione"
+  },
+  {
+   "id": "gaming_set",
+   "name": "Gioco",
+   "group": "other",
+   "ability": "wis",
+   "weight": null,
+   "cost": null,
+   "variants": [
+    {
+     "id": "dice",
+     "name": "Dadi"
+    },
+    {
+     "id": "dragonchess",
+     "name": "Scacchi dei draghi"
+    },
+    {
+     "id": "playing_cards",
+     "name": "Carte da gioco"
+    },
+    {
+     "id": "three_dragon_ante",
+     "name": "Tre Draghi al Buio"
+    }
+   ],
+   "page": 106,
+   "description": "Utilizzo: capire se qualcuno sta barando (CD 10) o vincere una partita (CD 20)\nVarianti: Dadi (1 ma), scacchi dei draghi (1 mo), carte da gioco (5 ma), Tre draghi al buio (1 mo)"
+  },
+  {
+   "id": "poisoners_kit",
+   "name": "Sostanze da avvelenatore",
+   "group": "other",
+   "ability": "int",
+   "weight": 1,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: individuare un oggetto avvelenato (CD 10)\nCreazione: veleno base"
+  },
+  {
+   "id": "navigators_tools",
+   "name": "Strumenti da navigatore",
+   "group": "other",
+   "ability": "wis",
+   "weight": 1,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 106,
+   "description": "Utilizzo: pianificare una rotta (CD 10) o determinare la propria posizione scrutando le stelle (CD 15)"
+  },
+  {
+   "id": "musical_instrument",
+   "name": "Strumento musicale",
+   "group": "other",
+   "ability": "cha",
+   "weight": null,
+   "cost": null,
+   "variants": [
+    {
+     "id": "bagpipes",
+     "name": "Cornamusa"
+    },
+    {
+     "id": "drum",
+     "name": "Tamburo"
+    },
+    {
+     "id": "dulcimer",
+     "name": "Dulcimer"
+    },
+    {
+     "id": "flute",
+     "name": "Flauto"
+    },
+    {
+     "id": "horn",
+     "name": "Corno"
+    },
+    {
+     "id": "lute",
+     "name": "Liuto"
+    },
+    {
+     "id": "lyre",
+     "name": "Lira"
+    },
+    {
+     "id": "pan_flute",
+     "name": "Flauto di pan"
+    },
+    {
+     "id": "shawm",
+     "name": "Ciaramella"
+    },
+    {
+     "id": "viol",
+     "name": "Viola"
+    }
+   ],
+   "page": 107,
+   "description": "Utilizzo: suonare una canzone conosciuta (CD 10) o improvvisarne una (CD 15)\nVarianti: Cornamusa (30 mo, 3 kg), tamburo (6 mo, 1,5 kg), dulcimer (25 mo, 5 kg), flauto (2 mo, 0,5 kg), corno (3 mo, 1 kg), liuto (35 mo, 1 kg), lira (30 mo, 1 kg), flauto di pan (12 mo, 1 kg), ciaramella (2 mo, 0,5 kg), viola (30 mo, 0,5 kg)"
+  },
+  {
+   "id": "disguise_kit",
+   "name": "Trucchi per il camuffamento",
+   "group": "other",
+   "ability": "cha",
+   "weight": 1.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Utilizzo: truccarsi (CD 10)\nCreazione: costume"
+  }
+ ],
+ "gear": [
+  {
+   "id": "travelers_clothes",
+   "name": "Abiti da viaggiatore",
+   "weight": 2,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Gli abiti da viaggiatore sono resistenti e progettati per sopportare svariati ambienti."
+  },
+  {
+   "id": "fine_clothes",
+   "name": "Abiti eleganti",
+   "weight": 3,
+   "cost": {
+    "amount": 15,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Gli abiti eleganti sono realizzati con stoffe pregiate e decorati con dettagli raffinati. Alcuni eventi e luoghi consentono l'accesso solo a chi li indossa."
+  },
+  {
+   "id": "tinderbox",
+   "name": "Acciarino con pietra focaia",
+   "weight": 0.5,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 107,
+   "description": "Si tratta di un piccolo contenitore usato per accendere il fuoco, che contiene acciarino, pietra focaia e materiale combustibile (solitamente stracci essiccati e bagnati d'olio). Utilizzarlo per accendere una candela, una lampada, una lanterna, una torcia o qualunque altra cosa con sopra materiale infiammabile richiede un'azione bonus. Per accendere un fuoco di qualsiasi altro tipo è richiesto 1 minuto."
+  },
+  {
+   "id": "acid",
+   "name": "Acido",
+   "weight": 0.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Quando il personaggio effettua un'azione di Attacco, puoi sostituire uno dei suoi attacchi con il lancio di una fiala di acido. Può prendere di mira una creatura o un oggetto che egli è in grado di vedere entro 6 metri da sé. Il bersaglio deve superare un tiro salvezza su Destrezza (CD 8 più il modificatore di Destrezza e il bonus di competenza del personaggio), altrimenti subirà 2d6 danni da acido."
+  },
+  {
+   "id": "holy_water",
+   "name": "Acqua santa",
+   "weight": 0.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Quando il personaggio effettua un'azione di Attacco, puoi sostituire uno dei suoi attacchi con il lancio di una ampolla di acqua santa verso una creatura che egli è in grado di vedere entro un raggio di 6 metri da sé. Il bersaglio deve superare un tiro salvezza su Destrezza (CD 8 più il modificatore di Destrezza e il bonus di competenza del personaggio), altrimenti subirà 2d8 danni radiosi se è un immondo o un non morto."
+  },
+  {
+   "id": "flask",
+   "name": "Ampolla",
+   "weight": 0.5,
+   "cost": {
+    "amount": 2,
+    "coin": "cp"
+   },
+   "page": 107,
+   "description": "Un'ampolla ha una capacità di 0,5 litri."
+  },
+  {
+   "id": "antitoxin",
+   "name": "Antitossina",
+   "weight": null,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Come azione bonus, per evitare di essere avvelenato o interrompere tale condizione, il personaggio può bere una fiala di antitossina per ottenere vantaggio ai relativi tiri salvezza."
+  },
+  {
+   "id": "portable_ram",
+   "name": "Ariete portatile",
+   "weight": 17.5,
+   "cost": {
+    "amount": 4,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Un ariete portatile può essere usato per sfondare le porte e conferisce un bonus di +4 alla prova di Forza del personaggio. Un altro personaggio può aiutare il primo a usare l'ariete, nel qual caso quest'ultimo dispone di vantaggio alla prova."
+  },
+  {
+   "id": "pole",
+   "name": "Asta",
+   "weight": 3.5,
+   "cost": {
+    "amount": 5,
+    "coin": "cp"
+   },
+   "page": 107,
+   "description": "Un'asta è lunga 3 metri. Il personaggio può usarla per toccare qualcosa a massimo 3 metri di distanza da sé. Se deve effettuare una prova di Forza (Atletica) come parte di un salto in alto o in lungo, può effettuarla con vantaggio sfruttando l'asta."
+  },
+  {
+   "id": "climbers_kit",
+   "name": "Attrezzi da scalatore",
+   "weight": 6,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Un kit da scalatore è composto da punte per stivali, guanti, chiodi da rocciatore e un'imbragatura. Come azione di Utilizzo, il personaggio può usare gli attrezzi da scalatore per ancorarsi; quando lo fa, non può cadere per più di 7,5 metri dal punto in cui si è ancorato e non può arrampicarsi per più di 7,5 metri dal quel punto senza disfare l'ancoraggio come azione bonus."
+  },
+  {
+   "id": "barrel",
+   "name": "Barile",
+   "weight": 35,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Un barile può contenere fino a 16 litri di liquido o 4 cubi con spigolo di 30 centimetri di merci essiccate."
+  },
+  {
+   "id": "healers_kit",
+   "name": "Borsa del guaritore",
+   "weight": 1.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "La borsa del guaritore è utilizzabile dieci volte. Come azione di Utilizzo, il personaggio può consumarne un uso per stabilizzare una creatura priva di sensi con 0 punti ferita senza dover effettuare una prova di Saggezza (Medicina)."
+  },
+  {
+   "id": "component_pouch",
+   "name": "Borsa per componenti",
+   "weight": 1,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 107,
+   "description": "Una borsa per componenti è impermeabile e piena di scompartimenti in cui sono conservate tutte le componenti materiali sfuse degli incantesimi del personaggio."
+  },
+  {
+   "id": "pouch",
+   "name": "Borsa",
+   "weight": 0.5,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 107,
+   "description": "Una borsa può contenere fino a 3 chilogrammi e 5 litri."
+  },
+  {
+   "id": "glass_bottle",
+   "name": "Bottiglia di vetro",
+   "weight": 1,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Una bottiglia di vetro ha una capacità di 0,75 litri."
+  },
+  {
+   "id": "jug",
+   "name": "Brocca",
+   "weight": 2,
+   "cost": {
+    "amount": 2,
+    "coin": "cp"
+   },
+   "page": 109,
+   "description": "Una brocca ha una capacità di 4 litri."
+  },
+  {
+   "id": "bell",
+   "name": "Campana",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Come azione di Utilizzo, la campana può essere suonata affinché produca un suono udibile fino a 18 metri di distanza."
+  },
+  {
+   "id": "candle",
+   "name": "Candela",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "cp"
+   },
+   "page": 109,
+   "description": "Per 1 ora, una candela accesa proietta luce intensa entro un raggio di 1,5 metri e luce fioca per altri 1,5 metri."
+  },
+  {
+   "id": "spyglass",
+   "name": "Cannocchiale",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1000,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Gli oggetti osservati attraverso un cannocchiale appaiono grandi il doppio della loro taglia."
+  },
+  {
+   "id": "block_and_tackle",
+   "name": "Carrucola e paranco",
+   "weight": 2.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Carrucola e paranco consentono al personaggio di sollevare fino a quattro volte il peso massimo che solleverebbe normalmente."
+  },
+  {
+   "id": "paper",
+   "name": "Carta",
+   "weight": null,
+   "cost": {
+    "amount": 2,
+    "coin": "sp"
+   },
+   "page": 109,
+   "description": "Un foglio di carta può contenere circa 250 parole scritte a mano."
+  },
+  {
+   "id": "chain",
+   "name": "Catena",
+   "weight": 5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Come azione di Utilizzo, se supera una prova di Forza (Atletica) con CD 13, il personaggio può avvolgere la catena attorno a una creatura non consenziente entro 1,5 metri da sé che sia afferrata, incapacitata o trattenuta. Se le vengono legate le gambe, sarà trattenuta finché non riuscirà a scappare. Per liberarsi dalla catena è necessario superare una prova di Destrezza (Acrobazia) con CD 18 con un'azione. Rompere la catena richiede il superamento di una prova di Forza (Atletica) con CD 20 con un'azione."
+  },
+  {
+   "id": "basket",
+   "name": "Cesto",
+   "weight": 1,
+   "cost": {
+    "amount": 4,
+    "coin": "sp"
+   },
+   "page": 109,
+   "description": "Un cesto può contenere fino a 20 chilogrammi entro 2 cubi con spigolo di 30 centimetri."
+  },
+  {
+   "id": "blanket",
+   "name": "Coperta",
+   "weight": 1.5,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 109,
+   "description": "Finché il personaggio è avvolto dalla coperta, dispone di vantaggio ai tiri salvezza contro il freddo estremo (vedi \"Strumenti per le modalità di gioco\")."
+  },
+  {
+   "id": "rope",
+   "name": "Corda",
+   "weight": 2.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Come azione di Utilizzo, il personaggio può stringere un nodo con la corda se supera una prova di Destrezza (Rapidità di mano) con CD 10. La corda può essere spezzata superando una prova di Forza (Atletica) con CD 20.\nIl personaggio può legare una creatura non consenziente con la corda solo se questa è afferrata, incapacitata o trattenuta. Se le vengono legate le gambe, sarà trattenuta finché non riuscirà a scappare. Per liberarsi dalla corda è necessario superare una prova di Destrezza (Acrobazia) con CD 15 con un'azione."
+  },
+  {
+   "id": "costume",
+   "name": "Costume",
+   "weight": 2,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Quando il personaggio indossa un costume, dispone di vantaggio a qualsiasi prova di caratteristica effettuata per impersonare qualcuno o una specifica tipologia di persona."
+  },
+  {
+   "id": "map_or_scroll_case",
+   "name": "Custodia per mappe o pergamene",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Una custodia per mappe o pergamene può contenere fino a 10 fogli di carta o 5 di pergamena."
+  },
+  {
+   "id": "crossbow_bolt_case",
+   "name": "Custodia per quadrelli da balestra",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 109,
+   "description": "Una custodia per quadrelli da balestra può contenerne fino a 20 unità."
+  },
+  {
+   "id": "dungeoneers_pack",
+   "name": "Dotazione da avventuriero",
+   "weight": 27.5,
+   "cost": {
+    "amount": 12,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "triboli"
+    },
+    {
+     "quantity": 1,
+     "name": "piede di porco"
+    },
+    {
+     "quantity": 2,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 10,
+     "name": "razioni giornaliere"
+    },
+    {
+     "quantity": 1,
+     "name": "corda"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    },
+    {
+     "quantity": 10,
+     "name": "torce"
+    },
+    {
+     "quantity": 1,
+     "name": "otre"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da avventuriero contiene i seguenti oggetti: zaino, triboli, piede di porco, 2 ampolle di olio, 10 razioni giornaliere, corda, acciarino con pietra focaia, 10 torce e un otre."
+  },
+  {
+   "id": "diplomats_pack",
+   "name": "Dotazione da diplomatico",
+   "weight": 19.5,
+   "cost": {
+    "amount": 39,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "forziere"
+    },
+    {
+     "quantity": 1,
+     "name": "abiti eleganti"
+    },
+    {
+     "quantity": 1,
+     "name": "inchiostro"
+    },
+    {
+     "quantity": 5,
+     "name": "pennini"
+    },
+    {
+     "quantity": 1,
+     "name": "lampada"
+    },
+    {
+     "quantity": 2,
+     "name": "custodie per mappe o pergamene"
+    },
+    {
+     "quantity": 4,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 5,
+     "name": "fogli di carta"
+    },
+    {
+     "quantity": 5,
+     "name": "fogli di pergamena"
+    },
+    {
+     "quantity": 1,
+     "name": "profumo"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da diplomatico contiene i seguenti oggetti: forziere, abiti eleganti, inchiostro, 5 pennini, lampada, 2 custodie per mappe o pergamene, 4 ampolle di olio, 5 fogli di carta, 5 fogli di pergamena, profumo e acciarino con pietra focaia."
+  },
+  {
+   "id": "explorers_pack",
+   "name": "Dotazione da esploratore",
+   "weight": 27.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "giaciglio"
+    },
+    {
+     "quantity": 2,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 10,
+     "name": "razioni giornaliere"
+    },
+    {
+     "quantity": 1,
+     "name": "corda"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    },
+    {
+     "quantity": 10,
+     "name": "torce"
+    },
+    {
+     "quantity": 1,
+     "name": "otre"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da esploratore contiene i seguenti oggetti: zaino, giaciglio, 2 ampolle di olio, 10 razioni giornaliere, corda, acciarino con pietra focaia, 10 torce e un otre."
+  },
+  {
+   "id": "entertainers_pack",
+   "name": "Dotazione da intrattenitore",
+   "weight": 29,
+   "cost": {
+    "amount": 40,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "giaciglio"
+    },
+    {
+     "quantity": 1,
+     "name": "campana"
+    },
+    {
+     "quantity": 1,
+     "name": "lanterna a lente sporgente"
+    },
+    {
+     "quantity": 3,
+     "name": "costumi"
+    },
+    {
+     "quantity": 1,
+     "name": "specchio"
+    },
+    {
+     "quantity": 8,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 9,
+     "name": "razioni giornaliere"
+    },
+    {
+     "quantity": 1,
+     "name": "otre"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da intrattenitore contiene i seguenti i oggetti: zaino, giaciglio, campana, lanterna a lente sporgente, 3 costumi, specchio, 8 ampolle di olio, 9 razioni giornaliere e un otre."
+  },
+  {
+   "id": "priests_pack",
+   "name": "Dotazione da sacerdote",
+   "weight": 14,
+   "cost": {
+    "amount": 33,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "coperta"
+    },
+    {
+     "quantity": 1,
+     "name": "acqua santa"
+    },
+    {
+     "quantity": 1,
+     "name": "lampada"
+    },
+    {
+     "quantity": 7,
+     "name": "razioni giornaliere"
+    },
+    {
+     "quantity": 1,
+     "name": "tunica"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da sacerdote contiene i seguenti oggetti: zaino, coperta, acqua santa, lampada, 7 razioni giornaliere, tunica e acciarino con pietra focaia."
+  },
+  {
+   "id": "burglars_pack",
+   "name": "Dotazione da scassinatore",
+   "weight": 19,
+   "cost": {
+    "amount": 16,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "sfere metalliche"
+    },
+    {
+     "quantity": 1,
+     "name": "campana"
+    },
+    {
+     "quantity": 10,
+     "name": "candele"
+    },
+    {
+     "quantity": 1,
+     "name": "piede di porco"
+    },
+    {
+     "quantity": 1,
+     "name": "lanterna schermabile"
+    },
+    {
+     "quantity": 7,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 5,
+     "name": "razioni giornaliere"
+    },
+    {
+     "quantity": 1,
+     "name": "corda"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    },
+    {
+     "quantity": 1,
+     "name": "otre"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da scassinatore comprende i seguenti oggetti: zaino, sfere metalliche, campana, 10 candele, piede di porco, lanterna schermabile, 7 ampolle di olio, 5 razioni giornaliere, corda, acciarino con pietra focaia e un otre."
+  },
+  {
+   "id": "scholars_pack",
+   "name": "Dotazione da studioso",
+   "weight": 11,
+   "cost": {
+    "amount": 40,
+    "coin": "gp"
+   },
+   "pack": [
+    {
+     "quantity": 1,
+     "name": "zaino"
+    },
+    {
+     "quantity": 1,
+     "name": "libro"
+    },
+    {
+     "quantity": 1,
+     "name": "inchiostro"
+    },
+    {
+     "quantity": 1,
+     "name": "pennino"
+    },
+    {
+     "quantity": 1,
+     "name": "lampada"
+    },
+    {
+     "quantity": 10,
+     "name": "ampolle di olio"
+    },
+    {
+     "quantity": 10,
+     "name": "fogli di pergamena"
+    },
+    {
+     "quantity": 1,
+     "name": "acciarino con pietra focaia"
+    }
+   ],
+   "page": 109,
+   "description": "Una dotazione da studioso contiene i seguenti oggetti: zaino, libro, inchiostro, pennino, lampada, 10 ampolle di olio, 10 fogli di pergamena e acciarino con pietra focaia."
+  },
+  {
+   "id": "quiver",
+   "name": "Faretra",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Una faretra può contenere fino a 20 frecce."
+  },
+  {
+   "id": "vial",
+   "name": "Fiala",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Una fiala ha una capacità di 120 millilitri."
+  },
+  {
+   "id": "signal_whistle",
+   "name": "Fischietto da richiamo",
+   "weight": null,
+   "cost": {
+    "amount": 5,
+    "coin": "cp"
+   },
+   "page": 110,
+   "description": "Se il personaggio soffia al suo interno con un'azione di Utilizzo, il fischietto da richiamo produce un suono udibile fino a 180 metri di distanza."
+  },
+  {
+   "id": "arcane_focus",
+   "name": "Focus arcano",
+   "weight": null,
+   "cost": null,
+   "page": 110,
+   "description": "Un focus arcano assume una delle forme elencate nella tabella Focus arcani, ed è adornato con gioielli o intagliato affinché possa incanalare l'energia arcana. Un mago, uno stregone o un warlock può usare questo oggetto come focus da incantatore."
+  },
+  {
+   "id": "druidic_focus",
+   "name": "Focus druidico",
+   "weight": null,
+   "cost": null,
+   "page": 110,
+   "description": "Un focus druidico assume una delle forme indicate nella tabella Focus druidici ed è intagliato, legato con del nastro o dipinto per incanalare la magia primordiale. Un oggetto del genere è utilizzabile come focus da incantatore da un druido o un ranger."
+  },
+  {
+   "id": "chest",
+   "name": "Forziere",
+   "weight": 12.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Un forziere ha una capacità di 12 cubi con spigolo di 30 centimetri."
+  },
+  {
+   "id": "alchemists_fire",
+   "name": "Fuoco dell'alchimista",
+   "weight": 0.5,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Quando il personaggio effettua un'azione di Attacco, puoi sostituire uno dei suoi attacchi con il lancio di una ampolla di fuoco dell'alchimista. Può prendere di mira una creatura o un oggetto che egli è in grado di vedere entro 6 metri da sé. Il bersaglio deve superare un tiro salvezza su Destrezza (CD 8 più il modificatore di Destrezza e il bonus di competenza del personaggio), altrimenti subirà 1d4 danni da fuoco e sarà in fiamme (vedi \"Glossario delle regole\")."
+  },
+  {
+   "id": "bedroll",
+   "name": "Giaciglio",
+   "weight": 3.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Su un giaciglio può dormire una creatura di taglia Piccola o Media. Finché il personaggio si trova in un giaciglio, supera automaticamente i tiri salvezza contro il freddo estremo (vedi \"Strumenti per le modalità di gioco\")."
+  },
+  {
+   "id": "ink",
+   "name": "Inchiostro",
+   "weight": null,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "L'inchiostro è reperibile in boccette da 30 grammi ciascuna, con abbastanza materiale per scrivere circa 500 pagine."
+  },
+  {
+   "id": "lamp",
+   "name": "Lampada",
+   "weight": 0.5,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 110,
+   "description": "Una lampada brucia olio per proiettare luce intensa in un raggio di 4,5 metri e luce fioca per ulteriori 9 metri."
+  },
+  {
+   "id": "bullseye_lantern",
+   "name": "Lanterna a lente sporgente",
+   "weight": 1,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Una lanterna a lente sporgente sfrutta l'olio come combustibile per proiettare luce intensa in un cono di 18 metri e luce fioca per ulteriori 18 metri."
+  },
+  {
+   "id": "hooded_lantern",
+   "name": "Lanterna schermabile",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Una lanterna schermabile brucia olio per proiettare luce intensa in un raggio di 9 metri e luce fioca per ulteriori 9 metri. Come azione bonus, un personaggio può schermare la lanterna, riducendo la luce proiettata a luce fioca in un raggio di 1,5 metri o riaprirla."
+  },
+  {
+   "id": "magnifying_glass",
+   "name": "Lente d'ingrandimento",
+   "weight": null,
+   "cost": {
+    "amount": 100,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Una lente d'ingrandimento conferisce vantaggio a ogni prova di caratteristica effettuata per valutare o ispezionare un oggetto estremamente dettagliato. Per accendere un fuoco con la lente d'ingrandimento è necessaria una luce da concentrare intensa quanto quella del sole, dei rametti da accendere e circa 5 minuti affinché il fuoco attecchisca."
+  },
+  {
+   "id": "book",
+   "name": "Libro",
+   "weight": 2.5,
+   "cost": {
+    "amount": 25,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "I libri possono contenere sia opere di finzione che di carattere divulgativo. Se il personaggio ne consulta uno che tratta di un determinato argomento, ottiene un bonus di +5 alle prove di Intelligenza (Arcano, Storia, Natura o Religione) eseguite su tale argomento."
+  },
+  {
+   "id": "manacles",
+   "name": "Manette",
+   "weight": 3,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 110,
+   "description": "Come azione di Utilizzo, se supera una prova di Destrezza (Rapidità di mano) con CD 13, il personaggio può usare le manette per bloccare una creatura non consenziente di taglia Piccola o Media entro 1,5 metri da sé che sia afferrata, incapacitata o trattenuta. Mentre è ammanettata, la creatura ha svantaggio ai tiri per colpire ed è trattenuta se le manette sono attaccate a una catena o un gancio fissi in posizione. Per liberarsi è necessario superare una prova di Destrezza (Rapidità di mano) con CD 20 con un'azione. Per romperle bisogna invece superare una prova di Forza (Atletica) con CD 25 con un'azione.\nOgni coppia di manette ha la sua chiave. Senza di essa, una creatura può scassinarne la serratura utilizzando gli arnesi da scasso e superando una prova di Destrezza (Rapidità di mano) con CD 15."
+  },
+  {
+   "id": "map",
+   "name": "Mappa",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Se il personaggio consulta una mappa accurata, ottiene un bonus di +5 alle prove di Saggezza (Sopravvivenza) effettuate per tracciare un percorso nel luogo che raffigura."
+  },
+  {
+   "id": "ammunition",
+   "name": "Munizioni",
+   "weight": null,
+   "cost": null,
+   "page": 111,
+   "description": "Se un'arma possiede la proprietà munizioni, richiederà l'uso di munizioni. La tipologia è specificata nella descrizione dell'arma. La tabella Munizioni elenca i diversi tipi di munizioni e la quantità ottenuta con ogni acquisto, oltre all'oggetto utilizzato per conservarle (da acquistare separatamente)."
+  },
+  {
+   "id": "oil",
+   "name": "Olio",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 111,
+   "description": "Il personaggio può gettare olio su una creatura, un oggetto o un'area. In alternativa, può usarlo come combustibile, come descritto sotto.\nGettare olio su una creatura o un oggetto. Quando il personaggio effettua un'azione di Attacco, puoi sostituire uno dei suoi attacchi con il lancio di un'ampolla di olio verso una creatura o un oggetto entro 6 metri da sé. Il bersaglio deve superare un tiro salvezza su Destrezza (CD 8 più il modificatore di Destrezza e il bonus di competenza del personaggio), altrimenti sarà coperto di olio. Se il bersaglio subisce danni da fuoco prima che l'olio si asciughi (dopo 1 minuto), subisce 5 danni da fuoco extra a causa dell'olio incendiato.\nGettare olio su una superficie. Come azione di Utilizzo, il personaggio può versare un'ampolla di olio su una superficie piana per coprire una zona di 1,5 metri quadrati entro 1,5 metri da sé. Se incendiato, l'olio brucia per 2 round fino al termine del turno (o 12 secondi) e infligge 5 danni da fuoco a qualsiasi creatura entri in quell'area o finisca lì il suo turno. Una creatura può subire questi danni solo una volta per turno.\nCombustibile. L'olio è utilizzabile come combustibile per lampade e lanterne. Una volta versata un'ampolla di olio in una lampada o una lanterna, questo brucerà per 6 ore. Tale durata non deve necessariamente essere consecutiva: è possibile spegnere il fuoco (come azione di Utilizzo) e riaccenderlo finché la durata totale della combustione non raggiunge le 6 ore."
+  },
+  {
+   "id": "waterskin",
+   "name": "Otre",
+   "weight": 2.5,
+   "cost": {
+    "amount": 2,
+    "coin": "sp"
+   },
+   "page": 111,
+   "description": "Un otre ha una capacità di 2 litri. Se il personaggio non beve abbastanza acqua, corre il rischio di disidratazione (vedi \"Glossario delle regole\")."
+  },
+  {
+   "id": "shovel",
+   "name": "Pala",
+   "weight": 2.5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Se il personaggio impiega 1 ora di lavoro, può usare la pala per scavare una buca nel terreno di 1,5 metri per lato."
+  },
+  {
+   "id": "ink_pen",
+   "name": "Pennino",
+   "weight": null,
+   "cost": {
+    "amount": 2,
+    "coin": "cp"
+   },
+   "page": 111,
+   "description": "Usando pennino e inchiostro è possibile scrivere o disegnare."
+  },
+  {
+   "id": "iron_pot",
+   "name": "Pentola di ferro",
+   "weight": 5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Una pentola di ferro ha una capacità di 4 litri."
+  },
+  {
+   "id": "spell_scroll_level_1",
+   "name": "Pergamena magica",
+   "weight": null,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Una pergamena magica (trucchetto) o una pergamena magica (livello 1) sono oggetti magici contenenti rispettivamente le parole di un trucchetto o un incantesimo di livello 1, che variano in base al volere del loro creatore. Se l'incantesimo è nella lista degli incantesimi della classe del personaggio, quest'ultimo può leggere la pergamena e lanciare l'incantesimo con il suo normale tempo di lancio e senza fornire componenti materiali.\nSe l'incantesimo richiede di effettuare un tiro salvezza o un tiro per colpire, la CD del tiro salvezza sull'incantesimo è 13, mentre il bonus di attacco è +5. Una volta terminato il lancio, la pergamena si disintegra."
+  },
+  {
+   "id": "spell_scroll_cantrip",
+   "name": "Pergamena magica",
+   "weight": null,
+   "cost": {
+    "amount": 30,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Una pergamena magica (trucchetto) o una pergamena magica (livello 1) sono oggetti magici contenenti rispettivamente le parole di un trucchetto o un incantesimo di livello 1, che variano in base al volere del loro creatore. Se l'incantesimo è nella lista degli incantesimi della classe del personaggio, quest'ultimo può leggere la pergamena e lanciare l'incantesimo con il suo normale tempo di lancio e senza fornire componenti materiali.\nSe l'incantesimo richiede di effettuare un tiro salvezza o un tiro per colpire, la CD del tiro salvezza sull'incantesimo è 13, mentre il bonus di attacco è +5. Una volta terminato il lancio, la pergamena si disintegra."
+  },
+  {
+   "id": "parchment",
+   "name": "Pergamena",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 111,
+   "description": "Un foglio di pergamena può contenere circa 250 parole scritte a mano."
+  },
+  {
+   "id": "crowbar",
+   "name": "Piede di porco",
+   "weight": 2.5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Utilizzando un piede di porco, il personaggio ottiene vantaggio alle prove di Forza in cui è possibile applicare la sua leva."
+  },
+  {
+   "id": "potion_of_healing",
+   "name": "Pozione di guarigione",
+   "weight": 0.25,
+   "cost": {
+    "amount": 50,
+    "coin": "gp"
+   },
+   "page": 111,
+   "description": "Questa pozione è un oggetto magico. Come azione bonus, il personaggio può berne una o somministrarla a un'altra creatura entro 1,5 metri da sé. Chi beve il fluido magico rosso contenuto in questa fiala recupera 2d4 + 2 punti ferita."
+  },
+  {
+   "id": "perfume",
+   "name": "Profumo",
+   "weight": null,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "I profumi sono disponibili in ampolle con capacità di 120 millilitri. Dopo che il personaggio ha applicato su di sé il profumo, per 1 ora avrà vantaggio alle prove di Carisma (Persuasione) effettuate per influenzare un umanoide indifferente entro 1,5 metri da sé."
+  },
+  {
+   "id": "grappling_hook",
+   "name": "Rampino",
+   "weight": 2,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Come azione di Utilizzo, il personaggio può lanciare il rampino verso una ringhiera, una sporgenza o un altro appiglio entro 15 metri da sé. Per far sì che il gancio faccia presa è necessario superare una prova di Destrezza (Acrobazia) con CD 13. Se al gancio viene legata una corda, è possibile arrampicarsi."
+  },
+  {
+   "id": "rations",
+   "name": "Razioni",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "sp"
+   },
+   "page": 112,
+   "description": "Le razioni sono composte da cibo da viaggio, come carne secca, frutta secca, gallette e noci. Per scoprire i rischi del digiuno, consulta la sezione \"Malnutrizione\" nel \"Glossario delle regole\"."
+  },
+  {
+   "id": "net",
+   "name": "Rete",
+   "weight": 1.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Quando il personaggio effettua un'azione di Attacco, puoi sostituire uno dei suoi attacchi con il lancio di una rete verso una creatura che egli è in grado di vedere entro un raggio di 4,5 metri da sé. Il bersaglio deve superare un tiro salvezza su Destrezza (CD 8 più il modificatore di Destrezza e il bonus di competenza del personaggio), altrimenti sarà trattenuto finché non riuscirà a liberarsi. Se il bersaglio è di taglia Enorme o superiore, supera automaticamente la prova.\nPer fuggire, il bersaglio o una creatura entro 1,5 metri da lui deve effettuare un'azione per eseguire una prova di Forza (Atletica) con CD 10, liberando la creatura trattenuta in caso di successo. È possibile ottenere il medesimo risultato distruggendo la rete (CA 10; 5 PF; immunità a danni contundenti, da veleno e psichici)."
+  },
+  {
+   "id": "sack",
+   "name": "Sacco",
+   "weight": 0.25,
+   "cost": {
+    "amount": 1,
+    "coin": "cp"
+   },
+   "page": 112,
+   "description": "Un sacco può contenere fino a 15 chilogrammi all'interno di 1 cubo con spigolo di 30 centimetri."
+  },
+  {
+   "id": "ladder",
+   "name": "Scala a pioli",
+   "weight": 12.5,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 112,
+   "description": "Una scala a pioli è alta 3 metri. Per scendere dalla scala o salirci è necessario arrampicarsi."
+  },
+  {
+   "id": "bucket",
+   "name": "Secchio",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "cp"
+   },
+   "page": 112,
+   "description": "Un secchio ha una capacità di 14 litri."
+  },
+  {
+   "id": "lock",
+   "name": "Serratura",
+   "weight": 0.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Ogni serratura è dotata della sua chiave. Senza tale chiave, una creatura può scassinarla utilizzando gli arnesi da scasso e superando una prova di Destrezza (Rapidità di mano) con CD 15."
+  },
+  {
+   "id": "ball_bearings",
+   "name": "Sfere metalliche",
+   "weight": 1,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Con un'azione di Utilizzo, il personaggio può far cadere delle sfere metalliche dalla sua borsa. Queste si diffonderanno per coprire una superficie piana di 3 metri quadrati entro 3 metri da sé. Chiunque entri in quest'area per la prima volta in un turno deve superare un tiro salvezza su Destrezza con CD 10, altrimenti cadrà prono. Per recuperare le sfere metalliche sono necessari 10 minuti."
+  },
+  {
+   "id": "holy_symbol",
+   "name": "Simbolo sacro",
+   "weight": null,
+   "cost": null,
+   "page": 112,
+   "description": "Un simbolo sacro può assumere una delle forme elencate nella tabella Simbolo sacro ed è adornato o dipinto in modo che incanali l'energia divina. Un chierico o un paladino possono usare un simbolo sacro come focus da incantatore.\nLa tabella indica se il simbolo sacro deve essere tenuto in mano, indossato o portato su un tessuto (tabarro o striscione) o su uno scudo."
+  },
+  {
+   "id": "string",
+   "name": "Spago",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "sp"
+   },
+   "page": 112,
+   "description": "Una matassa di spago è lunga 3 metri. Come azione di Utilizzo, il personaggio può utilizzarlo per stringere un nodo."
+  },
+  {
+   "id": "mirror",
+   "name": "Specchio",
+   "weight": 0.25,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Uno specchio d'acciaio portatile è utile sia per la cura della persona che per sbirciare dietro gli angoli o riflettere la luce per mandare un segnale a qualcuno."
+  },
+  {
+   "id": "iron_spikes",
+   "name": "Spuntoni di ferro",
+   "weight": 2.5,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Gli spuntoni di ferro sono ottenibili in gruppi di dieci. Come azione di Utilizzo, il personaggio può usare un oggetto contundente come un martello leggero per conficcare gli spuntoni nel legno, nel terreno o in altri materiali simili. Tale azione è utile per bloccare una porta o per avere un supporto a cui legare una corda o una catena."
+  },
+  {
+   "id": "hunting_trap",
+   "name": "Tagliola",
+   "weight": 12.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "page": 112,
+   "description": "Come azione di Utilizzo, il personaggio può piazzare una tagliola, ovvero un anello metallico dentellato che si chiude di scatto qualora una creatura calpesti la piastra a pressione collocata al centro. La trappola viene fissata a una pesante catena o a un oggetto immobile come un albero o un palo piantato a terra. Quando una creatura mette un piede sulla piastra, deve superare un tiro salvezza su Destrezza con CD 13, altrimenti subisce 1d4 danni perforanti e la sua velocità scende a 0 fino all'inizio del turno successivo. A quel punto, finché non si libera dalla trappola, il suo movimento è limitato dalla lunghezza della catena (solitamente 90 centimetri). Una creatura può usare la sua azione per effettuare una prova di Forza (Atletica) con CD 13 e liberare se stessa o qualcun altro a portata in caso di successo. Ogni prova fallita infligge 1 danno perforante alla creatura intrappolata."
+  },
+  {
+   "id": "tent",
+   "name": "Tenda",
+   "weight": 10,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 113,
+   "description": "In una tenda possono dormire un massimo di due creature di taglia Piccola o Media."
+  },
+  {
+   "id": "torch",
+   "name": "Torcia",
+   "weight": 0.5,
+   "cost": {
+    "amount": 1,
+    "coin": "cp"
+   },
+   "page": 113,
+   "description": "Una torcia arde per 1 ora e proietta luce intensa in un raggio di 6 metri e luce fioca per ulteriori 6 metri. Quando il personaggio effettua l'azione di Attacco, può farlo con la torcia usandola come arma da mischia semplice. Se il colpo va a segno, il bersaglio subisce 1 danno da fuoco."
+  },
+  {
+   "id": "caltrops",
+   "name": "Triboli",
+   "weight": 1,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 113,
+   "description": "Come azione di Utilizzo, il personaggio può spargere triboli dalla sua borsa per coprire una superficie di 1,5 metri quadrati entro 1,5 metri da sé. Chiunque entri in quest'area per la prima volta in un turno deve superare un tiro salvezza su Destrezza con CD 15, altrimenti subirà 1 danno perforante e la sua velocità sarà ridotta a 0 fino all'inizio del proprio turno successivo. Per recuperare i triboli sono necessari 10 minuti."
+  },
+  {
+   "id": "robe",
+   "name": "Tunica",
+   "weight": 2,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "page": 113,
+   "description": "Una tunica può avere un significato cerimoniale o professionale. In alcuni luoghi ed eventi sono ammesse solo persone che indossano una tunica di un determinato colore e recante uno specifico simbolo."
+  },
+  {
+   "id": "basic_poison",
+   "name": "Veleno base",
+   "weight": null,
+   "cost": {
+    "amount": 100,
+    "coin": "gp"
+   },
+   "page": 113,
+   "description": "Come azione bonus, il personaggio può cospargere un'arma o fino a tre munizioni col contenuto di una fiala di veleno base. Una creatura che subisce danni perforanti o taglienti da armi o munizioni avvelenate subisce 1d4 danni da veleno extra. Una volta applicato, il veleno preserva le sue proprietà per 1 minuto o finché non vengono inflitti dei danni, a seconda dell'opzione che si verifica per prima."
+  },
+  {
+   "id": "backpack",
+   "name": "Zaino",
+   "weight": 2.5,
+   "cost": {
+    "amount": 2,
+    "coin": "gp"
+   },
+   "page": 113,
+   "description": "Uno zaino può contenere fino a 15 chilogrammi all'interno di un cubo con spigolo di 30 centimetri. Può fungere anche da bisaccia."
+  },
+  {
+   "id": "arrows",
+   "name": "Frecce",
+   "weight": 0.025,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "bundle": 20,
+   "page": 111
+  },
+  {
+   "id": "bolts",
+   "name": "Quadrelli",
+   "weight": 0.037,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "bundle": 20,
+   "page": 111
+  },
+  {
+   "id": "firearm_bullets",
+   "name": "Proiettili (arma da fuoco)",
+   "weight": 0.1,
+   "cost": {
+    "amount": 3,
+    "coin": "gp"
+   },
+   "bundle": 10,
+   "page": 111
+  },
+  {
+   "id": "sling_bullets",
+   "name": "Proiettili (fionda)",
+   "weight": 0.037,
+   "cost": {
+    "amount": 4,
+    "coin": "cp"
+   },
+   "bundle": 20,
+   "page": 111
+  },
+  {
+   "id": "needles",
+   "name": "Aghi",
+   "weight": 0.01,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "bundle": 50,
+   "page": 111
+  },
+  {
+   "id": "wand",
+   "name": "Bacchetta",
+   "weight": 0.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "focus": "arcane_focus",
+   "page": 110
+  },
+  {
+   "id": "staff",
+   "name": "Bastone (anche bastone ferrato)",
+   "weight": 2,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "focus": "arcane_focus",
+   "page": 110
+  },
+  {
+   "id": "crystal",
+   "name": "Cristallo",
+   "weight": 0.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "focus": "arcane_focus",
+   "page": 110
+  },
+  {
+   "id": "orb",
+   "name": "Globo",
+   "weight": 1.5,
+   "cost": {
+    "amount": 20,
+    "coin": "gp"
+   },
+   "focus": "arcane_focus",
+   "page": 110
+  },
+  {
+   "id": "rod",
+   "name": "Verga",
+   "weight": 1,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "focus": "arcane_focus",
+   "page": 110
+  },
+  {
+   "id": "yew_wand",
+   "name": "Bacchetta in legno di tasso",
+   "weight": 0.5,
+   "cost": {
+    "amount": 10,
+    "coin": "gp"
+   },
+   "focus": "druidic_focus",
+   "page": 110
+  },
+  {
+   "id": "wooden_staff",
+   "name": "Bastone di legno (anche bastone ferrato)",
+   "weight": 2,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "focus": "druidic_focus",
+   "page": 110
+  },
+  {
+   "id": "sprig_of_mistletoe",
+   "name": "Rametto di vischio",
+   "weight": null,
+   "cost": {
+    "amount": 1,
+    "coin": "gp"
+   },
+   "focus": "druidic_focus",
+   "page": 110
+  },
+  {
+   "id": "amulet",
+   "name": "Amuleto (indossato o tenuto in mano)",
+   "weight": 0.5,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "focus": "holy_symbol",
+   "page": 112
+  },
+  {
+   "id": "emblem",
+   "name": "Emblema",
+   "weight": null,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "focus": "holy_symbol",
+   "page": 112
+  },
+  {
+   "id": "reliquary",
+   "name": "Reliquiario (tenuto in mano)",
+   "weight": 1,
+   "cost": {
+    "amount": 5,
+    "coin": "gp"
+   },
+   "focus": "holy_symbol",
+   "page": 112
+  }
+ ],
+ "weaponProperties": [
+  {
+   "id": "finesse",
+   "name": "Accurata",
+   "page": 101,
+   "description": "Quando un personaggio effettua un attacco con un'arma accurata, può scegliere se usare il modificatore di Forza o di Destrezza per il tiro per colpire e il tiro per i danni. Deve usare lo stesso modificatore per entrambi i tiri."
+  },
+  {
+   "id": "two_handed",
+   "name": "A due mani",
+   "page": 101,
+   "description": "Quest'arma richiede di essere impugnata a due mani quando il personaggio la usa per attaccare."
+  },
+  {
+   "id": "range",
+   "name": "Gittata",
+   "page": 101,
+   "description": "Un'arma a distanza presenta una gittata scritta tra parentesi dopo la proprietà munizioni o lancio. La gittata riporta due numeri. Il primo è la gittata normale dell'arma in metri, il secondo è la gittata lunga dell'arma. Quando un personaggio attacca un bersaglio oltre la gittata normale, subisce svantaggio al tiro per colpire. Non è possibile attaccare un bersaglio oltre la gittata lunga."
+  },
+  {
+   "id": "thrown",
+   "name": "Lancio",
+   "page": 101,
+   "description": "Se un'arma possiede la proprietà da lancio, il personaggio può lanciarla per effettuare un attacco a distanza ed estrarla come parte dell'attacco. Se è un'arma da mischia, il personaggio applica al tiro per colpire e al tiro per i danni lo stesso modificatore di caratteristica che userebbe per un attacco in mischia effettuato con quell'arma."
+  },
+  {
+   "id": "light",
+   "name": "Leggera",
+   "page": 101,
+   "description": "Quando il personaggio utilizza un'azione di Attacco nel suo turno per attaccare con un'arma leggera, durante lo stesso turno può sferrare un attacco extra come azione bonus. Tuttavia, deve essere eseguito con un'arma leggera diversa e non puoi sommarci il modificatore di caratteristica del personaggio, a meno che non sia di valore negativo. Per esempio, il personaggio può attaccare con una spada corta in una mano e un pugnale in un'altra utilizzando l'azione di Attacco e l'azione bonus, ma non può aggiungere il suo modificatore di Forza o Destrezza al tiro per i danni dell'azione bonus, a meno che non sia di valore negativo."
+  },
+  {
+   "id": "ammunition",
+   "name": "Munizioni",
+   "page": 102,
+   "description": "Il personaggio può effettuare un attacco a distanza usando un'arma dotata della proprietà Munizioni solo se possiede delle munizioni da utilizzare. La tipologia di munizioni richiesta è specificata insieme alla gittata dell'arma. Ogni attacco consuma una certa quantità di munizioni. Estrarre la munizione è considerato parte dell'attacco (il personaggio ha bisogno di una mano libera per caricare un'arma a una mano). Dopo un combattimento, il personaggio può impiegare 1 minuto per recuperare metà delle munizioni (arrotondate per difetto) utilizzate nel combattimento. Il resto è considerato irrecuperabile."
+  },
+  {
+   "id": "heavy",
+   "name": "Pesante",
+   "page": 102,
+   "description": "Il personaggio ha svantaggio ai tiri per colpire se utilizza un'arma pesante da mischia e il suo punteggio di Forza è inferiore a 13 o se usa un'arma pesante a distanza e il suo punteggio di Destrezza è inferiore a 13."
+  },
+  {
+   "id": "reach",
+   "name": "Portata",
+   "page": 102,
+   "description": "Aggiunge 1,5 metri alla portata del personaggio quando la usa per attaccare e per determinare la portata di possibili attacchi di opportunità."
+  },
+  {
+   "id": "loading",
+   "name": "Ricarica",
+   "page": 102,
+   "description": "Il personaggio può scagliare una sola munizione da un'arma con la proprietà ricarica quando usa un'azione, un'azione bonus o una reazione per fare fuoco, a prescindere dal numero di attacchi che potrebbe normalmente effettuare."
+  },
+  {
+   "id": "versatile",
+   "name": "Versatile",
+   "page": 102,
+   "description": "Un'arma versatile può essere usata a una o due mani. Insieme alla proprietà viene visualizzato un valore del danno tra parentesi: questo è il danno inflitto dall'arma se utilizzata a due mani per eseguire un attacco in mischia."
+  }
+ ]
+}
