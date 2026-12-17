@@ -9,7 +9,8 @@
     totalLevel, removeClassPatch,
   } from '../../lib/levelUp.js'
   import Modal from '../ui/Modal.svelte'
-  import InfoRow from '../ui/InfoRow.svelte'
+  import { featureReference } from '../ui/manual.js'
+  import Benefit from '../ui/Benefit.svelte'
   import Choice from '../ui/Choice.svelte'
   import Section from '../wizard/Section.svelte'
   import ClassChoices from '../wizard/ClassChoices.svelte'
@@ -109,7 +110,7 @@
             {#each gained as feature}
               {@const record = findFeature(feature.id, target) ?? findSubclassFeature(feature.id)}
               {#if record?.description}
-                <InfoRow title={feature.name} description={record.description} />
+                <Benefit title={feature.name} reference={featureReference(feature)} description={record.description} />
               {:else}
                 <strong>{feature.name}</strong>
               {/if}

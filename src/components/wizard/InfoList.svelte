@@ -2,7 +2,7 @@
   import { createEventDispatcher } from 'svelte'
   import { t } from '../../i18n/index.js'
   import MultiSelectPicker from '../ui/MultiSelectPicker.svelte'
-  import InfoRow from '../ui/InfoRow.svelte'
+  import Benefit from '../ui/Benefit.svelte'
   import Choice from '../ui/Choice.svelte'
 
   export let items = []
@@ -20,7 +20,7 @@
     <li class="info-card" class:simple class:interactive={item.controls?.length || item.asi}>
       {#if !simple}
         {#if item.description}
-          <InfoRow title={item.title} description={item.description} />
+          <Benefit title={item.title} reference={item.reference} description={item.description} />
         {:else}
           <strong>{item.title}</strong>
         {/if}

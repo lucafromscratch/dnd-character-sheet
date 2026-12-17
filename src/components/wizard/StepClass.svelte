@@ -6,6 +6,8 @@
   import Choice from '../ui/Choice.svelte'
   import Section from './Section.svelte'
   import NumberStepper from './NumberStepper.svelte'
+  import Benefit from '../ui/Benefit.svelte'
+  import { featureReference } from '../ui/manual.js'
   import InfoList from './InfoList.svelte'
   import FeatChoiceFields from './FeatChoiceFields.svelte'
 
@@ -94,6 +96,7 @@
         id: feature.id,
         title: feature.name,
         description: record?.description,
+        reference: featureReference(feature),
         controls,
         asi,
         featChoice: selectedFeat
@@ -122,6 +125,10 @@
   })()
 
   const hasChoice = (item) => Boolean(item.asi || item.controls?.length)
+  $: decisions = featuresByLevel.filter(group => group.items.some(hasChoice))
+  $: gains = featuresByLevel.flatMap(group => group.items
+    .filter(item => !hasChoice(item))
+    .map(item => ({ ...item, level: group.level })))
   const isComplete = (item, draft) => {
     if (item.featChoice && !hasValidFeatChoices(draft, item.featChoice.feat, item.featChoice.selectionKey)) return false
     if (item.asi) {
@@ -190,10 +197,10 @@
       <NumberStepper label={$t('wizard.level')} value={draft.level} on:change={(e) => setLevel(e.detail)} />
     </div>
 
-    <Section title={$t('wizard.classSummary')}>
-      {#if featuresByLevel.length}
+    {#if decisions.length}
+      <Section title={$t('reference.classChoices')}>
         <div class="level-gains">
-          {#each featuresByLevel as group (group.level)}
+          {#each decisions as group (group.level)}
             {@const choices = group.items.filter(hasChoice)}
             {@const done = choices.filter(item => isComplete(item, draft)).length}
             <details class="level-gain" open={choices.length > done}>
@@ -203,9 +210,9 @@
                   {done === choices.length ? '✓ ' + $t('wizard.complete') : `${done}/${choices.length}`}
                 </span>
               </summary>
-              <InfoList items={group.items}
+              <InfoList items={choices}
                 on:selectionChange={updateSelection} />
-              {#each group.items as item (item.uid)}
+              {#each choices as item (item.uid)}
                 {#if item.featChoice?.feat?.choices?.length}
                   <FeatChoiceFields
                     feat={item.featChoice.feat}
@@ -222,8 +229,8 @@
             </details>
           {/each}
         </div>
-      {/if}
-    </Section>
+      </Section>
+    {/if}
 
     <Section issue="equipment" title={$t('wizard.startingEquipment')}>
       <Choice label={$t('wizard.startingEquipment')} value={draft.equipment}
@@ -232,6 +239,15 @@
           detail: option.items ? itemsText(option) : format($t('wizard.goldOnly'), { gold: option.gold }),
         }))} on:change={event => draft = { ...draft, equipment: event.detail }} />
     </Section>
+
+    {#if gains.length}
+      <Section title={$t('reference.classGains')} count={gains.length} done>
+        {#each gains as item (item.uid)}
+          <Benefit icon="class" title={item.title} description={item.description}
+            level={item.level} reference={item.reference} />
+        {/each}
+      </Section>
+    {/if}
   {/if}
 </div>
 

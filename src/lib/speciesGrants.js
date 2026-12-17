@@ -1,5 +1,48 @@
-import { findSpell } from './dataAccess.js'
+import { findSpell, getTrait } from './dataAccess.js'
 import { distanceTextToFeet, formatDistance } from './distance.js'
+
+// I cataloghi SRD rappresentano la gittata aggiuntiva come beneficio testuale.
+export function visionRange(grant) {
+  const match = grant.text?.match(/^(?:scurovisione|darkvision)\s*:?\s*(\d+(?:[.,]\d+)?)\s*(?:m|metri)\.?$/i)
+  return match ? Number(match[1].replace(',', '.')) : null
+}
+
+// Alcuni cataloghi espongono la scelta direttamente, altri tra i benefici.
+export const lineageSpellChoice = option => option?.spellChoice ?? option?.grants?.find(grant => grant.spellChoice)?.spellChoice
+
+// La scheda di specie espone già la velocità finale. Nella tabella del
+// lignaggio è più utile indicare quanto movimento aggiunge la scelta.
+export function optionGrants(option, species, { wizard = false } = {}) {
+  const grants = option?.grants ?? []
+  if (!species) return grants
+  return grants.flatMap(grant => {
+    if (wizard && (grant.spellChoice || visionRange(grant))) return []
+    if (option.speed && /^(velocità|speed) /i.test(grant.text)) {
+      if (wizard || option.speed === species.speed) return []
+      return [{ level: grant.level, speedChange: option.speed - species.speed }]
+    }
+    return [grant]
+  })
+}
+
+export function speciesBenefits(species, choices = {}, level = Infinity) {
+  const traits = (species?.traits ?? []).map(getTrait).filter(trait => !trait.level || trait.level <= level)
+  let speed = species?.speed
+  let range
+  for (const trait of traits) {
+    if (trait.choice?.type !== 'option') continue
+    const option = trait.choice.options.find(item => item.id === choices[trait.id])
+    if (option?.speed) speed = option.speed
+    for (const grant of option?.grants ?? []) {
+      if (!grant.level || grant.level <= level) range = visionRange(grant) ?? range
+    }
+  }
+  return {
+    speed,
+    traits: traits.map(trait => trait.id === 'darkvision' && range
+      ? getTrait({ ...trait, range }) : trait),
+  }
+}
 
 const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 

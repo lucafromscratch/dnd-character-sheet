@@ -3,11 +3,12 @@
   import { t, format } from '../../i18n/index.js'
   import { character } from '../../stores/character.js'
   import { normalizeCharacter } from '../../lib/characterModel.js'
-  import { getBackground, getClass, getSpecies, getTrait, getFeat, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
+  import { getTrait, getFeat, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
   import { createDraft, buildCharacter, autofillDraft } from '../../lib/characterBuilder.js'
   import { wizardState } from './wizardState.js'
   import Modal from '../ui/Modal.svelte'
-  import ReferenceTab from '../tabs/ReferenceTab.svelte'
+  import { openManual } from '../ui/manual.js'
+  import RuleIcon from '../ui/RuleIcon.svelte'
   import WizardSummary from './WizardSummary.svelte'
   import StepSpecies from './StepSpecies.svelte'
   import StepClass from './StepClass.svelte'
@@ -24,7 +25,6 @@
   let content
   let sidebar
   let summaryOpen = false
-  let manualOpen = false
 
   onMount(async () => { spells = await loadSpells() })
 
@@ -44,10 +44,12 @@
   $: preview = state.canPreview ? buildCharacter(draft, spells) : null
   $: isLast = step === 'review'
   $: canAutofill = Boolean(draft.speciesId || draft.classId || draft.backgroundId)
-  $: manualType = step === 'abilities' ? 'rule' : step === 'spells' ? 'spell' : isLast ? 'all' : step
-  $: manualQuery = step === 'species' ? getSpecies(draft.speciesId)?.name ?? ''
-    : step === 'class' ? getClass(draft.classId)?.name ?? ''
-      : step === 'background' ? getBackground(draft.backgroundId)?.name ?? '' : ''
+  function consult(event) {
+    const id = { species: draft.speciesId, class: draft.classId, background: draft.backgroundId }[step]
+    const type = step === 'abilities' ? 'rule' : step === 'spells' ? 'spell' : isLast ? 'all' : step
+    openManual({ type, id, choices: step === 'species' ? draft.speciesChoices : {} }, event.currentTarget)
+  }
+
   async function goTo(target) {
     summaryOpen = false
     step = target
@@ -94,8 +96,8 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg>
         <span>{$t('wizard.summary')}</span>
       </button>
-      <button type="button" class="tool" on:click={() => manualOpen = true} aria-label={$t('wizard.consultManual')} title={$t('wizard.consultManual')}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16ZM4 5.5v16M8 7h8M8 11h8" /></svg>
+      <button type="button" class="tool" on:click={consult} aria-haspopup="dialog" aria-label={$t('wizard.consultManual')} title={$t('wizard.consultManual')}>
+        <RuleIcon />
         <span>{$t('appSection.encyclopedia')}</span>
       </button>
       <button type="button" class="tool auto" disabled={!canAutofill} on:click={autofill} aria-label={$t('wizard.autofill')} title={$t('wizard.autofill')}>
@@ -149,12 +151,6 @@
 {#if summaryOpen}
   <Modal title={$t('wizard.summary')} on:close={() => summaryOpen = false}>
     <WizardSummary mobile {draft} {preview} {state} {issues} on:navigate={(event) => goTo(event.detail)} on:locate={(event) => locate(event.detail)} />
-  </Modal>
-{/if}
-
-{#if manualOpen}
-  <Modal wide title={$t('wizard.manualTitle')} on:close={() => manualOpen = false}>
-    <ReferenceTab initialType={manualType} initialQuery={manualQuery} />
   </Modal>
 {/if}
 

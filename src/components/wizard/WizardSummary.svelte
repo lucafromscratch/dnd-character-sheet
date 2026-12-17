@@ -3,6 +3,7 @@
   import { t, format } from '../../i18n/index.js'
   import { getSpecies, getClass, getBackground, getSubclass } from '../../lib/dataAccess.js'
   import { distanceUnit } from '../../stores/distance.js'
+  import { speciesBenefits } from '../../lib/speciesGrants.js'
   import { formatDistance } from '../../lib/distance.js'
 
   export let draft
@@ -13,6 +14,7 @@
   const dispatch = createEventDispatcher()
 
   $: species = getSpecies(draft.speciesId)
+  $: speed = preview?.speed ?? speciesBenefits(species, draft.speciesChoices, draft.level).speed
   $: rows = [
     { id: 'species', value: species?.name },
     { id: 'class', value: draft.classId ? [getClass(draft.classId)?.name, draft.level, getSubclass(draft.subclassId)?.name].filter(Boolean).join(' ') : '' },
@@ -47,7 +49,7 @@
     <div class="vitals">
       <div><b>{preview?.hp.max ?? '—'}</b><span>{$t('combat.hp')}</span></div>
       <div><b>{preview?.ac ?? '—'}</b><span>{$t('combat.ac')}</span></div>
-      <div><b>{species ? formatDistance(preview?.speed ?? species.speed, $distanceUnit) : '—'}</b><span>{$t('combat.speed')}</span></div>
+      <div><b>{species ? formatDistance(speed, $distanceUnit) : '—'}</b><span>{$t('combat.speed')}</span></div>
     </div>
   {/if}
   {#if issues.length}

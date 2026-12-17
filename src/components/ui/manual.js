@@ -2,25 +2,46 @@ import { writable } from 'svelte/store'
 import { SPELLS } from '../../lib/dataAccess.js'
 import { buildReferenceEntries } from '../../lib/reference.js'
 
-export const manualPreview = writable(null)
+export const manual = writable(null)
 
-// Il catalogo cambia solo al ricaricamento dei pacchetti o al cambio della lingua.
-let translator
-let index
-export function manualEntry(reference, translate) {
-  if (!reference) return null
-  if (translator !== translate) {
-    translator = translate
-    index = new Map(buildReferenceEntries(SPELLS, translate).map(entry => [entry.id, entry]))
-  }
-  return index.get(`${reference.type}:${reference.id}`)
+export function openManual(reference, anchor) {
+  anchor?.focus({ preventScroll: true })
+  manual.set(reference)
 }
 
-export function previewText(entry) {
-  const titles = entry.sections?.map(section => section.title).join(' · ')
-  const text = entry.type === 'species' && titles ? titles : entry.description?.trim() || titles || ''
-  if (text.length <= 280) return text
-  const excerpt = text.slice(0, 280)
+// Una sola indicizzazione per lingua. I pacchetti vengono ricaricati all'avvio.
+let cached
+export function manualCatalog(translate) {
+  if (cached?.translate !== translate) {
+    const entries = buildReferenceEntries(SPELLS, translate)
+    cached = { translate, entries, index: new Map(entries.map(entry => [entry.id, entry])) }
+  }
+  return cached
+}
+
+// Una variante trovata nell'indice apre la regola madre, con la scelta in evidenza.
+export function manualPage(index, reference) {
+  const target = typeof reference === 'string' ? { key: reference } : reference
+  const key = target.key ?? `${target.type}:${target.id}`
+  const entry = index.get(key)
+  if (!entry) return null
+  return {
+    key: entry.parent ?? key,
+    anchor: target.anchor ?? (entry.parent ? entry.traitId : ''),
+    feature: target.feature ?? '',
+    choices: entry.parent ? { [entry.traitId]: entry.optionId } : { ...target.choices },
+  }
+}
+
+export function featureReference(feature) {
+  const [type, id] = feature.source.split(':')
+  return { type, id, anchor: 'level-' + feature.level, feature: feature.id }
+}
+
+export function ruleSummary(text = '', limit = 170) {
+  const description = text.trim()
+  if (description.length <= limit) return description
+  const excerpt = description.slice(0, limit)
   const end = excerpt.lastIndexOf('. ')
-  return end > 90 ? excerpt.slice(0, end + 1) : excerpt.replace(/\s+\S*$/, '') + '…'
+  return end > 52 ? excerpt.slice(0, end + 1) : excerpt.replace(/\s+\S*$/, '') + '…'
 }

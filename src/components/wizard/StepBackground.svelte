@@ -31,6 +31,7 @@
     reference: { type: 'tool', id: option.value.split(':')[0] },
   }))
   $: toolOpts = tp?.choice ? withToolReferences(toolChoiceOptions(['artisan'])) : tp?.variant ? withToolReferences(toolChoiceOptions([tp.id])) : []
+  $: selected = toolOpts.find(option => option.value === draft.bgTool)
   $: conflicts = skillConflicts(draft)
   $: abilityOpts = (bg?.abilityScoreOptions ?? []).map((id) => ({ value: id, label: abilityName(id) }))
   $: spellAbilityOpts = ['int', 'wis', 'cha'].map((id) => ({ value: id, label: abilityName(id) }))
@@ -54,25 +55,14 @@
 <div class="step">
   <Choice issue="background" heading={$t('wizard.chooseBackground')}
     label={$t('wizard.background')} value={draft.backgroundId}
-    options={BACKGROUNDS.map((b) => ({ value: b.id, label: b.name, hint: b.skillProficiencies.map(skillName).join(' · '), reference: { type: 'background', id: b.id } }))}
+    options={BACKGROUNDS.map((b) => ({ value: b.id, label: b.name, hint: b === bg ? '' : b.skillProficiencies.map(skillName).join(' · '), reference: { type: 'background', id: b.id } }))}
     on:change={(e) => pickBackground(e.detail)}
   />
 
   {#if bg}
     <div class="origin-grid">
       <div class="column">
-        <Section title={bg.name}>
-          <dl class="facts">
-            <dt>{$t('wizard.skills')}</dt><dd>{bg.skillProficiencies.map(skillName).join(', ')}</dd>
-            <dt>{$t('wizard.tool')}</dt>
-            <dd class="tool-name">
-              {tp.id && !tp.variant ? toolName(tp.id) : tp.variant ? getTool(tp.id).name : $t('wizard.artisanTool')}
-              {#if tp.id}
-                <ManualInfoButton reference={{ type: 'tool', id: tp.id }} name={toolName(tp.id)} />
-              {/if}
-            </dd>
-          </dl>
-          <strong class="sub">{$t('wizard.originFeat')}</strong>
+        <Section title={$t('wizard.originFeat')}>
           <Choice compact label={$t('wizard.originFeat')} value={draft.useCustomFeat ? 'custom' : 'background'}
             options={[
               { value: 'background', label: featLabel, reference: { type: 'feat', id: feat.id } },
@@ -161,6 +151,19 @@
           on:change={event => draft = { ...draft, featChoices: { ...draft.featChoices, [key]: event.detail.selections } }} />
       </Section>
     {/if}
+
+    <Section title={$t('reference.backgroundGains')}>
+      <dl class="facts">
+        <dt>{$t('wizard.skills')}</dt><dd>{bg.skillProficiencies.map(skillName).join(', ')}</dd>
+        <dt>{$t('wizard.tool')}</dt>
+        <dd class="tool-name">
+          {selected?.label ?? (tp.id ? getTool(tp.id).name : $t('wizard.artisanTool'))}
+          {#if !toolOpts.length && tp.id}
+            <ManualInfoButton reference={{ type: 'tool', id: tp.id }} name={toolName(tp.id)} />
+          {/if}
+        </dd>
+      </dl>
+    </Section>
   {/if}
 </div>
 
@@ -170,7 +173,7 @@
   @container (min-width: 640px) {
     .origin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  .facts { display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+  .facts { display: grid; align-items: center; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
   .facts dt { color: var(--text-muted); }
   .facts dd { margin: 0; }
   .facts .tool-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

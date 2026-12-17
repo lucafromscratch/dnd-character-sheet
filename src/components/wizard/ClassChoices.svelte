@@ -7,7 +7,7 @@
   import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import Section from './Section.svelte'
-  import InfoRow from '../ui/InfoRow.svelte'
+  import Benefit from '../ui/Benefit.svelte'
   import FeatChoiceFields from './FeatChoiceFields.svelte'
 
   // Scelte che una classe richiede: sottoclasse, abilità, strumenti, maestria, padronanze, stili, manovre,
@@ -155,7 +155,7 @@
         {/if}
       {:else}
       {@const asiFeature = findFeature('asi')}
-      {#if asiFeature?.description}<InfoRow title={asiFeature.name} description={asiFeature.description} />{/if}
+      {#if asiFeature?.description}<Benefit title={asiFeature.name} reference={{ type: 'class', id: cls.id, anchor: 'level-' + level, feature: 'asi' }} description={asiFeature.description} />{/if}
       <Choice compact label={$t('wizard.asi')} value={pick.mode}
         options={[{ value: 'plus2', label: '+2' }, { value: 'split', label: '+1 / +1' }]} on:change={(e) => setAsi(level, { mode: e.detail })} />
       <div class="asi-row">

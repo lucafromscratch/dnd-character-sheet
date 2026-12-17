@@ -1,184 +1,186 @@
 <script>
-  import Choice from '../ui/Choice.svelte'
+  import { tick, onMount, createEventDispatcher } from 'svelte'
   import { t, format } from '../../i18n/index.js'
-  import { SPELLS } from '../../lib/dataAccess.js'
-  import { buildReferenceEntries, filterReference, REFERENCE_TYPES, REFERENCE_OVERVIEWS } from '../../lib/reference.js'
+  import { distanceUnit } from '../../stores/distance.js'
+  import { formatDistance } from '../../lib/distance.js'
+  import { filterReference, REFERENCE_TYPES, REFERENCE_OVERVIEWS } from '../../lib/reference.js'
+  import { manualCatalog, manualPage } from '../ui/manual.js'
+  import Choice from '../ui/Choice.svelte'
+  import CloseButton from '../ui/CloseButton.svelte'
+  import RuleIcon from '../ui/RuleIcon.svelte'
+  import ReferenceArticle from './ReferenceArticle.svelte'
 
-  export let initialType = 'all'
-  export let initialQuery = ''
-  export let article = null
+  export let initial = {}
+  export let panel = false
 
-  const PAGE_SIZE = 40
-  let query = initialQuery
-  let type = initialType
-  let limit = PAGE_SIZE
-  let selected = article
-
-  $: entries = article ? [] : buildReferenceEntries(SPELLS, $t)
-  $: results = filterReference(entries, { query, type })
+  const dispatch = createEventDispatcher()
+  const pageSize = 40
+  let root
+  let toolbar
+  let query = ''
+  let type = initial.type ?? 'all'
+  let limit = pageSize
+  let page = manualPage(manualCatalog($t).index, initial)
+  let history = []
+  $: catalog = manualCatalog($t)
+  $: selected = page && catalog.index.get(page.key)
+  $: results = filterReference(catalog.entries, { query, type })
   $: visible = results.slice(0, limit)
-  $: overview = type === 'all' ? null : REFERENCE_OVERVIEWS[type]
-  // ogni nuova ricerca riparte dalla prima pagina di risultati
-  $: query, type, (limit = PAGE_SIZE)
+  $: overview = type !== 'all' && REFERENCE_OVERVIEWS[type]
+  $: query, type, (limit = pageSize)
+
+  function scroller() {
+    return panel ? root.parentElement : document.scrollingElement
+  }
+
+  async function position(previous) {
+    await tick()
+    if (!root) return
+    if (previous) {
+      for (const section of root.querySelectorAll('details[data-section]')) {
+        section.open = previous.sections.includes(section.dataset.section)
+      }
+    }
+
+    const scroll = scroller()
+    const target = root.querySelector('[data-target]')
+    const offset = target ? target.getBoundingClientRect().top - root.getBoundingClientRect().top - toolbar.offsetHeight - 14 : 0
+    // Anche l’ultimo tratto deve poter arrivare appena sotto la barra fissa.
+    root.style.minHeight = panel && target ? `calc(100dvh + ${offset}px)` : ''
+    scroll.scrollTop = previous?.top ?? offset
+    const trigger = previous?.focus && [...root.querySelectorAll('[data-ref]')].find(node => node.dataset.ref === previous.focus)
+    const focus = trigger || target || root.querySelector('.reference-detail h2, .reference-search')
+    focus?.focus({ preventScroll: true })
+  }
+
+  onMount(() => { if (page) position() })
+
+  async function navigate(key) {
+    const next = manualPage(catalog.index, key)
+    if (!next) return
+    history = [...history, {
+      page, top: scroller().scrollTop,
+      focus: document.activeElement?.dataset.ref,
+      sections: [...root.querySelectorAll('details[open]')].map(node => node.dataset.section),
+    }]
+    page = next
+    await position()
+  }
+
+  function back() {
+    const previous = history.at(-1)
+    history = history.slice(0, -1)
+    page = previous.page
+    position(previous)
+  }
+
+  function showIndex() {
+    const previous = history.find(item => !item.page)
+    history = []
+    page = null
+    if (!previous) {
+      type = 'all'
+      query = ''
+    }
+    position(previous)
+  }
 </script>
 
-<div class="reference">
-  {#if selected}
-    {#if !article}
-      <button type="button" class="btn reference-back" on:click={() => selected = null}>
-        ← {format($t('reference.backToCategory'), { category: $t(`reference.types.${selected.type}`) })}
-      </button>
-    {/if}
-    <article class="reference-detail">
-      <nav class="reference-breadcrumb" aria-label={$t('reference.breadcrumb')}>
-        <span>{$t('appSection.encyclopedia')}</span><span aria-hidden="true">›</span>
-        <span>{$t(`reference.types.${selected.type}`)}</span><span aria-hidden="true">›</span>
-        <strong>{selected.name}</strong>
-      </nav>
-      <header class="reference-detail-head">
-        <p class="reference-sub">{selected.subtitle}{#if selected.page} · {$t('reference.page')} {selected.page}{/if}</p>
-        <h2>{selected.name}</h2>
-      </header>
-      {#if selected.fields.length}
-        <dl class="reference-fields">
-          {#each selected.fields as field}
-            <dt>{field.label}</dt><dd>{field.value}</dd>
-          {/each}
-        </dl>
+<div class="reference" class:panel bind:this={root}>
+  {#if panel || page}
+    <div class="manual-bar" bind:this={toolbar}>
+      {#if history.length}
+        <button type="button" class="nav-link reference-back" on:click={back}>
+          <span aria-hidden="true">←</span> {$t('reference.back')}
+        </button>
+      {:else}
+        <strong><RuleIcon /> <span>{page?.anchor ? selected.name : $t('appSection.encyclopedia')}</span></strong>
       {/if}
-      {#if selected.description}
-        <p class="reference-description">{selected.description}</p>
+      {#if page}
+        <button type="button" class="nav-link index" on:click={showIndex}>
+          <RuleIcon type="rule" size={17} /> {$t('reference.index')}
+        </button>
       {/if}
-      {#if selected.sections?.length}
-        <div class="reference-sections">
-          {#each selected.sections as section}
-            <details class="reference-section">
-              <summary>{section.title}</summary>
-              {#if section.fields?.length}
-                <dl class="reference-fields level-fields">
-                  {#each section.fields as field}
-                    <dt>{field.label}</dt><dd>{field.value}</dd>
-                  {/each}
-                </dl>
-              {/if}
-              {#if section.description}<p class="reference-description">{section.description}</p>{/if}
-              {#if section.children?.length}
-                <div class="reference-children">
-                  {#each section.children as child}
-                    <section class="reference-child">
-                      <h4>{child.title}</h4>
-                      {#if child.description}<p class="reference-description">{child.description}</p>{/if}
-                    </section>
-                  {/each}
-                </div>
-              {/if}
-            </details>
-          {/each}
-        </div>
-      {/if}
-      {#if !selected.description && !selected.fields.length && !selected.sections?.length}
-        <p class="reference-description note-empty">{$t('common.noDescription')}</p>
-      {/if}
-    </article>
-  {:else}
-    <div class="reference-controls">
-      <input
-        class="field reference-search" type="search" bind:value={query} autocomplete="off" enterkeyhint="search"
-        placeholder={$t('reference.search')} aria-label={$t('reference.search')}
-      />
-      <Choice compact label={$t('reference.filter')} value={type}
-        options={['all', ...REFERENCE_TYPES].map(value => ({ value, label: $t(`reference.types.${value}`) }))}
-        on:change={event => type = event.detail} />
+      {#if panel}<CloseButton on:click={() => dispatch('close')} />{/if}
     </div>
+  {/if}
 
-    {#if overview}
-      <article class="reference-overview">
-        <p class="reference-page-range">{overview.pages}</p>
-        <h2>{overview.title}</h2>
-        <p class="reference-overview-intro">{overview.introduction}</p>
-        <div class="overview-sections">
+  {#if selected}
+    {#key page.key}
+      <ReferenceArticle entry={selected} {page} index={catalog.index}
+        on:select={event => page = { ...page, choices: event.detail }}
+        on:navigate={event => navigate(event.detail)} />
+    {/key}
+  {:else}
+    <div class="library">
+      <div class="reference-controls">
+        <input class="field reference-search" type="search" bind:value={query} autocomplete="off" enterkeyhint="search"
+          placeholder={$t('reference.search')} aria-label={$t('reference.search')} />
+        <Choice compact label={$t('reference.filter')} value={type}
+          options={['all', ...REFERENCE_TYPES].map(value => ({ value, label: $t(`reference.types.${value}`) }))}
+          on:change={event => type = event.detail} />
+      </div>
+      {#if overview && !query.trim()}
+        <details class="overview" data-section="overview">
+          <summary>{overview.title} <small>{overview.pages}</small></summary>
+          <p>{overview.introduction}</p>
           {#each overview.sections as section}
-            <section>
-              <h3>{section.title}</h3>
-              <p>{section.text}</p>
-            </section>
+            <h3>{section.title}</h3>
+            <p>{section.text}</p>
           {/each}
-        </div>
-      </article>
-    {/if}
-
-    <p class="reference-count" role="status">{format($t('reference.count'), { count: results.length })}</p>
-
-    <ul class="reference-list">
-      {#each visible as item (item.id)}
-        <li>
-          <button type="button" class="reference-item" on:click={() => selected = item}>
-            <span class="reference-name">{item.name}</span>
-            <span class="reference-sub">{item.subtitle}</span>
-          </button>
-        </li>
-      {/each}
-    </ul>
-
-    {#if results.length > visible.length}
-      <button type="button" class="btn reference-more" on:click={() => limit += PAGE_SIZE}>
-        {format($t('reference.more'), { count: results.length - visible.length })}
-      </button>
-    {:else if results.length === 0}
-      <p class="reference-empty">{$t('reference.empty')}</p>
-    {/if}
+        </details>
+      {/if}
+      <p class="count" role="status">{format($t('reference.count'), { count: results.length })}</p>
+      <ul class="reference-list">
+        {#each visible as item (item.id)}
+          <li>
+            <button type="button" class="reference-item" data-ref={item.id} on:click={() => navigate(item.id)}>
+              <span class="icon"><RuleIcon type={item.type} /></span>
+              <span class="copy">
+                <strong>{item.name}</strong>
+                <small>{formatDistance(item.subtitle, $distanceUnit)}</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      {#if results.length > visible.length}
+        <button type="button" class="btn reference-more" on:click={() => limit += pageSize}>
+          {format($t('reference.more'), { count: results.length - visible.length })}
+        </button>
+      {:else if !results.length}
+        <p>{$t('reference.empty')}</p>
+      {/if}
+    </div>
   {/if}
 </div>
 
 <style>
-  .reference { container-type: inline-size; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .reference-controls { position: sticky; top: var(--sticky-top, 0px); z-index: 2; display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-  .reference-controls:has(:global(.choice)) { position: static; }
-  .reference-search { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; }
-  .reference-count { margin: 0; font-size: 12px; color: var(--text-muted); }
-  .reference-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-  .reference-item {
-    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px;
-    padding: 8px 36px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
-    color: var(--text); font: inherit; text-align: left; cursor: pointer;
-  }
-  .reference-item::after { content: '›'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 21px; }
+  .reference { --ink: color-mix(in srgb, var(--accent) 72%, var(--text)); --page-padding: clamp(16px, 5%, 32px); container-type: inline-size; min-width: 0; overflow-wrap: anywhere; }
+  .manual-bar, .manual-bar strong, .nav-link { display: flex; align-items: center; gap: 8px; }
+  .manual-bar { padding: 8px 0; position: sticky; top: 0; z-index: 4; background: var(--bg); }
+  .panel .manual-bar { padding: calc(10px + env(safe-area-inset-top, 0px)) var(--page-padding) 10px; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .manual-bar strong, .reference-back { margin-right: auto; }
+  .manual-bar strong { font-size: 15px; min-width: 0; }
+  .manual-bar strong span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .manual-bar strong :global(svg) { flex-shrink: 0; }
+  .nav-link { min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--ink); font: 600 14px var(--font-body); cursor: pointer; border-radius: var(--radius); }
+  .nav-link:hover { background: var(--selected-bg); }
+  .library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .panel .library { padding: 20px var(--page-padding) calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .reference-controls { display: grid; align-items: start; gap: 8px; min-width: 0; }
+  .reference-search { width: 100%; min-width: 0; font-size: 16px; min-height: 46px; }
+  .count, small { margin: 0; color: var(--text-muted); font: 400 13px/1.45 var(--font-body); }
+  .reference-list { list-style: none; margin: 0; padding: 0; display: grid; align-items: stretch; grid-template-columns: repeat(auto-fill, minmax(min(275px, 100%), 1fr)); gap: 8px; }
+  .reference-item { display: flex; align-items: center; gap: 12px; height: 100%; width: 100%; min-height: 68px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: 400 15px var(--font-body); text-align: left; cursor: pointer; }
+  .copy { display: grid; gap: 3px; flex: 1; }
+  .icon { display: grid; place-items: center; border-radius: 50%; width: 36px; height: 36px; color: var(--ink); background: var(--selected-bg); }
   .reference-item:hover { border-color: var(--accent); }
-  .reference-name { font-weight: 600; }
-  .reference-sub { font-size: 12px; color: var(--text-muted); }
-  .reference-more { align-self: center; }
-  .reference-empty { text-align: center; color: var(--text-muted); }
-  .reference-overview, .reference-detail { min-width: 0; padding: 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .reference-page-range { margin: 0 0 4px; color: var(--text-muted); font-size: 12px; }
-  .reference-overview h2, .reference-detail h2 { margin: 0 0 10px; font-family: var(--font-heading); }
-  .reference-overview-intro { margin: 0 0 16px; line-height: 1.6; }
-  .overview-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
-  .overview-sections section { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); }
-  .overview-sections h3 { margin: 0 0 6px; font-size: 15px; }
-  .overview-sections p { margin: 0; color: var(--text-muted); line-height: 1.5; }
-  .reference-back { align-self: flex-start; }
-  .reference-breadcrumb { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; color: var(--text-muted); font-size: 12px; }
-  .reference-breadcrumb strong { color: var(--text); }
-  .reference-detail-head { margin-bottom: 14px; }
-  .reference-detail-head .reference-sub { margin: 0 0 4px; }
-  .reference-fields { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 6px 14px; margin: 12px 0; }
-  .reference-fields dt { color: var(--text-muted); font-size: 13px; }
-  .reference-fields dd { margin: 0; }
-  .reference-description { white-space: pre-line; line-height: 1.5; }
-  .reference-sections { display: grid; gap: 8px; margin-top: 18px; }
-  .reference-section { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .reference-section summary { padding: 12px 14px; cursor: pointer; font-weight: 600; }
-  .reference-section[open] summary { border-bottom: 1px solid var(--border); }
-  .reference-section > .reference-description, .reference-section > .reference-fields, .reference-children { margin: 12px 14px; }
-  .reference-children { display: grid; gap: 12px; }
-  .reference-child h4 { margin: 0 0 4px; font-size: 14px; }
-  .reference-child p { margin: 0; }
-  .level-fields { padding-top: 2px; }
-  @container (min-width: 560px) {
-    .reference-controls { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
-    .reference-list { grid-template-columns: repeat(2, 1fr); }
-  }
-  @container (min-width: 880px) {
-    .reference-list { grid-template-columns: repeat(3, 1fr); }
-  }
+  .reference-item > span:last-child { color: var(--ink); font-size: 22px; }
+  .overview { padding: 0 14px; background: var(--surface-2); border-radius: var(--radius); }
+  summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+  .overview p { font-size: 15px; line-height: 1.6; }
+  .overview h3 { font-size: 16px; }
+  @container (min-width: 560px) { .reference-controls { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); } }
 </style>

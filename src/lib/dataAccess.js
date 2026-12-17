@@ -56,7 +56,7 @@ export const getTrait = (id) => {
   const base = findTrait(traitId) ?? { id: traitId, name: traitId }
   const result = override ? { ...base, ...override } : base
   if (traitId === 'darkvision' && result.range) {
-    result.description = `Hai Scurovisione con gittata ${result.range} metri: nell'oscurità fioca vedi come se fosse luce intensa e nell'oscurità come se fosse luce fioca.`
+    return { ...result, description: `Entro ${result.range} metri vedi nella luce fioca come se fosse luce intensa e nell’oscurità come se fosse luce fioca.` }
   }
   return result
 }

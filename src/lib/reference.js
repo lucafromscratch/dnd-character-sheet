@@ -35,7 +35,59 @@ const traitOptionDescription = (option) => option.description ?? option.summary 
   .filter(Boolean)
   .join('\n\n')
 
+// Alcuni pacchetti contengono le stesse statistiche in campi e in righe di testo.
+// Si scartano solo le righe riconosciute, conservando altezze e note narrative.
+function speciesProfile(record) {
+  let size = record.size
+  const body = []
+  for (const line of (record.description ?? record.text ?? '').split('\n')) {
+    if (/^(tipo di creatura|creature type)\s*:/i.test(line) && record.creatureType) continue
+    if (/^(velocità|speed)\s*:\s*[\d.,]+\s*(m|metri|ft|feet)\.?$/i.test(line)) continue
+    if (/^(taglia|size)\s*:/i.test(line)) {
+      size = line.slice(line.indexOf(':') + 1).trim().replace(/altezza di circa (\d+)-(\d+) centimetri/g, 'ca. $1–$2 cm')
+      continue
+    }
+    body.push(line)
+  }
+  return { size, description: body.join('\n').trim() }
+}
+
+function backgroundProfile(record) {
+  const values = {}
+  const body = []
+  for (const line of (record.description ?? record.text ?? '').split('\n')) {
+    const match = line.match(/^(Punteggi di caratteristica|Talento|Competenze nelle abilità|Competenza negli strumenti|Equipaggiamento):\s*(.+)$/i)
+    if (match) values[match[1].toLowerCase()] = match[2]
+    else body.push(line)
+  }
+  return { values, description: body.join('\n').trim() }
+}
+
+// Alcuni lignaggi hanno la regola di ciascuna opzione nel testo del tratto.
+export function traitSection(trait) {
+  const choices = trait.choice?.type === 'option' ? trait.choice.options : []
+  const text = trait.description || trait.summary || ''
+  const parts = choices.map(option => ({ option, start: text.indexOf(option.name + '. ') }))
+  const separate = parts.length && parts.every((part, i) => part.start >= 0 && (!i || part.start > parts[i - 1].start))
+  const options = parts.map(({ option, start }, i) => ({
+    ...option,
+    rule: separate ? text.slice(start + option.name.length + 2, parts[i + 1]?.start).trim() : option.description,
+  }))
+  return {
+    id: trait.id, title: trait.name, level: trait.level, options,
+    description: separate ? text.slice(0, parts[0].start).trim().replace(/:$/, '.') : text,
+  }
+}
+
+function featText(feat) {
+  let text = (feat.description ?? feat.text ?? '').replace(/^Talento (?:Origini|Generale|Stile di combattimento|Dono epico)\s*/i, '')
+  if (feat.prerequisite?.raw) text = text.replace(/^\(prerequisito: [^)]+\)\s*/i, '')
+  if (feat.repeatable) text = text.replace(/\s*Ripetibile\. Questo talento è ottenibile più di una volta\.?$/i, '')
+  return text
+}
+
 const classProgression = (record, translate) => record.levels.map((level) => ({
+  id: 'level-' + level.level, featureIds: level.features,
   title: format(translate('reference.level'), { level: level.level }),
   fields: [
     { label: translate('reference.proficiencyBonus'), value: `+${Math.ceil(level.level / 4) + 1}` },
@@ -74,8 +126,9 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
   for (const s of SUBCLASSES) {
     out.push(entry('subclass', s, `${translate('wizard.subclass')}: ${gameDataText('classes', s.classId)}`, [], {
       description: s.description ?? '',
-      fields: [{ label: translate('wizard.class'), value: gameDataText('classes', s.classId) }],
+      fields: [{ label: translate('wizard.class'), value: gameDataText('classes', s.classId), link: 'class:' + s.classId }],
       sections: s.levels.map((level) => ({
+        id: 'level-' + level.level, featureIds: level.features,
         title: format(translate('reference.subclassFeatures'), { level: level.level }),
         children: level.features.map((id) => featureDetails(id, findSubclassFeature)),
       })),
@@ -89,59 +142,60 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
   }
   for (const feature of SUBCLASS_FEATURES) out.push(entry('subclassFeature', feature, translate('reference.subclassFeature'), []))
   for (const trait of TRAITS) {
-    const options = Array.isArray(trait.choice?.options) ? trait.choice.options : []
+    const section = traitSection(trait)
     out.push(entry('trait', trait, translate('reference.speciesTrait'), [], {
-      description: trait.description ?? trait.summary ?? '',
-      sections: options.map((option) => ({
-        title: option.name,
-        description: traitOptionDescription(option),
-      })),
+      description: section.description, options: section.options, traitId: trait.id,
     }))
-    for (const option of options) {
+    for (const option of section.options) {
       out.push(entry('traitOption', {
         id: `${trait.id}__${option.id}`,
         name: option.name,
-        description: traitOptionDescription(option),
-      }, format(translate('reference.traitOption'), { trait: trait.name }), []))
+        description: option.rule ?? traitOptionDescription(option),
+      }, format(translate('reference.traitOption'), { trait: trait.name }), [], {
+        parent: 'trait:' + trait.id, traitId: trait.id, optionId: option.id,
+      }))
     }
   }
   for (const s of SPECIES) {
+    const profile = speciesProfile(s)
     out.push(entry('species', s, format(translate('reference.speciesSpeed'), { size: s.size, speed: Math.round(s.speed * 0.3 * 10) / 10 }), [
       { label: translate('reference.creatureType'), value: s.creatureType },
-      { label: translate('reference.size'), value: s.size },
-      { label: translate('combat.speed'), value: `${Math.round(s.speed * 0.3 * 10) / 10} m` },
-    ], { sections: s.traits.map((id) => {
-      const trait = getTrait(id)
-      return { title: trait.name, description: trait.description ?? '' }
-    }) }))
+      { label: translate('reference.size'), value: profile.size },
+      { label: translate('combat.speed'), value: `${Math.round(s.speed * 0.3 * 10) / 10} m`, speed: true },
+    ], { description: profile.description, species: s, sections: s.traits.map(id => traitSection(getTrait(id))) }))
   }
   for (const b of BACKGROUNDS) {
+    const { values, description } = backgroundProfile(b)
+    const toolId = b.toolProficiency?.id
+    const feat = values.talento?.replace(/\s*\(vedi [^)]*\)$/i, '') || gameDataText('feats', b.feat)
     out.push(entry('background', b, translate('biography.background'), [
       { label: translate('reference.scores'), value: abil(b.abilityScoreOptions) },
-      { label: translate('reference.feat'), value: gameDataText('feats', b.feat) },
-      { label: translate('wizard.skills'), value: b.skillProficiencies.map((id) => getSkill(id)?.name).join(', ') },
-    ]))
+      { label: translate('reference.feat'), value: feat, link: 'feat:' + b.feat },
+      { label: translate('wizard.skills'), value: b.skillProficiencies.map(id => getSkill(id)?.name).join(', ') },
+      { label: translate('wizard.tool'), value: values['competenza negli strumenti'] || getTool(toolId)?.name, link: toolId && 'tool:' + toolId },
+      { label: translate('wizard.backgroundEquipment'), value: values.equipaggiamento },
+    ], { description }))
   }
   for (const f of FEATS) {
     out.push(entry('feat', f, FEAT_LABEL[f.category], [
       { label: translate('reference.prerequisite'), value: f.prerequisite?.raw },
       { label: translate('reference.repeatable'), value: f.repeatable ? translate('common.yes') : '' },
-    ]))
+    ], { description: featText(f) }))
   }
   for (const s of spells) {
     out.push(entry('spell', s, s.level === 0 ? format(translate('reference.cantripOf'), { school: s.school.toLowerCase() }) : format(translate('reference.spellLevelOf'), { school: s.school, level: s.level }), [
       { label: translate('spells.fieldCastingTime'), value: s.castingTime },
       { label: translate('spells.fieldRange'), value: cap(s.range) },
-      { label: translate('spells.fieldComponents'), value: s.components.split('').join(', ') + (s.material ? ` (${s.material})` : '') },
+      { label: translate('spells.fieldComponents'), value: s.components.split('').join(', ') + (s.material ? ` (${s.material.replace(/^\(|\)$/g, '')})` : '') },
       { label: translate('spells.fieldDuration'), value: s.duration },
-      { label: translate('reference.types.class'), value: s.classes.map((id) => gameDataText('classes', id)).join(', ') },
+      { label: translate('reference.types.class'), value: s.classes.map((id) => gameDataText('classes', id)).join(', '), links: s.classes.map(id => 'class:' + id) },
     ]))
   }
   for (const w of WEAPONS) {
     out.push(entry('weapon', w, `${w.category === 'simple' ? translate('reference.weaponSimple') : translate('reference.weaponMartial')} ${w.kind === 'melee' ? translate('reference.melee') : translate('reference.ranged')}`, [
       { label: translate('reference.damage'), value: `${w.damage} ${w.damageType}` },
       { label: translate('attacks.properties'), value: join(w.properties.map((p) => (p.detail ? `${p.name} (${p.detail})` : p.name))) },
-      { label: translate('reference.mastery'), value: MASTERY_RULES.find((m) => m.id === w.mastery)?.name },
+      { label: translate('reference.mastery'), value: MASTERY_RULES.find((m) => m.id === w.mastery)?.name, link: 'rule:' + w.mastery },
       { label: translate('biography.weight'), value: kg(w.weight) }, { label: translate('reference.cost'), value: coin(w.cost, translate) },
     ]))
   }

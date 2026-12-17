@@ -6,6 +6,7 @@ import {
   SKILLS, WEAPONS, TOOLS, FIGHTING_STYLES, EPIC_BOONS, MANEUVERS, ORIGIN_FEATS, FEATS, getClass, getSpecies, getBackground, getSubclass,
   getSubclassesForClass, getTrait, getFeat, findFeature, findSubclassFeature, findItem, getSubclassSpellEntry, getWeapon,
 } from './dataAccess.js'
+import { speciesBenefits, lineageSpellChoice } from './speciesGrants.js'
 import { buildClassProgression } from './characterProgression.js'
 import { abilityMod } from './dndCalc.js'
 import { calculateArmorClass } from './armorClass.js'
@@ -480,7 +481,7 @@ export const validateStep = (draft, step) => {
     const lineage = speciesTraits(draft).find((trait) => ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(trait.id))
     if (lineage && !draft.speciesSpellcastingAbility) errors.push('speciesSpellcastingAbility')
     const selectedLineage = lineage?.choice?.options.find((option) => option.id === draft.speciesChoices[lineage.id])
-    if (selectedLineage?.spellChoice && !draft.speciesSpellChoices?.[lineage.id]) errors.push(`speciesSpell:${lineage.id}`)
+    if (lineageSpellChoice(selectedLineage) && !draft.speciesSpellChoices?.[lineage.id]) errors.push(`speciesSpell:${lineage.id}`)
   }
   if (step === 'class') {
     const req = getRequirements(draft)
@@ -657,8 +658,8 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
 
   // specie
   const speciesSource = `species:${species.id}`
-  let speed = species.speed
-  for (const trait of speciesTraits(draft)) {
+  const { speed, traits } = speciesBenefits(species, draft.speciesChoices, level)
+  for (const trait of traits) {
     addSpellGrants(trait.grants, speciesSource)
     const pick = draft.speciesChoices[trait.id]
     const feature = { id: trait.id, name: trait.name, source: speciesSource, description: trait.description }
@@ -672,7 +673,6 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
         feature.description += `\n\nCaratteristica da incantatore: ${abilityLabel ?? 'non selezionata'}.`
         if (trait.id === 'elf__elven_lineage') feature.description += ' Gli incantesimi del lignaggio sono sempre preparati; puoi lanciarli una volta senza slot per riposo lungo oppure usando gli slot appropriati.'
       }
-      if (option?.speed) speed = option.speed
     } else if (trait.choice?.type === 'skill') {
       feature.name = `${trait.name} (${skillName(pick)})`
       originEffects.push(...normalizeInput({
@@ -951,7 +951,8 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   const chosen = [...draft.spells.cantrips, ...draft.spells.prepared, ...backgroundSpells]
   const backgroundSpellSet = new Set(backgroundSpells)
   const lineageTrait = speciesTraits(draft).find((trait) => ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(trait.id))
-  const chosenLineageCantrip = draft.speciesSpellChoices?.[lineageTrait?.id]
+  const lineageOption = lineageTrait?.choice?.options.find(option => option.id === draft.speciesChoices[lineageTrait.id])
+  const chosenLineageCantrip = lineageSpellChoice(lineageOption) && draft.speciesSpellChoices?.[lineageTrait.id]
   const lineageSpellSet = new Set(chosenLineageCantrip ? [chosenLineageCantrip] : [])
   const spellIds = [...new Set([...chosen, ...(chosenLineageCantrip ? [chosenLineageCantrip] : [])])]
   let spellList = spellIds.map((id) => spellCatalog.find((s) => s.id === id)).filter(Boolean).map((s) => {
@@ -1128,8 +1129,9 @@ export function autofillDraft(input, spells = []) {
     d.speciesSpellcastingAbility ||= 'int'
     const trait = speciesTraits(d).find((item) => ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(item.id))
     const option = trait?.choice?.options.find((item) => item.id === d.speciesChoices[trait.id])
-    if (option?.spellChoice && !d.speciesSpellChoices[trait.id]) {
-      d.speciesSpellChoices[trait.id] = spells.find((spell) => spell.level === 0 && spell.classes.includes(option.spellChoice.class))?.id ?? ''
+    const choice = lineageSpellChoice(option)
+    if (choice && !d.speciesSpellChoices[trait.id]) {
+      d.speciesSpellChoices[trait.id] = spells.find((spell) => spell.level === 0 && spell.classes.includes(choice.class))?.id ?? ''
     }
   }
   const cls = getClass(d.classId)

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { TRAITS as traits, SPELLS as spells } from '../src/lib/dataAccess.js'
-import { grantItems } from '../src/lib/speciesGrants.js'
+import { TRAITS as traits, SPELLS as spells, getSpecies } from '../src/lib/dataAccess.js'
+import { createDraft, autofillDraft, buildCharacter, validateStep } from '../src/lib/characterBuilder.js'
+import { grantItems, speciesBenefits, optionGrants } from '../src/lib/speciesGrants.js'
 
 const LABELS = { 'spells.cantrip': 'Trucchetto', 'spells.fieldCastingTime': 'Tempo di Lancio', 'spells.fieldRange': 'Gittata', 'spells.fieldDuration': 'Durata', 'wizard.fromCharacterLevel': 'Dal livello {level}', 'wizard.concentration': 'concentrazione', 'wizard.ritual': 'rituale' }
 const t = (k) => LABELS[k] ?? k
@@ -45,5 +46,41 @@ describe('grantItems', () => {
   })
   it('senza "grants" ripiega sul riassunto separato da punti e virgola', () => {
     expect(grantItems({ summary: 'a b; c' }, {}, ctx).map((i) => i.title)).toEqual(['A b', 'C'])
+  })
+})
+
+describe('benefici del lignaggio', () => {
+  const lineage = 'elf__elven_lineage'
+  const elf = getSpecies('elf')
+  const draftFor = choice => autofillDraft({
+    ...createDraft(), classId: 'fighter', backgroundId: 'soldier', speciesId: 'elf', speciesChoices: { [lineage]: choice },
+  }, spells)
+
+  it('aggiorna portata e velocità senza alterare la specie di partenza', () => {
+    for (const [choice, speed, range] of [['drow', 30, 36], ['wood_elf', 35, 18], ['', 30, 18]]) {
+      const result = speciesBenefits(elf, { [lineage]: choice })
+      expect(result.speed).toBe(speed)
+      expect(result.traits.find(trait => trait.id === 'darkvision').range).toBe(range)
+    }
+    const drow = buildCharacter(draftFor('drow'), spells)
+    expect(drow.features.find(feature => feature.id === 'darkvision').description).toContain('36 metri')
+    expect(buildCharacter(draftFor('wood_elf'), spells).speed).toBe(35)
+  })
+
+  it('mostra la velocità una volta sola e distingue il bonus del lignaggio', () => {
+    const wood = option('wood_elf')
+    expect(optionGrants(wood, elf)[0]).toMatchObject({ speedChange: 5 })
+    expect(optionGrants(wood, elf, { wizard: true }).every(item => item.spell)).toBe(true)
+    expect(optionGrants(wood)).toEqual(wood.grants)
+  })
+
+  it('richiede il trucchetto dell’elfo alto e lo esclude se cambia il lignaggio', () => {
+    const draft = draftFor('high_elf')
+    const cantrip = draft.speciesSpellChoices[lineage]
+    expect(byId[cantrip].level).toBe(0)
+    expect(validateStep({ ...draft, speciesSpellChoices: {} }, 'species')).toContain('speciesSpell:' + lineage)
+    expect(buildCharacter(draft, spells).spellcasting.spells.some(item => item.name === byId[cantrip].name)).toBe(true)
+    draft.speciesChoices[lineage] = 'wood_elf'
+    expect(buildCharacter(draft, spells).spellcasting.spells.some(item => item.name === byId[cantrip].name)).toBe(false)
   })
 })
