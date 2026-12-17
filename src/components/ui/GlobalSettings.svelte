@@ -29,7 +29,7 @@
 </div>
 
 {#if open}
-  <Modal title={$t('appSettings.title')} on:close={() => open = false}>
+  <Modal wide title={$t('appSettings.title')} on:close={() => open = false}>
     <div class="settings-groups">
       {#each [
         { key: 'language', value: $locale, options: languageOptions, store: locale },

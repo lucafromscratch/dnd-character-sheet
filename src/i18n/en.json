@@ -662,6 +662,21 @@
     }
   },
   "wizard": {
+    "title": "Character creation",
+    "summary": "Your character",
+    "change": "Change",
+    "changeStep": "Edit {step}",
+    "chooseSpecies": "Choose a species",
+    "chooseClass": "Choose a class",
+    "chooseBackground": "Choose a background",
+    "automatic": "Automatic traits",
+    "choices": "Species choices",
+    "remaining": "Still needed",
+    "complete": "Complete",
+    "fill": "Autofill",
+    "selected": "Selected",
+    "removeSpell": "Remove {name}",
+    "darkvision": "With Darkvision, you see in dim light within {distance} as if it were bright light and in darkness as if it were dim light.",
     "steps": {
       "species": "Species",
       "class": "Class",
@@ -775,6 +790,8 @@
     "featChoiceLanguage": "Language",
     "missing": {
       "species": "Choose a species.",
+      "speciesSpellcastingAbility": "Choose a spellcasting ability.",
+      "speciesSpell": "Choose the lineage cantrip.",
       "trait": "Complete the species choices.",
       "class": "Choose a class.",
       "level": "Level must be between 1 and 20.",

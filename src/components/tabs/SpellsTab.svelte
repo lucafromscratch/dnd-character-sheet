@@ -89,7 +89,7 @@
   }
 </script>
 
-<div class="stack">
+<div class="stack spell-panels">
   <div class="card pad">
     <div class="row panel-head">
       <div class="section-title flush">{$t('spells.spellcasting')}</div>
@@ -134,7 +134,7 @@
     {/each}
   </div>
 
-  <div class="card pad">
+  <div class="card pad spell-list">
     <div class="row panel-head wrap">
       <div class="section-title flush">{$t('spells.spellList')}</div>
       <AddActions on:manual={() => showPicker = true} on:custom={addSpell} />
@@ -164,9 +164,13 @@
 </div>
 
 <style>
+  @media (min-width: 1100px) {
+    .spell-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); grid-template-rows: auto 1fr; align-items: start; }
+    .spell-panels > .spell-list { grid-column: 2; grid-row: 1 / 3; }
+  }
   .spell-stat { min-width: 150px; }
   .spell-row { gap: 8px; padding: 6px 8px; border-bottom: 1px dotted var(--border); }
-  .spell-name { flex: 1; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
+  .spell-name { flex: 1; flex-wrap: wrap; overflow-wrap: anywhere; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
   .spell-row :global(.spell-prepared) { min-width: 96px; min-height: 30px; padding: 3px 10px; font-size: 12px; }
   .slot-row { gap: 10px; padding: 4px 0; }
   .slot-label { min-width: 48px; font: 12px var(--font-heading); }
@@ -177,7 +181,7 @@
 </style>
 
 {#if editingSpell}
-  <Modal title={editingSpell.name || $t('common.unnamed')} on:close={() => editingSpell = null}>
+  <Modal wide title={editingSpell.name || $t('common.unnamed')} on:close={() => editingSpell = null}>
     <div class="grid-2col gap-m mb-s">
       <div><span class="field-label">{$t('spells.fieldName')}</span><input class="fill" value={editingSpell.name} on:change={(e) => updateSpell(editingSpell.id, { name: e.target.value })} /></div>
       <div><span class="field-label">{$t('spells.fieldLevel')}</span>

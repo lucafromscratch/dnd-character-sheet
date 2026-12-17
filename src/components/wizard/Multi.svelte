@@ -12,6 +12,9 @@
   $: pickerOptions = max === 0 ? options.map((option) => ({ ...option, disabled: true })) : options
 </script>
 
+{#if value.length}
+  <p>{options.filter(option => value.includes(option.value)).map(option => option.label).join(', ')}</p>
+{/if}
 <MultiSelectPicker
   {label}
   value={value}
@@ -24,3 +27,7 @@
   on:change={(event) => dispatch('change', event.detail)}
   on:manualLookup={(event) => dispatch('manualLookup', event.detail)}
 />
+
+<style>
+  p { margin: 0; font-size: 14px; line-height: 1.4; }
+</style>

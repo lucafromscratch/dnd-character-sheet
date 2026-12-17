@@ -133,7 +133,7 @@
 </script>
 
 {#if feat?.choices?.length}
-  <div class="feat-choice-fields">
+  <div class="feat-choice-fields" data-issue={`featChoices:${feat.id}`}>
     <p>{feat.name}: {$t('wizard.featChoicePrompt')}</p>
     {#each feat.choices as choice (choice.id)}
       {@const count = featChoiceCount(choice, level)}
@@ -141,13 +141,13 @@
       {@const label = $t(choiceLabels[choice.type] ?? 'wizard.featChoiceGeneric')}
       {#if choice.allowDuplicates === true}
         {#each Array.from({ length: count }, (_, index) => index) as index}
-          <Choice compact label={`${label} ${index + 1}`}
+          <Choice compact collapsible={options.length > 6} label={`${label} ${index + 1}`}
             value={(Array.isArray(selections[choice.id]) ? selections[choice.id] : [])[index] ?? ''}
             {options}
             on:change={(event) => updateDuplicateSlot(choice, index, event.detail)} />
         {/each}
       {:else if count === 1}
-        <Choice compact {label} value={selections[choice.id] ?? ''} {options}
+        <Choice compact collapsible={options.length > 6} {label} value={selections[choice.id] ?? ''} {options}
           on:change={(event) => update(choice, event.detail)} />
       {:else}
         <Multi {label} {options}

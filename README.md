@@ -41,6 +41,9 @@ spiega dove metterlo e come aggiungere i test privati.
 - **Creazione guidata** in pochi passi: specie → classe → origine → punteggi → incantesimi → riepilogo.
   Tutte e 12 le classi, 12 sottoclassi, 9 specie, 4 background, 17 talenti e 339 incantesimi,
   dal livello 1 al 20. Il pulsante ✦ in alto compila le scelte mancanti.
+  Premi **Cambia** per riaprire le opzioni di specie, classe o background.
+  Su PC il riepilogo è a destra. Su telefono e tablet lo apri dall’icona del personaggio
+  in alto. Seleziona una voce in **Da completare** per raggiungere la scelta mancante.
 - **Scheda** con caratteristiche, abilità, combattimento (PF, riposi, condizioni, attacchi), incantesimi con
   slot calcolati dal livello, risorse a usi limitati (Ira, Ispirazione bardica, Incanalare divinità…),
   inventario con peso e capacità di carico, privilegi, biografia, diario.

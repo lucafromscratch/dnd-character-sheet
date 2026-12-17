@@ -274,7 +274,7 @@ textarea { min-height: unset; line-height: 1.5; }
   }
   .panel-edit-toggle { width: 46px; height: 46px; flex-basis: 46px; }
   .tab-btn { min-height: 50px; padding-inline: 16px; }
-  .btn, button:not(.dot-toggle):not(.notes-npc-mention):not(.panel-edit-toggle):not(.manual-info) { padding-inline: 14px; }
+  :where(.btn, button:not(.dot-toggle):not(.notes-npc-mention):not(.panel-edit-toggle):not(.manual-info)) { padding-inline: 14px; }
   .panel-edit-toggle { box-sizing: border-box; width: 46px; height: 46px; min-width: 46px; flex-basis: 46px; padding: 0 !important; }
   .notes-list-item { min-height: 56px; padding: 13px; }
   .tag-chip, .notes-tabs button { min-height: 44px; padding-inline: 12px; }
@@ -308,7 +308,7 @@ textarea { min-height: unset; line-height: 1.5; }
 }
 
 /* ---------------- Tablet ---------------- */
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .grid-2col, .grid-abilities {
     grid-template-columns: 1fr;
   }
@@ -317,7 +317,7 @@ textarea { min-height: unset; line-height: 1.5; }
 
 /* ---------------- Phone ---------------- */
 @media (max-width: 600px) {
-  .btn:has(> svg), .settings-trigger {
+  .btn:has(> svg):not(.multi-picker-trigger), .settings-trigger {
     font-size: 0;
     letter-spacing: 0;
     min-width: 44px;

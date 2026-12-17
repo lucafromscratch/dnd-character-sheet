@@ -100,7 +100,13 @@ export const backgroundBonuses = (draft, { onDiagnostic } = {}) => {
 
 const asiEffectPatch = (draft, levels, onDiagnostic) => {
   const source = draft.classId ? `class:${draft.classId}` : null
-  const effects = levels.flatMap((level) => normalizeEffectsInput({
+  // Durante la creazione si possono consultare i talenti prima di scegliere un aumento.
+  // Le scelte mancanti sono gestite da validateClassSelections.
+  const selectedLevels = levels.filter(level => {
+    const pick = draft.asi[level]
+    return pick && (pick.a || pick.choice === 'feat' || pick.mode === 'plus1x3')
+  })
+  const effects = selectedLevels.flatMap((level) => normalizeEffectsInput({
     choice: { type: 'abilityScoreImprovement' },
     selectedChoice: draft.asi[level],
     source,

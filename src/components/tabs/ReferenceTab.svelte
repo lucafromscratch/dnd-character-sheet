@@ -105,6 +105,11 @@
         class="field reference-search" type="search" bind:value={query} autocomplete="off" enterkeyhint="search"
         placeholder={$t('reference.search')} aria-label={$t('reference.search')}
       />
+      <select class="category" aria-label={$t('reference.filter')} bind:value={type}>
+        {#each ['all', ...REFERENCE_TYPES] as value}
+          <option {value}>{$t(`reference.types.${value}`)}</option>
+        {/each}
+      </select>
       <div class="chips" role="group" aria-label={$t('reference.filter')}>
         {#each ['all', ...REFERENCE_TYPES] as value}
           <button type="button" class="chip" class:active={type === value} aria-pressed={type === value} on:click={() => type = value}>
@@ -154,9 +159,10 @@
 </div>
 
 <style>
-  .reference { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .reference { container-type: inline-size; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .reference-controls { position: sticky; top: var(--sticky-top, 0px); z-index: 2; display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
   .reference-search { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; }
+  .category { display: none; min-width: 0; }
   .chips { display: flex; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .chips::-webkit-scrollbar { display: none; }
   .chip {
@@ -189,7 +195,7 @@
   .reference-breadcrumb strong { color: var(--text); }
   .reference-detail-head { margin-bottom: 14px; }
   .reference-detail-head .reference-sub { margin: 0 0 4px; }
-  .reference-fields { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 12px 0; }
+  .reference-fields { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 6px 14px; margin: 12px 0; }
   .reference-fields dt { color: var(--text-muted); font-size: 13px; }
   .reference-fields dd { margin: 0; }
   .reference-description { white-space: pre-line; line-height: 1.5; }
@@ -202,10 +208,13 @@
   .reference-child h4 { margin: 0 0 4px; font-size: 14px; }
   .reference-child p { margin: 0; }
   .level-fields { padding-top: 2px; }
-  @media (min-width: 900px) {
+  @container (min-width: 560px) {
+    .reference-controls { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
+    .chips { display: none; }
+    .category { display: block; font-size: 15px; }
     .reference-list { grid-template-columns: repeat(2, 1fr); }
   }
-  @media (min-width: 1300px) {
+  @container (min-width: 880px) {
     .reference-list { grid-template-columns: repeat(3, 1fr); }
   }
 </style>

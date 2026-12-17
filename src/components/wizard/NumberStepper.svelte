@@ -7,7 +7,7 @@
   export let label = ''
 
   const dispatch = createEventDispatcher()
-  const set = (n) => dispatch('change', Math.min(max, Math.max(min, Number.isFinite(n) ? n : min)))
+  const set = (n) => dispatch('change', Math.min(max, Math.max(min, Number.isFinite(n) ? Math.round(n) : min)))
 </script>
 
 <div class="stepper" role="group" aria-label={label}>

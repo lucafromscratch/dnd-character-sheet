@@ -57,7 +57,7 @@
   }
 </script>
 
-<Modal title={$t('levelUp.title')} on:close={() => dispatch('close')}>
+<Modal wide title={$t('levelUp.title')} on:close={() => dispatch('close')}>
   {#if !c}
     <p>—</p>
   {:else if atMax}

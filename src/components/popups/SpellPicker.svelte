@@ -36,7 +36,7 @@
   const sub = (s) => [s.level === 0 ? $t('spells.cantrip') : `${s.level}°`, s.school, s.concentration ? $t('wizard.concentration') : '', s.ritual ? $t('wizard.ritual') : ''].filter(Boolean).join(' · ')
 </script>
 
-<Modal title={$t('spells.pickerTitle')} on:close={() => dispatch('close')}>
+<Modal wide title={$t('spells.pickerTitle')} on:close={() => dispatch('close')}>
   <div class="picker">
     <input type="search" bind:value={query} placeholder={$t('wizard.searchSpells')} aria-label={$t('wizard.searchSpells')} />
     <Choice compact label={$t('wizard.spellLevel')} value={level}

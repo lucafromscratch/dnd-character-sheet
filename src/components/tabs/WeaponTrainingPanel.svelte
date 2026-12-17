@@ -93,7 +93,7 @@
 </section>
 
 <style>
-  .weapon-training { padding:12px 14px; }
+  .weapon-training { container-type:inline-size; padding:12px 14px; }
   .weapon-training > .section-title { margin:0 0 10px; line-height:1.25; }
   .weapon-training-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; align-items:start; }
   .training-control { min-width:0; display:grid; align-content:start; gap:6px; }
@@ -103,11 +103,11 @@
   .selection-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
   /* Voce di sola lettura: nessun bordo/sfondo da pulsante, solo un segno laterale. */
   .selection-card { display:flex; align-items:center; min-width:0; min-height:0; padding:3px 0 3px 10px; border:0; border-left:3px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius:0; background:transparent; color:var(--text); font-size:14px; line-height:1.3; }
-  .selection-card strong { min-width:0; font-weight:700; }
+  .selection-card strong { min-width:0; overflow-wrap:anywhere; font-weight:700; }
   .mastery-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .mastery-copy { display:grid; gap:2px; min-width:0; }
   .mastery-copy small { color:var(--text-muted); font-size:12px; font-weight:600; }
   .weapon-training-empty { grid-column:1/-1; color:var(--text-muted); font-size:11px; line-height:1.3; }
-  @media (max-width:800px) { .mastery-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:600px) { .weapon-training-grid { grid-template-columns:1fr; gap:9px; } .mastery-control { grid-column:auto; } .mastery-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container (max-width:520px) { .mastery-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @container (max-width:380px) { .weapon-training-grid { grid-template-columns:1fr; gap:9px; } .mastery-control { grid-column:auto; } .mastery-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>

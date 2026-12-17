@@ -38,7 +38,7 @@
     input.click()
   }
 </script>
-<div class="home">
+<div class="home" class:with-recent={$recentCharacters.length > 0}>
   <div class="home-top no-print"><GlobalSettings /></div>
   <header class="home-hero">
     <h1 class="font-heading">{$t('app.title')}</h1>
@@ -96,11 +96,22 @@
   .recent-header { margin: 0; color: var(--text-muted); font: 700 12px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
   .recent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .recent-item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .recent-open { display: grid; gap: 3px; min-height: 56px; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  .recent-open { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 3px; min-height: 56px; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
   .recent-open:hover .recent-name { color: var(--accent); }
   .recent-remove { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); font-size: 22px; cursor: pointer; }
   .recent-remove:hover { color: var(--danger); }
   .recent-name { font: 700 16px/1.3 var(--font-body); }
   .recent-meta { color: var(--text-muted); font-size: 13px; }
   @media (min-width: 700px) { .home { justify-content: center; } .home-hero h1 { font-size: 32px; } }
+  @media (min-width: 900px) {
+    .home.with-recent {
+      display: grid; max-width: 1100px; grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr; align-content: center; column-gap: 48px;
+      padding: clamp(32px, 10vh, 112px) 32px;
+    }
+    .with-recent .home-top { grid-column: span 2; justify-self: end; }
+    .with-recent .home-hero { text-align: left; }
+    .with-recent .home-actions { align-self: start; }
+    .recent-panel { grid-column: 2; grid-row: 2 / 4; align-self: start; }
+  }
 </style>

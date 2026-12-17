@@ -32,6 +32,7 @@
 
   // Il wizard è la parte più pesante dell'app: si carica solo quando serve.
   const handleStartWizard = () => {
+    window.scrollTo({ top: 0 })
     showWizard = true
     if (CreationWizard || wizardLoading) return
     wizardLoading = true
@@ -43,6 +44,11 @@
         wizardLoadError = true
       })
       .finally(() => { wizardLoading = false })
+  }
+
+  const closeWizard = () => {
+    showWizard = false
+    window.scrollTo({ top: 0 })
   }
 
   const handleHome = () => {
@@ -77,7 +83,7 @@
   {#if showWizard}
     <div class="wizard-host">
       {#if CreationWizard}
-        <svelte:component this={CreationWizard} on:cancel={() => showWizard = false} on:finish={() => showWizard = false} />
+        <svelte:component this={CreationWizard} on:cancel={closeWizard} on:finish={closeWizard} />
       {:else if wizardLoading}
         <p role="status" class="host-message">{$t('home.wizardLoading')}</p>
       {:else if wizardLoadError}
@@ -136,7 +142,7 @@
     border-bottom: 1px solid var(--border); text-align: center; font-size: 14px;
   }
   .shell-main {
-    width: 100%; max-width: 1180px; margin: 0 auto; padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    width: 100%; min-width: 0; max-width: 1280px; margin: 0 auto; padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
   }
   .wizard-host { min-height: 100dvh; }
   .host-message { padding: 24px; text-align: center; }

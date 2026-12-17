@@ -33,7 +33,7 @@
   }
 </script>
 
-<Modal title={title || $t('inventory.pickerTitle')} on:close={() => dispatch('close')}>
+<Modal wide title={title || $t('inventory.pickerTitle')} on:close={() => dispatch('close')}>
   <div class="picker">
     <input type="search" bind:value={query} placeholder={$t('inventory.searchCatalog')} aria-label={$t('inventory.searchCatalog')} />
     {#if kinds.length > 1}

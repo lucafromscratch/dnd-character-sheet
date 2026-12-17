@@ -398,6 +398,7 @@
 </div>
 
 <style>
+  .grid-2col { grid-template-columns: repeat(auto-fit, minmax(min(370px, 100%), 1fr)); }
   .stat-readonly { min-height: 38px; display: flex; align-items: center; justify-content: center; font: 700 18px var(--font-heading); }
   /* Tre colonne con etichette e valori sulle stesse righe, anche se un'etichetta va a capo. */
   .stat-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; grid-auto-flow: column; gap: 4px 8px; }
