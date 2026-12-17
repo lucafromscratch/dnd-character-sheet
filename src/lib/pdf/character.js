@@ -1,14 +1,11 @@
-import { ABILITIES, SKILLS, SPELLS, findFeat, findTrait } from '../dataAccess.js'
+import { ABILITIES, SKILLS } from '../dataAccess.js'
 import { abilityMod, formatMod, getSavingThrowMod, getSkillMod, getSkillProfLevel, getPassiveScore,
   getAttackBonus, getDamageBonus, proficiencyBonus, totalLevel } from '../dndCalc.js'
-import { getCharacterResourcePools, getSpent } from '../resources.js'
 import { characterLabel } from '../characterCatalog.js'
-import { featureRecord } from '../featureRecord.js'
-import { customFeatSummary } from '../customFeat.js'
 import { attackMastery } from '../attackDetails.js'
 import { formatDistance } from '../distance.js'
 import { ARMOR_PROFICIENCY_OPTIONS, WEAPON_PROFICIENCY_OPTIONS, normalizeArmorProficiencies, normalizeWeaponProficiencies } from '../proficiencies.js'
-import { gameDataSourceName, toolName } from '../../i18n/index.js'
+import { toolName } from '../../i18n/index.js'
 import { clean, join } from './layout.js'
 
 function identity(p, c, tr) {
@@ -155,63 +152,89 @@ function attacks(book, p, c, tr, unit, start, count) {
   }
 }
 
-function features(book, p, c, tr) {
-  const pools = getCharacterResourcePools(c)
-  const feats = [], classFeatures = [], traits = []
-  for (const f of c.features) {
-    const isFeat = f.customFeat || findFeat(f.id) || f.source?.startsWith('feat:') || f.source?.startsWith('background:')
-    const list = isFeat ? feats : findTrait(f.id) || f.source?.startsWith('species:') ? traits : classFeatures
-    const pool = pools.find(pool => pool.id === f.id)
-    const uses = pool ? Math.max(0, pool.total - getSpent(c, f.id)) + '/' + pool.total : ''
-    const label = f.name || characterLabel(c, 'feature', f.id) || tr('printPdf.feature')
-    const selected = c.featureChoices?.[f.id]
-    const choices = Array.isArray(selected) ? selected.map(id => characterLabel(c, 'choice', id)) : []
-    const source = gameDataSourceName(f.source, null, c)
-    const record = featureRecord(f.id, f.source?.split(':')[1])
-    const detail = f.customFeat ? [f.description, ...customFeatSummary(f.benefits, SPELLS)].filter(Boolean).join('\n')
-      : !record || isFeat || (list === classFeatures && f.description !== record.description) ? f.description : ''
-    list.push({ name: join(label, uses), info: join(list === traits ? '' : source, f.level ? tr('header.level') + ' ' + f.level : '', ...choices), detail })
+function featsBlock(book, p, feats, tr) {
+  const title = tr('printPdf.feats')
+  p.box(20, 500, 188, 310, title)
+  const rows = 18
+  for (let i = 0; i < rows; i++) p.line(26, 539 + 15.5 * i, 202, 539 + 15.5 * i)
+  let row = 0
+  for (const { name, uses, frequency } of feats) {
+    const limit = uses || frequency
+    const lines = book.wrap(name, 172, 10, 'bold')
+    const extraRow = limit && book.measure(lines.at(-1), 10, 'bold') + book.measure(limit, 8, 'label') > 164
+    if (row + lines.length + (extraRow ? 1 : 0) > rows) {
+      book.addExtra(title, join(name, limit))
+      continue
+    }
+    for (const line of lines) p.text(line, 28, 534 + row++ * 15.5, 172, 10, 'bold')
+    if (extraRow) row++
+    if (limit) p.text(limit, 28, 534 + (row - 1) * 15.5, 172, 8, 'label', 'right')
   }
-  function block(title, list, x, y, w, h, columns = 1) {
-    p.box(x, y, w, h, title)
-    const cw = w / columns
-    const layout = (size, pitch) => {
-      const groups = list.map(f => {
-        const parts = [[f.name, 9, 'bold'], [f.info, 7.6, 'small'], [f.detail, size, 'body']]
-        return parts.flatMap(([value, fontSize, face]) => clean(value) ?
-          book.wrap(value, cw - 14, fontSize, face).map(line => ({ line, size: fontSize, face })) : [])
-      })
-      return { groups, pitch, rows: Math.floor((h - 25) / pitch) }
-    }
-    const normal = layout(8.6, 12)
-    const compact = normal.groups.flat().length > normal.rows * columns
-    const { groups, pitch, rows } = compact ? layout(7.7, 10.1) : normal
-    for (let i = 0; i < columns; i++) {
-      if (i) p.line(x + cw, y + 24, x + cw, y + h - 5)
-      for (let j = 0; j < rows; j++) p.line(x + i * cw + 5, y + 24 + (j + 1) * pitch, x + (i + 1) * cw - 5, y + 24 + (j + 1) * pitch)
-    }
+}
+
+// Keep the original two ruled columns. Give each source a single heading
+// and keep the class and subclass together when changing columns.
+function classBlock(book, p, groups, tr) {
+  const title = tr('printPdf.features')
+  const x = 222, y = 348, w = 353, h = 266, cw = w / 2
+  p.box(x, y, w, h, title)
+  p.line(x + cw, y + 24, x + cw, y + h - 5)
+  const lines = (value, size, face) => book.wrap(value, cw - 14, size, face)
+    .map(line => ({ line, size, face }))
+  const blocks = groups.map(group => group.rows.flatMap(({ name, items }) => {
+    const features = items.filter(f => !f.detailOnly)
+    if (!features.length) return []
+    const level = group.level && tr('header.level') + ' ' + group.level
+    return [
+      ...lines(join(name, level), 7.6, 'small'),
+      ...features.flatMap(f => {
+        const rows = lines(join(f.name, f.uses), 9, 'bold')
+        if (f.choices.length) rows.push(...lines(join(...f.choices.map(choice => choice.name)), 7.6, 'small'))
+        return rows
+      }),
+    ]
+  }))
+
+  function layout(pitch) {
+    const rows = Math.floor((h - 25) / pitch)
     let pos = 0
-    for (const [index, lines] of groups.entries()) {
-      if (pos % rows && pos % rows + lines.length > rows && pos < rows * (columns - 1)) pos += rows - pos % rows
-      const space = Math.max(0, columns * rows - pos)
-      for (const { line, size, face } of lines.slice(0, space)) {
-        p.text(line, x + Math.floor(pos / rows) * cw + 7, y + 21.5 + (pos % rows + 1) * pitch, cw - 14, size, face)
-        pos++
-      }
-      if (lines.length > space) {
-        const rest = lines.slice(space).map(row => row.line)
-        book.addExtra(space ? join(title, list[index].name) : title, rest.join(' '))
-      }
+    const starts = blocks.map(block => {
+      if (pos < rows && pos + block.length > rows && block.length <= rows) pos = rows
+      const start = pos
+      pos += block.length
+      return start
+    })
+    return { pitch, rows, starts, fits: pos <= 2 * rows }
+  }
+  const normal = layout(12)
+  const { pitch, rows, starts } = normal.fits ? normal : layout(10.1)
+  for (let col = 0; col < 2; col++) {
+    for (let i = 1; i <= rows; i++) {
+      const baseline = y + 24 + i * pitch
+      p.line(x + col * cw + 5, baseline, x + (col + 1) * cw - 5, baseline)
     }
   }
-  block(tr('printPdf.feats'), feats, 20, 500, 188, 310)
-  block(tr('printPdf.features'), classFeatures, 222, 348, 353, 266, 2)
+  for (const [index, block] of blocks.entries()) {
+    let pos = starts[index]
+    if (pos + block.length > 2 * rows) {
+      book.addExtra(title, block.map(row => row.line).join('\n'))
+      continue
+    }
+    for (const { line, size, face } of block) {
+      p.text(line, x + Math.floor(pos / rows) * cw + 7, y + 21.5 + (pos % rows + 1) * pitch, cw - 14, size, face)
+      pos++
+    }
+  }
+}
+
+function features(book, p, c, tr, { feats, traits, groups }) {
+  featsBlock(book, p, feats, tr)
+  classBlock(book, p, groups, tr)
   const title = tr('printPdf.speciesLanguages')
   p.box(222, 627, 171, 183, title)
   p.field(tr('wizard.species'), characterLabel(c, 'species', c.speciesId), 229, 663, 68)
   p.field(tr('wizard.alignment'), c.alignment, 303, 663, 83)
-  const values = [c.languages, ...traits.map(f => join(f.name, f.info, f.detail))]
-  linesWithOverflow(book, p, title, values, 229, 686, 157, 10)
+  linesWithOverflow(book, p, title, [c.languages, ...traits.map(f => join(f.name, f.uses))], 229, 686, 157, 10)
 }
 
 function linesWithOverflow(book, p, title, values, x, y, w, count) {
@@ -242,7 +265,7 @@ function training(book, p, c, tr) {
   linesWithOverflow(book, p, title, [tools, masteries && join(tr('attacks.mastery'), masteries), other.join(', ')], 411, 713, 157, 8)
 }
 
-export function characterPage(book, c, tr, unit) {
+export function characterPage(book, c, tr, unit, summary) {
   const p = book.page(tr('printPdf.sheet'))
   identity(p, c, tr)
   abilities(book, p, c, tr)
@@ -252,7 +275,7 @@ export function characterPage(book, c, tr, unit) {
   ]
   stats.forEach(([label, value], i) => p.stat(label, value, 222 + 90 * i, 142, 83))
   attacks(book, p, c, tr, unit, 0, 5)
-  features(book, p, c, tr)
+  features(book, p, c, tr, summary)
   training(book, p, c, tr)
   for (let i = 5; i < c.attacks.length; i += 33) {
     attacks(book, book.continuation(tr('printPdf.attacks')), c, tr, unit, i, 33)

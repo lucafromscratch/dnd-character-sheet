@@ -10,8 +10,8 @@ export function characterPdfFilename(character) {
   return name + '_' + tr('printPdf.fileSuffix') + '.pdf'
 }
 
-export async function createCharacterPdf(character, distanceUnit = 'ft') {
-  return encodeSheetPdf(characterSheet(character, distanceUnit))
+export async function createCharacterPdf(character, distanceUnit = 'ft', options) {
+  return encodeSheetPdf(characterSheet(character, distanceUnit, options))
 }
 
 export async function encodeSheetPdf({ name, pages }) {
@@ -30,7 +30,7 @@ export async function encodeSheetPdf({ name, pages }) {
           page.drawLine({ start: { x, y }, end: { x: item.x2, y: A4[1] - item.y2 }, thickness, color })
           break
         case 'path':
-          page.drawSvgPath(item.d, { x: 0, y: A4[1], borderWidth: thickness, borderColor: color })
+          page.drawSvgPath(item.d, { x: 0, y: A4[1], borderWidth: thickness, borderColor: color, color: item.filled ? color : undefined })
           break
         case 'circle':
           page.drawCircle({ x, y, size: item.r, color: item.filled ? color : grayscale(1), borderColor: color, borderWidth: 0.72 })

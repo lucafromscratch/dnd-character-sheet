@@ -7,6 +7,7 @@
   import { formatDistance } from '../lib/distance.js'
   import { onMount } from 'svelte'
   import PrintOptions from './popups/PrintOptions.svelte'
+  import CharacterPrint from './CharacterPrint.svelte'
   import Toggle from './ui/Toggle.svelte'
   import HpBar from './ui/HpBar.svelte'
   import LevelUpModal from './popups/LevelUpModal.svelte'
@@ -17,6 +18,7 @@
   let showMini = false
   let showLevelUp = false
   let showPrintOptions = false
+  let previewSheet
 
   $: c = $character
   $: level = c ? totalLevel(c) : 0
@@ -152,6 +154,8 @@
   <LevelUpModal on:close={() => showLevelUp = false} />
 {/if}
 
+<CharacterPrint character={c} preview={previewSheet} />
 {#if showPrintOptions}
-  <PrintOptions character={c} distanceUnit={$distanceUnit} on:close={() => showPrintOptions = false} />
+  <PrintOptions character={c} distanceUnit={$distanceUnit} bind:sheet={previewSheet}
+    on:close={() => { showPrintOptions = false; previewSheet = undefined }} />
 {/if}

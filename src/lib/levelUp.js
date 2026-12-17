@@ -3,7 +3,8 @@ import { getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELL
 import { abilityMod } from './dndCalc.js'
 import { meetsMulticlassPrerequisites } from './multiclass.js'
 import {
-  createDraft, featChoiceSelections, featChoiceState, getRequirements, getProgression, getSpellRequirements, validateClassSelections,
+  abilityChoices, createDraft, featChoiceSelections, featChoiceState, getRequirements, getProgression, getSpellRequirements,
+  selectedFeat, validateClassSelections,
 } from './characterBuilder.js'
 import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
 import {
@@ -166,8 +167,9 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
     const pick = draft.asi[level]
     if (pick?.choice !== 'feat' || !pick.feat) continue
     const feat = getFeat(pick.feat)
-    features.push({ id: feat.id, name: feat.name, source: classSource, level: characterLevelAfter, description: feat.description ?? '' })
-    featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`), {
+    const selections = featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`)
+    features.push(selectedFeat(feat, classSource, selections, characterLevelAfter))
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, selections, {
       source: `feat:${feat.id}`,
       level: characterLevelAfter,
       choiceId: feat.id,
@@ -175,8 +177,9 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   }
   if (draft.boon) {
     const boon = getFeat(draft.boon)
-    features.push({ id: boon.id, name: boon.name, source: classSource, level: characterLevelAfter, description: boon.description })
-    featBenefitEffects.push(...resolvedFeatBenefitEffects(boon, featChoiceSelections(draft, boon, `boon:${boon.id}`), {
+    const selections = featChoiceSelections(draft, boon, `boon:${boon.id}`)
+    features.push(selectedFeat(boon, classSource, selections, characterLevelAfter))
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(boon, selections, {
       source: `feat:${boon.id}`,
       level: characterLevelAfter,
       choiceId: boon.id,
@@ -446,6 +449,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
 
   return {
     classes, hitDice, features, abilities,
+    abilityChoices: [...(character.abilityChoices ?? []), ...abilityChoices(draft, req.asiLevels)],
     hp: { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
     ac,
     speed: updatedStatistics.speed,
@@ -466,5 +470,6 @@ export const removeClassPatch = (character, classId) => {
     classes: character.classes.filter((c) => c.classId !== classId),
     hitDice: character.hitDice.filter((d) => d.classId !== classId),
     features: character.features.filter((f) => !ownedBy(f.source)),
+    abilityChoices: (character.abilityChoices ?? []).filter(choice => choice.classId !== classId),
   }
 }

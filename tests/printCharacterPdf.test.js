@@ -3,6 +3,7 @@ import { PDFDocument, PDFName } from 'pdf-lib'
 import { locale } from '../src/i18n/index.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
 import { autofillDraft, buildCharacter, createDraft } from '../src/lib/characterBuilder.js'
+import { applyLevelUp, hpGain, levelUpDraft, removeClassPatch } from '../src/lib/levelUp.js'
 import { CLASSES, SPELLS } from '../src/lib/dataAccess.js'
 import { A4 } from '../src/lib/pdf/layout.js'
 import { characterSheet } from '../src/lib/pdf/sheet.js'
@@ -85,7 +86,8 @@ describe('Scheda A4 per la stampa', () => {
     expect(text(english[0])).toContain('20/60 ft · Lancio')
     expect(text(english[1])).toContain('60 ft')
     expect(text(english[3]).join(' ')).toContain('16 ft')
-    expect(text(english[3]).at(-1)).toBe('PAGE 4 / 4')
+    expect(text(english[3]).at(-1)).toBe('PAGE 4 / 5')
+    expect(text(english[4]).join(' ')).toContain('WEAPON PROPERTIES')
   })
 
   it('aggiunge pagine dopo la quarta senza perdere attacchi, magie non preparate, inventario o appunti', () => {
@@ -112,6 +114,159 @@ describe('Scheda A4 per la stampa', () => {
     const sheet = characterSheet({ ...defaultCharacter(), name: 'Θάλεια' })
     expect(sheet.needsSystemFonts).toBe(true)
     expect(text(sheet.pages[0])).toContain('Θάλεια')
+  })
+
+  it('riporta nel riquadro Talenti solo i nomi e sposta le descrizioni e i benefici nelle pagine successive', () => {
+    const c = defaultCharacter()
+    c.features = [
+      { id: 'mio', customFeat: true, name: 'Sguardo vigile', description: 'Osserva il cielo.', benefits: { other: 'Leggi le stelle.' } },
+      { id: 'alert', source: 'background:criminal', description: 'Allerta personalizzata' },
+    ]
+    const { pages } = characterSheet(c)
+    const front = text(pages[0])
+    expect(front).toContain('Sguardo vigile')
+    expect(front).toContain('Allerta')
+    expect(front.join(' ')).not.toMatch(/Osserva il cielo|Leggi le stelle|Allerta personalizzata/)
+    const extra = pages.slice(4).flatMap(text).join(' ')
+    expect(extra).toContain('LIVELLO 1 · TALENTI')
+    expect(extra).toContain('Allerta personalizzata')
+    expect(extra).toContain('Osserva il cielo.')
+    expect(extra).toContain('Leggi le stelle.')
+  })
+
+  it('ordina per livello e riunisce i privilegi della stessa classe, seguiti dalla sua sottoclasse', () => {
+    const c = defaultCharacter()
+    c.classes = [{ classId: 'rogue', subclassId: 'thief', level: 3 }, { classId: 'fighter', level: 3 }]
+    c.features = [
+      { id: 'thief__fast_hands', source: 'subclass:thief' },
+      { id: 'second_wind', source: 'class:fighter', level: 1 },
+      { id: 'esempio1', name: 'Scelta A', source: 'class:rogue', level: 3 },
+      { id: 'esempio2', name: 'Scelta B', source: 'class:rogue', level: 3 },
+      { id: 'esempio3', name: 'Scelta C', source: 'class:fighter', level: 3 },
+    ]
+    c.resources.second_wind = { used: 1 }
+    const { pages } = characterSheet(c)
+    const front = text(pages[0])
+    expect(front.join(' ')).toContain('Guerriero · Livello 1 Recuperare energie · 1/2 Ladro · Livello 3 Scelta A Scelta B Furfante · Livello 3 Mani veloci Guerriero · Livello 3 Scelta C')
+    expect(front.filter(label => label === 'Ladro · Livello 3')).toHaveLength(1)
+    const extra = pages.slice(4).flatMap(text).join(' ')
+    expect(extra).toMatch(/LIVELLO 1 · GUERRIERO.*LIVELLO 3 · LADRO.*Scelta A.*Scelta B.*Mani veloci.*LIVELLO 3 · GUERRIERO/)
+    expect(extra).toContain('Sottoclasse · Furfante')
+  })
+
+  it('tiene insieme classe e sottoclasse passando alla seconda colonna dei privilegi', () => {
+    const c = defaultCharacter()
+    c.classes = [{ classId: 'rogue', subclassId: 'thief', level: 10 }]
+    c.features = [
+      ...numbered(10, 'Privilegio ').map((f, i) => ({ ...f, id: 'p' + i, source: 'class:rogue', level: i + 1 })),
+      { id: 's', name: 'Sottoclasse 10', source: 'subclass:thief', level: 10 },
+    ]
+    const front = characterSheet(c).pages[0]
+    const item = name => front.find(row => row.value === name)
+    expect(item('Privilegio 9').x).toBeLessThan(item('Privilegio 10').x)
+    expect(item('Privilegio 10')).toMatchObject({ face: 'bold', x: item('Sottoclasse 10').x })
+    for (const [heading, feature] of [['Ladro · Livello 10', 'Privilegio 10'], ['Furfante · Livello 10', 'Sottoclasse 10']]) {
+      expect(item(heading)).toMatchObject({ face: 'small', x: item(feature).x })
+      expect(item(heading).y).toBeLessThan(item(feature).y)
+    }
+  })
+
+  it('mostra la frequenza dei talenti SRD senza attribuire usi ai talenti modificati o a quelli passivi', () => {
+    const c = defaultCharacter()
+    c.features = [
+      { id: 'magic_initiate', source: 'background:sage' },
+      { id: 'savage_attacker', source: 'background:soldier', description: 'Regola del tavolo' },
+      { id: 'alert', source: 'background:criminal' },
+    ]
+    const front = text(characterSheet(c).pages[0])
+    expect(front).toContain('1 lancio gratuito per riposo lungo')
+    expect(front).not.toContain('1 per turno')
+    expect(front).not.toContain('1/1')
+  })
+
+  it('indica il secondo livello di maestria senza dedurre quando è stata scelta ciascuna abilità', () => {
+    const c = defaultCharacter()
+    c.classes = [{ classId: 'rogue', level: 6 }]
+    c.features = [{ id: 'expertise_rogue', source: 'class:rogue' }]
+    c.skillProfSources = { stealth: [{ source: 'class:rogue', level: 2 }] }
+    const { pages } = characterSheet(c)
+    expect(text(pages[0]).join(' ')).toContain('Ladro · Livello 1 Maestria Ladro · Livello 6 Maestria')
+    const extra = pages.slice(4).flatMap(text).join(' ')
+    expect(extra).toContain('Abilità attuali · Furtività')
+    expect(extra).toContain('LIVELLO 6 · LADRO Maestria Ottieni maestria in altre 2 abilità')
+    expect(extra).not.toContain('Aumento dei punteggi')
+  })
+
+  it('usa i simboli circolari originali per competenza e maestria nella legenda e nelle abilità', () => {
+    const c = defaultCharacter()
+    c.skillOverrides = { arcana: { mode: 'proficiency', level: 2 }, stealth: { mode: 'proficiency', level: 1 } }
+    const front = characterSheet(c).pages[0]
+    const circles = front.filter(item => item.type === 'circle' && item.filled)
+    for (const [skill, label, count] of [['Arcano', 'Esperto', 2], ['Furtività', 'Competente', 1]]) {
+      const row = front.find(item => item.value === skill)
+      const legend = front.find(item => item.value === label)
+      expect(row.face).toBe('body')
+      const marks = circles.filter(item => item.x === row.x - 22 && item.y === row.y - 2.5)
+      const example = circles.filter(item => item.x === legend.x - 8 && item.y === legend.y - 3)
+      expect(marks).toHaveLength(count)
+      expect(marks.map(({ r, color }) => [r, color])).toEqual(example.map(({ r, color }) => [r, color]))
+    }
+  })
+
+  it('usa la descrizione di classe del catalogo, le scelte e una sola voce per ogni proprietà delle armi', () => {
+    const c = defaultCharacter()
+    c.classes = [{ classId: 'fighter', level: 1 }]
+    c.features = [{ id: 'fighting_style', source: 'class:fighter' }]
+    c.featureChoices = { fighting_style: ['defense'] }
+    c.attacks = [{ weaponId: 'dagger', name: 'Pugnale' }]
+    c.equipment = [{ ref: 'dagger' }, { ref: 'shortsword' }]
+    c.weaponMasteries = ['dagger']
+    const { pages } = characterSheet(c, 'ft')
+    expect(text(pages[0]).join(' ')).toContain('Guerriero · Livello 1 Stile di combattimento Difesa')
+    const extra = pages.slice(4).flatMap(text)
+    expect(extra).toContain('Difesa')
+    expect(extra.join(' ')).toContain('ottiene un +1 alla Classe Armatura')
+    expect(extra.join(' ')).not.toContain('Le regole di questo privilegio dipendono')
+    expect(extra.filter(label => label === 'Accurata')).toHaveLength(1)
+    expect(extra).toContain('Pugnale · Spada corta')
+    expect(extra.join(' ')).toContain('Gittata normale 20 ft')
+    expect(extra).toContain('Graffio')
+    expect(extra).not.toContain('Vessazione')
+  })
+
+  it('conserva le scelte del talento e gli aumenti per livello durante creazione, avanzamento e riapertura', () => {
+    const draft = autofillDraft({ ...createDraft(), classId: 'fighter', level: 5, speciesId: 'human', backgroundId: 'soldier' }, SPELLS)
+    draft.asi[4] = { mode: 'plus2', a: 'str' }
+    const c = normalizeCharacter(buildCharacter(draft, SPELLS))
+    const next = autofillDraft(levelUpDraft(c, 'fighter'), SPELLS)
+    next.asi[6] = { mode: 'split', a: 'con', b: 'dex' }
+    const updated = { ...c, ...applyLevelUp(c, next, hpGain(c, 'fighter')) }
+    const loaded = normalizeCharacter(JSON.parse(JSON.stringify(updated)))
+    expect(loaded.features.find(f => f.id === 'skilled').picks[0].values).toHaveLength(3)
+    const { pages } = characterSheet(loaded)
+    expect(text(pages[0])).not.toContain('Aumento dei punteggi')
+    const extra = pages.slice(4).flatMap(text).join(' ')
+    expect(extra).toMatch(/LIVELLO 4 · GUERRIERO.*Forza \+2.*LIVELLO 6 · GUERRIERO.*Costituzione \+1, Destrezza \+1/)
+    expect(removeClassPatch(loaded, 'fighter').abilityChoices).toEqual([])
+  })
+
+  it('rende indipendenti i due allegati e ordina gli incantesimi per grado, anche non preparati', async () => {
+    const c = defaultCharacter()
+    c.features = [{ id: 'extra', name: 'Volo', description: 'Piume dorate' }]
+    c.spellcasting.spells = [
+      { name: 'Barriera', level: 2, description: 'Crea una barriera', prepared: false },
+      { name: 'Scintilla', level: 0, description: 'Accende una candela' },
+    ]
+    const { pages } = characterSheet(c, 'm', { details: false })
+    expect(pages).toHaveLength(5)
+    expect(text(pages[4]).join(' ')).toMatch(/TRUCCHETTI.*Accende una candela.*INCANTESIMI DI LIVELLO 2.*Crea una barriera/)
+    expect(text(pages[4])).not.toContain('Piume dorate')
+    const details = characterSheet(c, 'm', { spells: false }).pages
+    expect(details).toHaveLength(5)
+    expect(text(details[4])).toContain('Piume dorate')
+    expect(text(details[4])).not.toContain('Accende una candela')
+    const blob = await createCharacterPdf(c, 'm', { details: false, spells: false })
+    expect((await PDFDocument.load(await blob.arrayBuffer())).getPageCount()).toBe(4)
   })
 
   it.each(CLASSES.map(c => c.id))('impagina %s al livello 20 senza testo fuori pagina', classId => {

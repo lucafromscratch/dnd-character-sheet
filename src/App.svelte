@@ -1,5 +1,4 @@
 <script>
-  import CharacterPrint from './components/CharacterPrint.svelte'
   import { setContext } from 'svelte'
   import { character } from './stores/character.js'
   import { isCaster } from './lib/dndCalc.js'
@@ -120,7 +119,6 @@
             {:else if active === 'biography'}<BiographyTab />
             {/if}
           </div>
-          <CharacterPrint character={c} />
           <p class="app-footer no-print">{$t('header.footerReminder')}</p>
         {/if}
       </div>

@@ -5,12 +5,13 @@
   import SheetPage from './SheetPage.svelte'
 
   export let character
+  export let preview
   let pages = []
 
   // beforeprint is synchronous, including when invoked from the browser menu.
   // Mount the vector sheets only while the browser is preparing the print job.
   function prepare() {
-    flushSync(() => { pages = characterSheet(character, $distanceUnit).pages })
+    flushSync(() => { pages = (preview ?? characterSheet(character, $distanceUnit)).pages })
   }
 </script>
 

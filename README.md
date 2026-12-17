@@ -57,9 +57,21 @@ e scegli **Scarica PDF** o **Stampa**. Anche **Ctrl+P** dalla scheda usa la stes
 Se alcuni caratteri richiedono i font del dispositivo, usa **Stampa → Salva come PDF**.
 
 Le quattro pagine A4 raccolgono caratteristiche e combattimento, incantesimi e inventario,
-biografia e condizioni, poi un promemoria del turno. Le liste lunghe e gli appunti del
-personaggio proseguono su fogli aggiuntivi. Il diario di campagna si stampa separatamente
-dalla sezione **Diario**.
+biografia e condizioni, poi un promemoria del turno. La prima pagina usa un pallino per la
+competenza e un anello per la maestria. I privilegi sono raggruppati per livello e classe.
+La sottoclasse compare sotto la classe di appartenenza, nello stesso gruppo di livello.
+
+Nell'anteprima puoi includere o escludere separatamente due gruppi di pagine.
+
+- **Dettagli per livello e proprietà delle armi** riporta le scelte salvate, le descrizioni
+  di talenti, tratti e privilegi, le proprietà delle armi e le padronanze del personaggio.
+- **Descrizioni degli incantesimi** raccoglie i testi dei trucchetti e degli incantesimi
+  per livello di incantesimo, compresi quelli non preparati.
+
+Entrambe le opzioni sono attive all'apertura. Per i vecchi personaggi le scelte assenti
+dal salvataggio, come la distribuzione degli aumenti di caratteristica, restano omesse.
+Le liste lunghe e gli appunti del personaggio proseguono su fogli aggiuntivi anche con le
+opzioni disattivate. Il diario di campagna si stampa separatamente dalla sezione **Diario**.
 
 La disposizione dei campi si ispira a [Schede DnD di Harclock](https://github.com/Harclock/Schede-DnD---MACLM).
 L'app disegna testo, righe e riquadri in locale, senza incorporare loghi o illustrazioni.

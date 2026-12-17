@@ -18,7 +18,7 @@
     {:else if item.type === 'circle'}
       <circle cx={item.x} cy={item.y} r={item.r} fill={item.filled ? color : 'white'} stroke={color} stroke-width="0.72" />
     {:else if item.type === 'path'}
-      <path d={item.d} stroke={color} stroke-width={item.thickness} fill="none" />
+      <path d={item.d} stroke={color} stroke-width={item.thickness} fill={item.filled ? color : 'none'} />
     {/if}
   {/each}
 </svg>

@@ -88,7 +88,7 @@ export function createBook(name, tr) {
     const line = (x, y, x2, y2, thickness = 0.45, color = rule) =>
       items.push({ type: 'line', x, y, x2, y2, thickness, color })
     const bar = (x, y, w) => line(x, y, x + w, y, 0.75, ink)
-    const path = d => items.push({ type: 'path', d, color: ink, thickness: 0.9 })
+    const path = (d, filled = false) => items.push({ type: 'path', d, color: ink, thickness: filled ? 0.3 : 0.9, filled })
     function box(x, y, w, h, heading, radius = 4) {
       const right = x + w, bottom = y + h, r = radius
       path(`M${x+r} ${y} H${right-r} Q${right} ${y} ${right} ${y+r} V${bottom-r} Q${right} ${bottom} ${right-r} ${bottom} H${x+r} Q${x} ${bottom} ${x} ${bottom-r} V${y+r} Q${x} ${y} ${x+r} ${y} Z`)
@@ -172,5 +172,5 @@ export function createBook(name, tr) {
       item.type === 'text' && [...item.value].some(char => !encodable(char))))
     return { name, pages, needsSystemFonts }
   }
-  return { page, continuation: title => page(title, continuations), wrap, addExtra, finish }
+  return { page, continuation: title => page(title, continuations), measure, wrap, addExtra, finish }
 }

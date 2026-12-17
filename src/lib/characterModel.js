@@ -50,6 +50,8 @@ export const defaultCharacter = () => ({
   resources: {},
   // Options picked for choice features, e.g. { fighting_style: ['defense'] }
   featureChoices: {},
+  // Class level and allocation for each ability score improvement.
+  abilityChoices: [],
 
   personalityTraits: '', ideals: '', bonds: '', flaws: '', backstory: '',
   age: '', height: '', weight: '', eyes: '', skin: '', hair: '',
@@ -88,7 +90,7 @@ export function normalizeCharacter(value) {
   merged.resources = { ...(value.resources || {}) }
   merged.featureChoices = { ...(value.featureChoices || {}) }
 
-  for (const key of ['classes', 'attacks', 'equipment', 'features', 'hitDice', 'conditions',
+  for (const key of ['classes', 'attacks', 'equipment', 'features', 'abilityChoices', 'hitDice', 'conditions',
     'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
     if (!Array.isArray(merged[key])) merged[key] = []
   }

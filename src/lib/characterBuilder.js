@@ -185,6 +185,28 @@ export const featChoiceSelections = (draft, feat, key) => {
   }
 }
 
+// Keep the choices themselves separate from their mechanical effects. Scores
+// alone cannot tell us which increase or feat option was picked at a level.
+export function selectedFeat(feat, source, selections, level) {
+  const picks = (feat.choices ?? []).flatMap(({ id, type }) => {
+    const values = [selections?.[id]].flat().filter(value => typeof value === 'string' && value)
+    return values.length ? [{ type, values }] : []
+  })
+  return {
+    id: feat.id, name: feat.name, source, description: feat.description ?? '',
+    ...(level && { level }), ...(picks.length && { picks }),
+  }
+}
+
+export function abilityChoices(draft, levels) {
+  return levels.flatMap(level => {
+    const pick = draft.asi[level]
+    if (!pick?.a || pick.choice === 'feat') return []
+    const bonuses = pick.mode === 'plus2' ? { [pick.a]: 2 } : { [pick.a]: 1, [pick.b]: 1 }
+    return [{ classId: draft.classId, level, bonuses }]
+  })
+}
+
 export const hasValidFeatChoices = (draft, feat, key) => {
   if (!Array.isArray(feat?.choices) || !feat.choices.length) return true
   try {
@@ -656,13 +678,14 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     } else if (trait.choice?.type === 'feat') {
       const feat = getFeat(pick)
       addSpellGrants(feat.grants, speciesSource)
-      featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, featChoiceSelections(draft, feat, `species:${trait.id}`), {
+      const selections = featChoiceSelections(draft, feat, `species:${trait.id}`)
+      featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, selections, {
         source: `feat:${feat.id}`,
         level: 1,
         choiceId: trait.id,
       }, featChoiceState(draft), strictFeatChoices, onDiagnostic))
       feature.name = `${trait.name} (${feat.name})`
-      features.push({ id: feat.id, name: feat.name, source: speciesSource, description: feat.description })
+      features.push(selectedFeat(feat, speciesSource, selections))
     }
     features.push(feature)
   }
@@ -688,9 +711,12 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   const bgFeat = getFeat(bg.feat)
   const variant = bgFeat.variants?.find((v) => v.id === bg.featChoice)
   if (!draft.useCustomFeat) {
-    features.push({ id: bgFeat.id, name: variant ? `${bgFeat.name} (${variant.name})` : bgFeat.name, source: bgSource, description: bgFeat.description })
+    const selections = featChoiceSelections(draft, bgFeat, `background:${bg.id}`)
+    const chosen = selectedFeat(bgFeat, bgSource, selections)
+    if (variant) chosen.name += ` (${variant.name})`
+    features.push(chosen)
     addSpellGrants(bgFeat.grants, bgSource)
-    featBenefitEffects.push(...resolvedFeatBenefitEffects(bgFeat, featChoiceSelections(draft, bgFeat, `background:${bg.id}`), {
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(bgFeat, selections, {
       source: `feat:${bgFeat.id}`,
       level: 1,
       choiceId: bgFeat.id,
@@ -831,24 +857,26 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   if (draft.boon) {
     const boon = getFeat(draft.boon)
     addSpellGrants(boon.grants, classSource)
-    featBenefitEffects.push(...resolvedFeatBenefitEffects(boon, featChoiceSelections(draft, boon, `boon:${boon.id}`), {
+    const selections = featChoiceSelections(draft, boon, `boon:${boon.id}`)
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(boon, selections, {
       source: `feat:${boon.id}`,
       level: 19,
       choiceId: boon.id,
     }, featChoiceState(draft), strictFeatChoices, onDiagnostic))
-    features.push({ id: boon.id, name: boon.name, source: classSource, level: 19, description: boon.description })
+    features.push(selectedFeat(boon, classSource, selections, 19))
   }
   for (const level of progression.asiLevels) {
     const pick = draft.asi[level]
     if (pick?.choice !== 'feat' || !pick.feat) continue
     const feat = getFeat(pick.feat)
     addSpellGrants(feat.grants, classSource)
-    featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`), {
+    const selections = featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`)
+    featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, selections, {
       source: `feat:${feat.id}`,
       level,
       choiceId: feat.id,
     }, featChoiceState(draft), strictFeatChoices, onDiagnostic))
-    features.push({ id: feat.id, name: feat.name, source: classSource, level, description: feat.description })
+    features.push(selectedFeat(feat, classSource, selections, level))
   }
 
   if (customFeatEffectResult) {
@@ -964,7 +992,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     attacks, equipment: inventory,
     currency: { cp: 0, sp: 0, ep: 0, gp: equipment.gold, pp: 0 },
     spellcasting: { ability: spellReq?.ability ?? draft.speciesSpellcastingAbility ?? '', slots: {}, spells: spellList },
-    features, featureChoices,
+    features, featureChoices, abilityChoices: abilityChoices(draft, progression.asiLevels),
     armorProficiencies, weaponProficiencies,
     toolProficiencies, weaponMasteries: [...draft.masteries], languages,
   }
