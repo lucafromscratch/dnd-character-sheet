@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { character, updateCharacter, updateField } from '../../stores/character.js'
   import { ABILITIES, SKILLS } from '../../lib/dataAccess.js'
   import { abilityMod, formatMod, getSavingThrowMod, getSkillMod, getSkillProfLevel } from '../../lib/dndCalc.js'
@@ -14,8 +15,7 @@
   let editingAbilities = false
   let editingSkills = false
 
-  const skillMode = (skillId) => {
-    const override = c.skillOverrides?.[skillId]
+  const skillMode = (override) => {
     if (!override) return 'auto'
     return override.mode === 'bonus' ? 'manual' : String(override.level)
   }
@@ -107,7 +107,7 @@
           {#each skillsByAbility[ab.id] as skill}
             {@const mod = getSkillMod(skill.id, ab.id, c)}
             {@const prof = getSkillProfLevel(skill.id, c)}
-            {@const mode = skillMode(skill.id)}
+            {@const mode = skillMode(c.skillOverrides?.[skill.id])}
             {@const sources = (c.skillProfSources?.[skill.id] || []).map(source => gameDataSourceName(source.source, $locale, c)).join(', ')}
             {@const skillLabel = skillName(skill.id, $locale)}
             <div class="skill-row" class:editing={editingSkills}>
@@ -118,17 +118,15 @@
               </div>
               {#if editingSkills}
                 <div class="skill-editor">
-                  <select
-                    value={mode}
-                    on:change={(event) => setSkillMode(skill, event.currentTarget.value)}
-                    aria-label={`${skillLabel} — ${$t('abilities.proficiencyMode')}`}
-                  >
-                    <option value="auto">{$t('abilities.automatic')}</option>
-                    <option value="0">{$t('abilities.notProficient')}</option>
-                    <option value="1">{$t('abilities.proficient')}</option>
-                    <option value="2">{$t('abilities.expertise')}</option>
-                    <option value="manual">{$t('abilities.manualValue')}</option>
-                  </select>
+                  <Choice compact label={skillLabel + ' · ' + $t('abilities.proficiencyMode')} value={mode}
+                    options={[
+                      { value: 'auto', label: $t('abilities.automatic') },
+                      { value: '0', label: $t('abilities.notProficient') },
+                      { value: '1', label: $t('abilities.proficient') },
+                      { value: '2', label: $t('abilities.expertise') },
+                      { value: 'manual', label: $t('abilities.manualValue') },
+                    ]}
+                    on:change={event => setSkillMode(skill, event.detail)} />
                   {#if mode === 'manual'}
                     <input
                       type="number" min="-20" max="30" step="1"
@@ -176,8 +174,9 @@
   .skill-name-wrap .dot-toggle { flex: 0 0 var(--pip-static); width: var(--pip-static); height: var(--pip-static); min-width: var(--pip-static); cursor: default; }
   .skill-name-wrap .dot-toggle.expert::after { font-size: 7px; }
   .expert-badge { flex: 0 0 auto; padding: 2px 5px; border: 1px solid #8e6422; border-radius: 4px; background: #f1d17b; color: #34230b; font: 700 9px/1.2 Arial, sans-serif; letter-spacing: .03em; text-transform: uppercase; }
-  .skill-editor { display: flex; align-items: center; gap: 5px; }
-  .skill-editor select { width: 128px; min-height: 32px; padding: 3px 5px; font-size: 10px; }
+  .skill-row.editing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 62%); padding: 8px 0; }
+  .skill-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
+  .skill-row.editing:has(:global(.tile)) { grid-template-columns: minmax(0, 1fr); }
   .skill-editor input { width: 58px; min-height: 32px; padding: 3px; text-align: center; font: 600 13px var(--font-heading); }
   .skill-mod { min-width: 30px; text-align: right; font: 600 14px var(--font-heading); }
   /* Telefono e tablet: le caratteristiche diventano tessere 3×2 */
@@ -191,10 +190,9 @@
   }
   @media (max-width: 600px) {
     .stat-panel { padding: 11px; }
-    .skill-row.editing { align-items: flex-start; flex-direction: column; padding: 7px 0; }
+    .skill-row.editing { grid-template-columns: minmax(0, 1fr); padding: 7px 0; }
     .skill-row { min-height: 44px; }
     .skill-editor { width: 100%; }
-    .skill-editor select { flex: 1; width: auto; min-height: 40px; font-size: 12px; }
     .skill-editor input { min-height: 40px; width: 70px; }
   }
 </style>

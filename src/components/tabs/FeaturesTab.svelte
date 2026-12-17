@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { onMount } from 'svelte'
   import { v4 as uuidv4 } from 'uuid'
   import { character, updateCharacter, addArrayItem, removeArrayItem, updateArrayItem } from '../../stores/character.js'
@@ -60,21 +61,15 @@
     return total
   }
 
-  const choiceOptions = (feature) => {
+  const choiceOptions = (feature, chosen) => {
     const meta = choiceMeta(feature.id)
     const catalog = CATALOGS[meta?.catalog]
-    if (!catalog) return []
-    const chosen = c.featureChoices?.[feature.id] || []
-    return catalog()
-      .filter(entry => !chosen.includes(entry.id) || true)
-      .map(entry => ({ value: entry.id, label: gameDataText(meta.catalog, entry.id, 'name', $locale) }))
-  }
-
-  const addChoice = (featureId, optionId) => {
-    if (!optionId) return
-    const current = c.featureChoices?.[featureId] || []
-    if (current.includes(optionId)) return
-    updateCharacter({ featureChoices: { ...c.featureChoices, [featureId]: [...current, optionId] } })
+    const available = (catalog?.() ?? []).map(entry => ({
+      value: entry.id, label: gameDataText(meta.catalog, entry.id, 'name', $locale),
+      reference: { type: meta.catalog === 'maneuvers' ? 'rule' : 'feat', id: entry.id },
+    }))
+    const missing = chosen.filter(id => !available.some(option => option.value === id))
+    return [...missing.map(id => ({ value: id, label: characterLabel(c, 'choice', id), disabled: true })), ...available]
   }
 
   const addChoices = (featureId, optionIds) => {
@@ -132,7 +127,7 @@
             <div class="feature-heading">
               <button type="button" class="feature-expander" aria-expanded={expandedId === feat.id} on:click={() => toggleFeature(feat.id)}>
                 <span>{gameDataTextById(feat.id, 'name', $locale, feat.name || $t('common.unnamed'))}</span>
-                <span class="feature-chevron" aria-hidden="true">{expandedId === feat.id ? '▲' : '▼'}</span>
+                <svg class="feature-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               {#if expandedId === feat.id}
                 <PanelEditToggle editing={editingFeatureId === feat.id} on:toggle={(event) => editingFeatureId = event.detail ? feat.id : null} />
@@ -159,33 +154,22 @@
               </div>
             {/if}
 
-            {#if chosen.length}
+            {#if choiceMeta(feat.id)?.catalog && choiceTotal(feat)}
+              <div class="choice-add">
+                {#if choiceTotal(feat) === 1}
+                  <span class="resource-pool-label">{$t('features.chooseOne')}</span>
+                  <Choice compact label={$t('features.chooseOne')} value={chosen[0] ?? ''} options={choiceOptions(feat, chosen)}
+                    on:change={event => addChoices(feat.id, [event.detail])} />
+                {:else}
+                  <MultiSelectPicker compact showMaxCount label={$t('features.chooseOptions')} value={chosen}
+                    options={choiceOptions(feat, chosen)} maxSelections={choiceTotal(feat)}
+                    on:change={event => addChoices(feat.id, event.detail)} />
+                {/if}
+              </div>
+            {:else if chosen.length}
               <div class="resource-row choice-list">
                 <span class="resource-pool-label">{$t('features.chosen')}</span>
                 <span class="choice-summary">{chosen.map(optionId => characterLabel(c, 'choice', optionId)).join(', ')}</span>
-              </div>
-            {/if}
-
-            {#if choiceMeta(feat.id)?.catalog && choiceTotal(feat) - chosen.length > 0}
-              <div class="resource-row choice-add">
-                {#if choiceTotal(feat) === 1 && chosen.length === 0}
-                  <span class="resource-pool-label">{$t('features.chooseOne')}</span>
-                  <select class="choice-select" on:change={(e) => addChoice(feat.id, e.target.value)}>
-                    <option value="">—</option>
-                    {#each choiceOptions(feat) as opt}<option value={opt.value}>{opt.label}</option>{/each}
-                  </select>
-                {:else}
-                  <span class="resource-pool-label">{format($t('features.chooseRemaining'), { count: choiceTotal(feat) - chosen.length })}</span>
-                  <MultiSelectPicker
-                    label={$t('features.chooseOptions')}
-                    value={chosen}
-                    options={choiceOptions(feat)}
-                    maxSelections={choiceTotal(feat)}
-                    minSelections={0}
-                    searchPlaceholder={$t('common.searchOptions')}
-                    on:change={(event) => addChoices(feat.id, event.detail)}
-                  />
-                {/if}
               </div>
             {/if}
 
@@ -229,8 +213,9 @@
   .add-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; }
   .feature-card { min-width:0; overflow:hidden; border:1px solid var(--border); }
   .feature-heading { display:flex; align-items:center; gap:8px; min-width:0; padding:6px 8px; }
-  .feature-expander { display:flex; align-items:center; justify-content:space-between; gap:12px; flex:1 1 auto; min-width:0; padding:4px 2px; border:0; background:transparent; color:var(--text); font:600 13px var(--font-body); text-align:left; cursor:pointer; }
+  .feature-expander { display:flex; min-height:44px; align-items:center; justify-content:space-between; gap:12px; flex:1 1 auto; min-width:0; padding:4px 2px; border:0; background:transparent; color:var(--text); font:600 13px var(--font-body); text-align:left; cursor:pointer; }
   .feature-expander > span:first-child { min-width:0; overflow-wrap:anywhere; }
+  .feature-expander[aria-expanded="true"] svg { transform: rotate(180deg); }
   .feature-chevron { flex:0 0 auto; color:var(--text-muted); font-size:11px; }
   .feature-body { display:grid; gap:10px; min-width:0; padding:10px; border-top:1px solid var(--border); }
   .feature-description { min-width:0; margin:0; color:var(--text-muted); font-size:13px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; }
@@ -281,7 +266,6 @@
   .feature-group { margin-bottom: 14px; }
   .source-label { margin-bottom: 6px; color: var(--text-muted); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
   .resource-row.choice-list { justify-content: flex-start; gap: 6px; }
-  .resource-row.choice-add { justify-content: flex-start; gap: 8px; }
   .choice-summary { font-size: 12px; }
-  .choice-select { flex: 1; min-width: 180px; }
+  .choice-add { display: grid; gap: 6px; margin-block: 8px; min-width: 0; }
 </style>

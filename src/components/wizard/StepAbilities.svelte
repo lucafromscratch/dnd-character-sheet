@@ -2,10 +2,11 @@
   import { t, format, abilityName, className } from '../../i18n/index.js'
   import { abilityMod } from '../../lib/dndCalc.js'
   import {
-    ABILITY_IDS, STANDARD_ARRAY, POINT_BUY, baseScores, backgroundBonuses, asiBonuses, finalScores, pointBuyCost,
+    ABILITY_IDS, POINT_BUY, baseScores, backgroundBonuses, asiBonuses, finalScores, pointBuyCost,
     suggestedScores, getProgression,
   } from '../../lib/characterBuilder.js'
-  import Choice from './Choice.svelte'
+  import Choice from '../ui/Choice.svelte'
+  import StandardScores from './StandardScores.svelte'
   import Section from './Section.svelte'
 
   export let draft
@@ -15,10 +16,8 @@
   $: levelBonus = asiBonuses(draft, getProgression(draft)?.asiLevels ?? [])
   $: total = finalScores(draft)
   $: spent = pointBuyCost(draft.pointBuy)
-  $: used = ABILITY_IDS.map((id) => draft.standard[id]).filter(Boolean)
   const sign = (n) => (n >= 0 ? `+${n}` : `${n}`)
 
-  const setStandard = (id, value) => { draft = { ...draft, standard: { ...draft.standard, [id]: value || undefined } } }
   const setManual = (id, value) => { draft = { ...draft, manual: { ...draft.manual, [id]: Math.min(18, Math.max(3, value || 3)) } } }
   const stepPoint = (id, delta) => {
     const next = draft.pointBuy[id] + delta
@@ -40,19 +39,7 @@
         <button type="button" class="btn suggest" disabled={!draft.classId} on:click={() => draft = { ...draft, standard: suggestedScores(draft.classId) }}>
           {format($t('wizard.suggested'), { name: draft.classId ? className(draft.classId) : '' })}
         </button>
-        <div class="rows">
-          {#each ABILITY_IDS as id}
-            <label class="row">
-              <span>{abilityName(id)}</span>
-              <select value={draft.standard[id] ?? ''} on:change={(e) => setStandard(id, Number(e.currentTarget.value))}>
-                <option value="">–</option>
-                {#each STANDARD_ARRAY as n}
-                  <option value={n} disabled={used.includes(n) && draft.standard[id] !== n}>{n}</option>
-                {/each}
-              </select>
-            </label>
-          {/each}
-        </div>
+        <StandardScores bind:scores={draft.standard} />
       </Section>
     {:else if draft.abilityMethod === 'pointbuy'}
       <Section issue="pointbuy" title={$t('wizard.methodPointBuy')} count={`${POINT_BUY.budget - spent}/${POINT_BUY.budget}`} done={spent <= POINT_BUY.budget}>
@@ -109,7 +96,7 @@
   .rows { display: grid; gap: 8px; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
   .row > span { font-weight: 600; }
-  .row select, .row input { width: 110px; min-height: 44px; text-align: center; font-size: 16px; }
+  .row input { width: 110px; min-height: 44px; text-align: center; font-size: 16px; }
   .pm { display: grid; grid-template-columns: 44px 52px 44px; align-items: center; justify-items: center; gap: 4px; }
   .pm .btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 20px; }
   .pm output { font: 700 18px var(--font-body); }

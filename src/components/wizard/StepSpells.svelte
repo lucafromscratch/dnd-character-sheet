@@ -21,12 +21,12 @@
     {#if req.cantrips > 0}
       <SpellChoices title={$t('wizard.cantrips')} issue="cantrips" max={req.cantrips}
         options={pool.cantrips} value={draft.spells.cantrips}
-        on:change={event => setSpells('cantrips', event.detail)} on:manualLookup />
+        on:change={event => setSpells('cantrips', event.detail)} />
     {/if}
     {#if req.prepared > 0}
       <SpellChoices title={$t('wizard.preparedSpells')} issue="prepared" max={req.prepared}
         options={pool.leveled} value={draft.spells.prepared}
-        on:change={event => setSpells('prepared', event.detail)} on:manualLookup />
+        on:change={event => setSpells('prepared', event.detail)} />
     {/if}
   {/if}
 </div>

@@ -1,9 +1,8 @@
 <script>
-  import { createEventDispatcher } from 'svelte'
   import { t, format, skillName, abilityName, toolName } from '../../i18n/index.js'
   import { RULES as rules, BACKGROUNDS, getBackground, getFeat, getTool } from '../../lib/dataAccess.js'
   import { LANGUAGE_COUNT, toolChoiceOptions, skillConflicts, featChoiceState } from '../../lib/characterBuilder.js'
-  import Choice from './Choice.svelte'
+  import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import Section from './Section.svelte'
   import ManualInfoButton from '../ui/ManualInfoButton.svelte'
@@ -13,7 +12,6 @@
 
   export let draft
   export let spells = []
-  const dispatch = createEventDispatcher()
 
   $: bg = getBackground(draft.backgroundId)
   $: feat = bg ? getFeat(bg.feat) : null
@@ -54,11 +52,10 @@
 </script>
 
 <div class="step">
-  <Choice collapsible issue="background" heading={$t('wizard.chooseBackground')}
+  <Choice issue="background" heading={$t('wizard.chooseBackground')}
     label={$t('wizard.background')} value={draft.backgroundId}
     options={BACKGROUNDS.map((b) => ({ value: b.id, label: b.name, hint: b.skillProficiencies.map(skillName).join(' · '), reference: { type: 'background', id: b.id } }))}
     on:change={(e) => pickBackground(e.detail)}
-    on:manualLookup={(event) => dispatch('manualLookup', event.detail)}
   />
 
   {#if bg}
@@ -68,39 +65,24 @@
           <dl class="facts">
             <dt>{$t('wizard.skills')}</dt><dd>{bg.skillProficiencies.map(skillName).join(', ')}</dd>
             <dt>{$t('wizard.tool')}</dt>
-            <dd class="feat-name">
+            <dd class="tool-name">
               {tp.id && !tp.variant ? toolName(tp.id) : tp.variant ? getTool(tp.id).name : $t('wizard.artisanTool')}
               {#if tp.id}
-                <ManualInfoButton reference={{ type: 'tool', id: tp.id }} label={format($t('wizard.consultManualEntry'), { name: toolName(tp.id) })}
-                  on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
+                <ManualInfoButton reference={{ type: 'tool', id: tp.id }} name={toolName(tp.id)} />
               {/if}
-            </dd>
-            <dt>{$t('wizard.originFeat')}</dt>
-            <dd class="feat-name">
-              <span>{draft.useCustomFeat ? (draft.customFeat?.name?.trim() || $t('customFeat.defaultName')) : featLabel}</span>
-              {#if !draft.useCustomFeat}
-                <ManualInfoButton reference={{ type: 'feat', id: feat.id }} label={format($t('wizard.consultManualEntry'), { name: feat.name })}
-                  on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
-              {/if}
-              <button
-                type="button"
-                class="feat-switch"
-                aria-label={$t(draft.useCustomFeat ? 'customFeat.switchToBackground' : 'customFeat.switchToCustom')}
-                title={$t(draft.useCustomFeat ? 'customFeat.switchToBackground' : 'customFeat.switchToCustom')}
-                on:click={() => setFeatSource(draft.useCustomFeat ? 'background' : 'custom')}
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18">
-                  <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
-                </svg>
-              </button>
             </dd>
           </dl>
+          <strong class="sub">{$t('wizard.originFeat')}</strong>
+          <Choice compact label={$t('wizard.originFeat')} value={draft.useCustomFeat ? 'custom' : 'background'}
+            options={[
+              { value: 'background', label: featLabel, reference: { type: 'feat', id: feat.id } },
+              { value: 'custom', label: $t('customFeat.defaultName'), hint: draft.customFeat?.name?.trim() },
+            ]} on:change={event => setFeatSource(event.detail)} />
         </Section>
 
         {#if toolOpts.length}
           <Section issue="bgTool" title={$t('wizard.toolChoice')} count={draft.bgTool ? '1/1' : '0/1'} done={Boolean(draft.bgTool)}>
-            <Choice collapsible label={$t('wizard.toolChoice')} value={draft.bgTool} options={toolOpts} on:change={(e) => draft = { ...draft, bgTool: e.detail }}
-              on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
+            <Choice label={$t('wizard.toolChoice')} value={draft.bgTool} options={toolOpts} on:change={(e) => draft = { ...draft, bgTool: e.detail }} />
           </Section>
         {/if}
 
@@ -127,15 +109,11 @@
         </Section>
 
         <Section title={$t('wizard.backgroundEquipment')}>
-          <div class="options" role="radiogroup" aria-label={$t('wizard.backgroundEquipment')}>
-            {#each [['a', bg.equipment.a], ['b', bg.equipment.b]] as [id, option]}
-              <button type="button" role="radio" class="pick option" class:selected={draft.bgEquipment === id} aria-checked={draft.bgEquipment === id}
-                on:click={() => draft = { ...draft, bgEquipment: id }}>
-                <strong>{id.toUpperCase()}</strong>
-                <span>{option.items ? itemsText(option) : format($t('wizard.goldOnly'), { gold: option.gold })}</span>
-              </button>
-            {/each}
-          </div>
+          <Choice label={$t('wizard.backgroundEquipment')} value={draft.bgEquipment}
+            options={['a', 'b'].map(id => {
+              const option = bg.equipment[id]
+              return { value: id, label: id.toUpperCase(), detail: option.items ? itemsText(option) : format($t('wizard.goldOnly'), { gold: option.gold }) }
+            })} on:change={event => draft = { ...draft, bgEquipment: event.detail }} />
         </Section>
       </div>
     </div>
@@ -161,8 +139,7 @@
           <p class="empty" role="status">{$t('wizard.spellsLoading')}</p>
         {:else}
           <Multi label={$t('wizard.originFeatCantrips')} options={featCantripOpts} value={draft.bgSpells?.cantrips ?? []} max={2}
-            on:change={(event) => draft = { ...draft, bgSpells: { ...draft.bgSpells, cantrips: event.detail } }}
-            on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
+            on:change={(event) => draft = { ...draft, bgSpells: { ...draft.bgSpells, cantrips: event.detail } }} />
         {/if}
       </Section>
       <Section issue="originSpell" title={$t('wizard.originFeatSpell')}
@@ -170,10 +147,9 @@
         {#if !spells.length}
           <p class="empty" role="status">{$t('wizard.spellsLoading')}</p>
         {:else}
-          <Choice compact collapsible label={$t('wizard.originFeatSpell')} value={draft.bgSpells?.spell ?? ''}
+          <Choice compact label={$t('wizard.originFeatSpell')} value={draft.bgSpells?.spell ?? ''}
             options={featSpellOpts}
-            on:change={(event) => draft = { ...draft, bgSpells: { ...draft.bgSpells, spell: event.detail } }}
-            on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
+            on:change={(event) => draft = { ...draft, bgSpells: { ...draft.bgSpells, spell: event.detail } }} />
         {/if}
       </Section>
     {:else if !draft.useCustomFeat && feat?.choices?.length}
@@ -197,15 +173,8 @@
   .facts { display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
   .facts dt { color: var(--text-muted); }
   .facts dd { margin: 0; }
-  .facts .feat-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .feat-name > span { flex: 1 1 95px; }
-  .feat-switch { display:grid; flex:0 0 34px; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--border); border-radius:50%; background:var(--surface-2); color:var(--text-muted); cursor:pointer; }
-  .feat-switch:hover { color:var(--accent); border-color:var(--accent); }
-  .feat-switch svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .facts .tool-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .sub { margin: 4px 0 -2px; font-size: 13px; font-weight: 700; }
   .empty { margin: 0; text-align: center; color: var(--text-muted); padding: 12px 0; }
   .warn { margin: 0; padding: 8px 10px; border-left: 3px solid var(--danger); color: var(--danger); font-size: 13px; }
-  .options { display: grid; gap: 8px; }
-  .option { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 8px; padding: 10px 12px; }
-  .option span { font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 </style>

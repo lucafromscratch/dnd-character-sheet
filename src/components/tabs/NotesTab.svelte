@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { askConfirm } from '../../stores/dialog.js'
   import { v4 as uuidv4 } from 'uuid'
   import { notesData, updateNotesData } from '../../stores/notes.js'
@@ -11,8 +12,7 @@
   let search = ''
   let highlightLayer
 
-  const normalizedData = () => {
-    const saved = $notesData
+  const normalizedData = (saved) => {
     const hasLegacyText = typeof saved.legacyText === 'string' && saved.legacyText.trim()
     if (saved && Array.isArray(saved.entries) && Array.isArray(saved.npcs)
       && (saved.entries.length > 0 || saved.npcs.length > 0 || saved.places?.length > 0 || !hasLegacyText)) {
@@ -33,7 +33,7 @@
       : []
     return { entries: legacy, npcs: [], places: [] }
   }
-  $: data = normalizedData()
+  $: data = normalizedData($notesData)
   $: if (section === 'journal' && !data.entries.some(entry => entry.id === selectedEntryId)) selectedEntryId = data.entries[0]?.id ?? ''
   $: if (section === 'npcs' && !data.npcs.some(npc => npc.id === selectedNpcId)) selectedNpcId = data.npcs[0]?.id ?? ''
   $: if (section === 'places' && !data.places.some(place => place.id === selectedPlaceId)) selectedPlaceId = data.places[0]?.id ?? ''
@@ -54,7 +54,7 @@
     section = 'journal'
   }
   const updateEntry = (id, changes) => {
-    const current = normalizedData()
+    const current = normalizedData($notesData)
     persist({ ...current, entries: current.entries.map(entry => entry.id === id ? { ...entry, ...changes } : entry) })
   }
   const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -127,8 +127,8 @@
     section = 'npcs'
   }
   const updateNpc = (id, changes) => persist({
-    ...normalizedData(),
-    npcs: normalizedData().npcs.map(npc => npc.id === id ? { ...npc, ...changes } : npc),
+    ...normalizedData($notesData),
+    npcs: normalizedData($notesData).npcs.map(npc => npc.id === id ? { ...npc, ...changes } : npc),
   })
   const deleteNpc = async (id) => {
     if (!(await askConfirm($t('notes.deleteNpcConfirm')))) return
@@ -143,7 +143,7 @@
     section = 'places'
   }
   const updatePlace = (id, changes) => {
-    const current = normalizedData()
+    const current = normalizedData($notesData)
     persist({ ...current, places: current.places.map(place => place.id === id ? { ...place, ...changes } : place) })
   }
   const deletePlace = async (id) => {
@@ -190,11 +190,12 @@
         {#if selectedEntry}
           <div class="notes-editor-heading"><h2>{selectedEntry.title || $t('notes.untitled')}</h2><button class="btn btn-danger" on:click={() => deleteEntry(selectedEntry.id)}>{$t('common.delete')}</button></div>
           <div class="notes-fields two-col">
-            <label>{$t('notes.entryType')}<select value={selectedEntry.type || 'session'} on:change={e => updateEntry(selectedEntry.id, { type: e.target.value })}>
-              <option value="session">{$t('notes.type_session')}</option>
-              <option value="chapter">{$t('notes.type_chapter')}</option>
-              <option value="day">{$t('notes.type_day')}</option>
-            </select></label>
+            <div class="entry-type">
+              <span class="field-label">{$t('notes.entryType')}</span>
+              <Choice compact label={$t('notes.entryType')} value={selectedEntry.type || 'session'}
+                options={['session', 'chapter', 'day'].map(value => ({ value, label: $t('notes.type_' + value) }))}
+                on:change={event => updateEntry(selectedEntry.id, { type: event.detail })} />
+            </div>
             <label>{$t('notes.entryTitle')}<input value={selectedEntry.title} on:change={e => updateEntry(selectedEntry.id, { title: e.target.value })} placeholder={selectedEntry.type === 'day' ? $t('notes.dayTitlePlaceholder') : selectedEntry.type === 'chapter' ? $t('notes.chapterTitlePlaceholder') : $t('notes.sessionTitlePlaceholder')} /></label>
             <label class="notes-wide">{$t('notes.body')}<span class="notes-mention-hint">{$t('notes.mentionHint')}</span><span class="notes-highlight-editor"><span class="notes-highlight-layer" bind:this={highlightLayer}>{#each mentionParts as part, i}{#if part.npcId || part.placeName}<button type="button" class="notes-npc-mention" aria-label={`${$t('notes.openMention')}: ${part.text}`} on:click={() => openMention(part)} title={$t('notes.openMention')}>{part.text}</button>{:else}<span aria-hidden="true">{part.text}</span>{/if}{/each}{selectedEntry.body.endsWith('\n') ? '\n' : ''}</span><textarea class="notes-highlight-input" aria-label={$t('notes.body')} rows="12" value={selectedEntry.body} on:input={e => onBodyInput(e, selectedEntry.id)} on:scroll={syncHighlightScroll} placeholder={$t('notes.bodyPlaceholder')}></textarea></span></label>
           </div>

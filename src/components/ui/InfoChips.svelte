@@ -3,7 +3,7 @@
 
   // Etichette (proprietà, maestrie…) che si possono toccare per leggere la descrizione.
   // Ogni voce: { key, label, title?, text?, detail?, tone? }. Con `text` diventa un
-  // pulsante con icona "i"; senza, resta una semplice etichetta.
+  // pulsante di espansione; senza, resta una semplice etichetta.
   export let items = []
   let openKey = null
 
@@ -21,7 +21,7 @@
           on:click={() => toggle(item.key)}
         >
           {item.label}
-          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" /></svg>
+          <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
         </button>
       {:else}
         <span class="chip {item.tone ?? ''}">{item.label}</span>
@@ -40,7 +40,8 @@
 <style>
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-muted); font: 400 12px/1.5 var(--font-body); }
-  .chip.info { cursor: pointer; min-height: 30px; }
+  .chip.info { cursor: pointer; min-height: 44px; }
+  .chip[aria-expanded="true"] svg { transform: rotate(180deg); }
   .chip.info:hover { border-color: var(--accent); }
   .chip.selected { border-color: var(--accent); background: var(--selected-bg); color: var(--accent); }
   .chip.mastery { border-color: var(--accent); background: var(--selected-bg); color: var(--accent); font-weight: 600; }

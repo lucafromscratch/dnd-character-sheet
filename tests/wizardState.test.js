@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { SPELLS } from '../src/lib/dataAccess.js'
 import { createDraft, autofillDraft, finalScores, resetClassChoices, STEPS } from '../src/lib/characterBuilder.js'
-import { updateProgression, wizardState } from '../src/components/wizard/wizardState.js'
+import { assignScore, updateProgression, wizardState } from '../src/components/wizard/wizardState.js'
 
 const complete = (classId = 'fighter') =>
   autofillDraft({ ...createDraft(), speciesId: 'dwarf', classId, backgroundId: 'soldier' }, SPELLS)
@@ -89,5 +89,24 @@ describe('Navigazione della creazione guidata', () => {
     draft.asi[4].a = 'str'
     expect(scores().str).toBe(base.str + 2)
     expect(wizardState(draft, 'class', STEPS).errors.class).not.toContain('asi:4')
+  })
+})
+
+describe('assegnazione della serie standard', () => {
+  it('scambia due valori senza alterare la bozza originale', () => {
+    const scores = { str: 15, dex: 8, int: 10 }
+    expect(assignScore(scores, 'str', 8)).toEqual({ str: 8, dex: 15, int: 10 })
+    expect(scores.str).toBe(15)
+  })
+
+  it('sposta un valore già usato su una caratteristica libera', () => {
+    expect(assignScore({ str: 15 }, 'dex', 15)).toEqual({ dex: 15 })
+  })
+
+  it('consente di sostituire, confermare o liberare un valore', () => {
+    const scores = { str: 15 }
+    expect(assignScore(scores, 'str', 10)).toEqual({ str: 10 })
+    expect(assignScore(scores, 'str', 15)).toEqual(scores)
+    expect(assignScore(scores, 'str', null)).toEqual({})
   })
 })

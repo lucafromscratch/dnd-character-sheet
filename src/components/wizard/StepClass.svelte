@@ -1,10 +1,9 @@
 <script>
-  import { createEventDispatcher } from 'svelte'
   import { t, format, abilityName, skillName } from '../../i18n/index.js'
   import { CLASSES, EPIC_BOONS, FIGHTING_STYLES, MANEUVERS, SKILLS, getClass, getFeat, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import { hasValidFeatChoices, resetClassChoices, getRequirements, masteryOptions, classSkillOptions, takenSkills, toolChoiceOptions, eligibleGeneralFeats } from '../../lib/characterBuilder.js'
   import { updateProgression } from './wizardState.js'
-  import Choice from './Choice.svelte'
+  import Choice from '../ui/Choice.svelte'
   import Section from './Section.svelte'
   import NumberStepper from './NumberStepper.svelte'
   import InfoList from './InfoList.svelte'
@@ -12,7 +11,6 @@
 
   export let draft
   export let spells
-  const dispatch = createEventDispatcher()
   const withToolReferences = (options) => options.map((option) => ({
     ...option,
     reference: { type: 'tool', id: option.value.split(':')[0] },
@@ -95,7 +93,7 @@
         uid: `${feature.id}-${feature.level}`,
         id: feature.id,
         title: feature.name,
-        reference: classFeature ? { type: 'classFeature', id: classFeature.id } : subclassFeature ? { type: 'subclassFeature', id: subclassFeature.id } : null,
+        description: record?.description,
         controls,
         asi,
         featChoice: selectedFeat
@@ -157,8 +155,10 @@
       } else {
         draft = { ...draft, profChoices: { ...draft.profChoices, [featureId]: { ...draft.profChoices[featureId], [kind === 'prof-skill' ? 'skill' : 'tool']: value[0] ?? '' } } }
       }
-    } else if (id === 'class-skills') draft = { ...draft, classSkills: value }
-    else if (id === 'class-tools') draft = { ...draft, toolChoices: value }
+    } else if (id === 'class-skills') {
+      const expertise = draft.expertise.filter(skill => value.includes(skill) || !draft.classSkills.includes(skill))
+      draft = { ...draft, classSkills: value, expertise }
+    } else if (id === 'class-tools') draft = { ...draft, toolChoices: value }
   }
   const setFeatChoices = ({ selectionKey, selections }) => {
     draft = { ...draft, featChoices: { ...(draft.featChoices ?? {}), [selectionKey]: selections } }
@@ -178,11 +178,10 @@
 </script>
 
 <div class="step">
-  <Choice collapsible issue="class" heading={$t('wizard.chooseClass')}
+  <Choice issue="class" heading={$t('wizard.chooseClass')}
     label={$t('wizard.class')} value={draft.classId}
     options={CLASSES.map((c) => ({ value: c.id, label: c.name, hint: `${$t('wizard.hitDie')} ${c.hitDie}`, reference: { type: 'class', id: c.id } }))}
     on:change={(e) => pickClass(e.detail)}
-    on:manualLookup={(event) => dispatch('manualLookup', event.detail)}
   />
 
   {#if cls}
@@ -205,7 +204,7 @@
                 </span>
               </summary>
               <InfoList items={group.items}
-                on:selectionChange={updateSelection} on:manualLookup={(event) => dispatch('manualLookup', event.detail)} />
+                on:selectionChange={updateSelection} />
               {#each group.items as item (item.uid)}
                 {#if item.featChoice?.feat?.choices?.length}
                   <FeatChoiceFields
@@ -227,15 +226,11 @@
     </Section>
 
     <Section issue="equipment" title={$t('wizard.startingEquipment')}>
-      <div class="options" role="radiogroup" aria-label={$t('wizard.startingEquipment')}>
-        {#each cls.startingEquipment as option}
-          <button type="button" role="radio" class="pick option" class:selected={draft.equipment === option.id} aria-checked={draft.equipment === option.id}
-            on:click={() => draft = { ...draft, equipment: option.id }}>
-            <strong>{option.id.toUpperCase()}</strong>
-            <span>{option.items ? itemsText(option) : format($t('wizard.goldOnly'), { gold: option.gold })}</span>
-          </button>
-        {/each}
-      </div>
+      <Choice label={$t('wizard.startingEquipment')} value={draft.equipment}
+        options={cls.startingEquipment.map(option => ({
+          value: option.id, label: option.id.toUpperCase(),
+          detail: option.items ? itemsText(option) : format($t('wizard.goldOnly'), { gold: option.gold }),
+        }))} on:change={event => draft = { ...draft, equipment: event.detail }} />
     </Section>
   {/if}
 </div>
@@ -246,9 +241,6 @@
   .level-gains { display: grid; gap: 6px; }
   .level-gain { padding-bottom: 4px; border-top: 1px solid var(--border); min-width: 0; }
   summary { padding: 14px 0; font: 600 15px/1.4 var(--font-body); cursor: pointer; }
-  summary span { float: right; color: var(--accent); font-size: 13px; }
+  summary span { float: right; color: var(--warning); font-size: 13px; }
   summary .done { color: var(--success); }
-  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr)); gap: 8px; }
-  .option { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 8px; padding: 10px 12px; }
-  .option span { font-size: 13px; line-height: 1.45; color: var(--text-muted); }
 </style>

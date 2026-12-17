@@ -2,12 +2,9 @@
   import { createEventDispatcher, onMount, tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { character } from '../../stores/character.js'
-  import { distanceUnit } from '../../stores/distance.js'
-  import { formatDistance } from '../../lib/distance.js'
   import { normalizeCharacter } from '../../lib/characterModel.js'
   import { getBackground, getClass, getSpecies, getTrait, getFeat, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
   import { createDraft, buildCharacter, autofillDraft } from '../../lib/characterBuilder.js'
-  import { buildReferenceEntries } from '../../lib/reference.js'
   import { wizardState } from './wizardState.js'
   import Modal from '../ui/Modal.svelte'
   import ReferenceTab from '../tabs/ReferenceTab.svelte'
@@ -28,7 +25,6 @@
   let sidebar
   let summaryOpen = false
   let manualOpen = false
-  let manualRequest = null
 
   onMount(async () => { spells = await loadSpells() })
 
@@ -52,10 +48,6 @@
   $: manualQuery = step === 'species' ? getSpecies(draft.speciesId)?.name ?? ''
     : step === 'class' ? getClass(draft.classId)?.name ?? ''
       : step === 'background' ? getBackground(draft.backgroundId)?.name ?? '' : ''
-  $: manualDetailTitle = manualRequest
-    ? buildReferenceEntries(spells).find((entry) => entry.id === `${manualRequest.type}:${manualRequest.id}`)?.name ?? ''
-    : $t('wizard.manualTitle')
-
   async function goTo(target) {
     summaryOpen = false
     step = target
@@ -73,7 +65,7 @@
     const field = content.querySelector(`[data-issue~="${CSS.escape(code)}"]`) ?? content
     const details = field.closest('details')
     if (details) details.open = true
-    const control = field.querySelector('input:enabled, select:enabled') ?? field.querySelector('button:enabled:not(.manual-info)')
+    const control = field.querySelector('input:enabled') ?? field.querySelector('button:enabled:not(.manual-info)')
     const focus = control ?? field
     focus.focus({ preventScroll: true })
     focus.scrollIntoView({ block: 'center' })
@@ -86,10 +78,6 @@
     dispatch('finish')
   }
   const autofill = () => { draft = { ...autofillDraft(draft, spells), name: draft.name } }
-  const openManual = (request = null) => {
-    manualRequest = request
-    manualOpen = true
-  }
 </script>
 
 <div class="wizard">
@@ -106,7 +94,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2Z"/></svg>
         <span>{$t('wizard.summary')}</span>
       </button>
-      <button type="button" class="tool" on:click={() => openManual()} aria-label={$t('wizard.consultManual')} title={$t('wizard.consultManual')}>
+      <button type="button" class="tool" on:click={() => manualOpen = true} aria-label={$t('wizard.consultManual')} title={$t('wizard.consultManual')}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16ZM4 5.5v16M8 7h8M8 11h8" /></svg>
         <span>{$t('appSection.encyclopedia')}</span>
       </button>
@@ -132,11 +120,11 @@
 
   <div class="workspace">
     <section class="content" bind:this={content} tabindex="-1" aria-label={$t(`wizard.steps.${step}`)}>
-      {#if step === 'species'}<StepSpecies bind:draft {spells} on:manualLookup={(event) => openManual(event.detail)} />
-      {:else if step === 'class'}<StepClass bind:draft {spells} on:manualLookup={(event) => openManual(event.detail)} />
-      {:else if step === 'background'}<StepBackground bind:draft {spells} on:manualLookup={(event) => openManual(event.detail)} />
+      {#if step === 'species'}<StepSpecies bind:draft {spells} />
+      {:else if step === 'class'}<StepClass bind:draft {spells} />
+      {:else if step === 'background'}<StepBackground bind:draft {spells} />
       {:else if step === 'abilities'}<StepAbilities bind:draft />
-      {:else if step === 'spells'}<StepSpells bind:draft {spells} on:manualLookup={(event) => openManual(event.detail)} />
+      {:else if step === 'spells'}<StepSpells bind:draft {spells} />
       {:else if preview}<StepReview bind:draft {preview} {steps} on:navigate={(event) => goTo(event.detail)} />
       {/if}
     </section>
@@ -165,14 +153,8 @@
 {/if}
 
 {#if manualOpen}
-  <Modal wide title={manualDetailTitle} overlayLevel={1500} on:close={() => manualOpen = false}>
-    <ReferenceTab
-      initialType={manualRequest?.type ?? manualType}
-      initialQuery={manualRequest?.query ?? manualQuery}
-      initialEntryId={manualRequest ? `${manualRequest.type}:${manualRequest.id}` : ''}
-      detailOnly={Boolean(manualRequest)}
-      detailDescription={manualRequest?.range ? format($t('wizard.darkvision'), { distance: formatDistance(`${manualRequest.range} m`, $distanceUnit) }) : ''}
-    />
+  <Modal wide title={$t('wizard.manualTitle')} on:close={() => manualOpen = false}>
+    <ReferenceTab initialType={manualType} initialQuery={manualQuery} />
   </Modal>
 {/if}
 
@@ -194,7 +176,7 @@
   .progress span { display: block; height: 100%; background: var(--accent); }
   .workspace { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 20px var(--gutter) 26px; }
   .content { min-width: 0; overflow-wrap: anywhere; outline: none; container-type: inline-size; }
-  .content :global(:is(button, input, select, summary)) { scroll-margin-block: 86px 120px; }
+  .content :global(:is(button, input, summary)) { scroll-margin-block: 86px 120px; }
   .actions { bottom: 0; display: flex; align-items: center; gap: 10px; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
   .status { flex: 1; text-align: center; }
   .missing { padding: 4px; color: var(--text-muted); font-weight: 500; text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -224,7 +206,7 @@
     .line { height: 1px; flex: 1; background: var(--border); }
     .line.past { background: var(--accent); }
     .workspace { padding-block: 28px 40px; }
-    .content :global(:is(button, input, select, summary)) { scroll-margin-block: 150px 92px; }
+    .content :global(:is(button, input, summary)) { scroll-margin-block: 150px 92px; }
     .actions { padding-block: 14px; }
     .actions .btn { padding-inline: 26px; }
     .forward { flex: 0 0 auto; min-width: 170px; }
@@ -249,6 +231,6 @@
   }
   @media (max-height: 540px) {
     .topbar, aside { position: static; max-height: none; }
-    .content :global(:is(button, input, select, summary)) { scroll-margin-top: 12px; }
+    .content :global(:is(button, input, summary)) { scroll-margin-top: 12px; }
   }
 </style>

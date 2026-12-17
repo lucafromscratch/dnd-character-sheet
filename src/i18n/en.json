@@ -56,6 +56,12 @@
     "armor": "Armor Class keeps its saved value."
   },
   "common": {
+    "remove": "Remove",
+    "infoAbout": "About {name}",
+    "readEntry": "Read in the manual",
+    "edit": "Edit",
+    "scoreHint": "Choose a score and an ability in either order. If the score is already assigned, the two scores swap.",
+    "available": "Available",
     "delete": "Delete",
     "cancel": "Cancel",
     "confirm": "Confirm",

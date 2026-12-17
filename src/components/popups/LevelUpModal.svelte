@@ -3,13 +3,14 @@
   import { createEventDispatcher, onMount } from 'svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { t, format, className, abilityName } from '../../i18n/index.js'
-  import { CLASSES, getClass } from '../../lib/dataAccess.js'
+  import { CLASSES, getClass, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import {
     levelUpDraft, multiclassDraft, firstClassDraft, multiclassOptions, hpGain, applyLevelUp, validateLevelUp, newFeatures,
     totalLevel, removeClassPatch,
   } from '../../lib/levelUp.js'
   import Modal from '../ui/Modal.svelte'
-  import Choice from '../wizard/Choice.svelte'
+  import InfoRow from '../ui/InfoRow.svelte'
+  import Choice from '../ui/Choice.svelte'
   import Section from '../wizard/Section.svelte'
   import ClassChoices from '../wizard/ClassChoices.svelte'
 
@@ -69,7 +70,7 @@
         {#if multipleClasses || newTarget}
           <Section title={$t('levelUp.pickClass')}>
             <Choice label={$t('levelUp.existingClasses')} value={target}
-              options={c.classes.map((e) => ({ value: e.classId, label: format($t('levelUp.goesTo'), { name: className(e.classId), from: e.level, to: e.level + 1 }) }))}
+              options={c.classes.map((e) => ({ value: e.classId, reference: { type: 'class', id: e.classId }, label: format($t('levelUp.goesTo'), { name: className(e.classId), from: e.level, to: e.level + 1 }) }))}
               on:change={(e) => pick(e.detail)} />
           </Section>
         {/if}
@@ -77,13 +78,13 @@
           <details class="newclass" open={newTarget}>
             <summary>{$t('levelUp.addNewClass')}</summary>
             <Choice compact label={$t('levelUp.newClass')} value={target}
-              options={options.map((o) => ({ value: o.cls.id, label: o.cls.name, hint: o.allowed ? '' : requirement(o.cls), disabled: !o.allowed }))}
+              options={options.map((o) => ({ value: o.cls.id, reference: { type: 'class', id: o.cls.id }, label: o.cls.name, hint: o.allowed ? '' : requirement(o.cls), disabled: !o.allowed }))}
               on:change={(e) => pick(e.detail)} />
           </details>
         {/if}
       {:else}
         <Section title={$t('levelUp.firstClass')}>
-          <Choice compact label={$t('levelUp.firstClass')} value={target} options={CLASSES.map((cl) => ({ value: cl.id, label: cl.name }))}
+          <Choice compact label={$t('levelUp.firstClass')} value={target} options={CLASSES.map((cl) => ({ value: cl.id, reference: { type: 'class', id: cl.id }, label: cl.name }))}
             on:change={(e) => pick(e.detail)} />
         </Section>
       {/if}
@@ -105,7 +106,14 @@
 
         <Section title={$t('levelUp.newFeatures')}>
           {#if gained.length}
-            <ul class="gained">{#each gained as f}<li>{f.name}</li>{/each}</ul>
+            {#each gained as feature}
+              {@const record = findFeature(feature.id, target) ?? findSubclassFeature(feature.id)}
+              {#if record?.description}
+                <InfoRow title={feature.name} description={record.description} />
+              {:else}
+                <strong>{feature.name}</strong>
+              {/if}
+            {/each}
           {:else}<p class="none">{$t('levelUp.nothingNew')}</p>{/if}
           {#if spellcaster}<p class="none">{$t('levelUp.spellsReminder')}</p>{/if}
         </Section>
@@ -139,7 +147,6 @@
   .newclass[open] { padding-bottom: 12px; }
   .roll { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .roll input { width: 96px; min-height: 44px; text-align: center; font-size: 16px; }
-  .gained { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
   .none { margin: 0; color: var(--text-muted); font-size: 13px; }
   .missing { margin: 0; text-align: center; color: var(--text-muted); font-size: 13px; }
   .manage { padding: 8px 0; }

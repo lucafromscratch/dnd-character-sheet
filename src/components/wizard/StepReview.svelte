@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { createEventDispatcher } from 'svelte'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
@@ -24,13 +25,12 @@
         <span>{$t('wizard.name')}</span>
         <input type="text" bind:value={draft.name} placeholder={$t('wizard.namePlaceholder')} autocomplete="off" />
       </label>
-      <label class="field-row">
+      <div class="field-row">
         <span>{$t('wizard.alignment')}</span>
-        <select bind:value={draft.alignment}>
-          <option value="">{$t('wizard.noAlignment')}</option>
-          {#each rules.alignments as a}<option value={a.id}>{a.name}</option>{/each}
-        </select>
-      </label>
+        <Choice compact label={$t('wizard.alignment')} value={draft.alignment ?? ''}
+          options={[{ value: '', label: $t('wizard.noAlignment') }, ...rules.alignments.map(a => ({ value: a.id, label: a.name }))]}
+          on:change={event => draft.alignment = event.detail} />
+      </div>
     </div>
   </Section>
 
@@ -63,10 +63,10 @@
 <style>
   .step { display: grid; gap: 14px; }
   .edit-links { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .identity { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+  .identity { display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
   .field-row { min-width: 0; display: grid; gap: 6px; }
   .field-row span { font-size: 13px; color: var(--text-muted); font-weight: 600; }
-  .field-row input, .field-row select { min-width: 0; width: 100%; min-height: 48px; font-size: 16px; }
+  .field-row input { min-width: 0; width: 100%; min-height: 48px; font-size: 16px; }
   .sheet { padding: 16px; display: grid; gap: 12px; }
   .sheet h3 { margin: 0; font-size: 22px; }
   .line { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }

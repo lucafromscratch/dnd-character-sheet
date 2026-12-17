@@ -4,15 +4,17 @@
   import {
     ABILITY_IDS, getRequirements, classSkillOptions, takenSkills, toolChoiceOptions, masteryOptions, pruneDraft, skillConflicts, eligibleGeneralFeats,
   } from '../../lib/characterBuilder.js'
-  import Choice from './Choice.svelte'
+  import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import Section from './Section.svelte'
-  import InfoList from './InfoList.svelte'
+  import InfoRow from '../ui/InfoRow.svelte'
   import FeatChoiceFields from './FeatChoiceFields.svelte'
 
   // Scelte che una classe richiede: sottoclasse, abilità, strumenti, maestria, padronanze, stili, manovre,
   // aumenti dei punteggi e dono epico. Serve sia alla creazione sia al passaggio di livello e al multiclasse:
   // `getRequirements` conta solo ciò che è nuovo rispetto al livello di partenza della bozza.
+  const toolOptions = groups => toolChoiceOptions(groups).map(option => ({ ...option, reference: { type: 'tool', id: option.value.split(':')[0] } }))
+
   export let draft
   export let showMasteries = true
 
@@ -27,7 +29,7 @@
   }) ?? []
   $: expertisePool = expertiseChoiceOptions.length ? expertiseChoiceOptions : proficient
   $: expertiseOpts = expertisePool.map((id) => ({ value: id, label: skillName(id), disabled: (draft.knownExpertise ?? []).includes(id) }))
-  $: masteryOpts = cls ? masteryOptions(cls.id, draft.knownMasteries ?? []).map((w) => ({ value: w.id, label: w.name, hint: `${w.damage} ${w.damageType}` })) : []
+  $: masteryOpts = cls ? masteryOptions(cls.id, draft.knownMasteries ?? []).map((w) => ({ value: w.id, label: w.name, reference: { type: 'weapon', id: w.id }, hint: `${w.damage} ${w.damageType}` })) : []
   $: styleTaken = [...Object.values(draft.styles), ...(draft.knownStyles ?? [])]
 
   const setLevelDraft = (patch) => { draft = pruneDraft({ ...draft, ...patch }) }
@@ -52,7 +54,7 @@
   {#if req.chooseSubclass}
     <Section title={$t('wizard.subclass')} count={draft.subclassId ? '1/1' : '0/1'} done={Boolean(draft.subclassId)}>
       <Choice label={$t('wizard.subclass')} value={draft.subclassId}
-        options={req.progression.subclassOptions.map((s) => ({ value: s.id, label: s.name }))} on:change={(e) => setSubclass(e.detail)} />
+        options={req.progression.subclassOptions.map((s) => ({ value: s.id, label: s.name, reference: { type: 'subclass', id: s.id } }))} on:change={(e) => setSubclass(e.detail)} />
     </Section>
   {/if}
 
@@ -68,7 +70,7 @@
 
   {#if req.toolChoice}
     <Section title={$t('wizard.toolChoice')} count={`${draft.toolChoices.length}/${req.toolChoice.count}`} done={draft.toolChoices.length === req.toolChoice.count}>
-      <Multi label={$t('wizard.toolChoice')} options={toolChoiceOptions(req.toolChoice.groups)} value={draft.toolChoices} max={req.toolChoice.count}
+      <Multi label={$t('wizard.toolChoice')} options={toolOptions(req.toolChoice.groups)} value={draft.toolChoices} max={req.toolChoice.count}
         on:change={(e) => draft = { ...draft, toolChoices: e.detail }} />
     </Section>
   {/if}
@@ -79,7 +81,7 @@
       {#if need.type === 'skill'}
         {@const skillOptions = (need.options === 'any' ? SKILLS.map((item) => item.id) : need.options ?? []).map((id) => ({ value: id, label: skillName(id), disabled: proficient.includes(id) }))}
         {#if (need.count ?? 1) > 1}
-          <Multi compact label={$t('wizard.skill')} options={skillOptions} value={draft.profChoices[f.id]?.skills ?? []} max={need.count}
+          <Multi label={$t('wizard.skill')} options={skillOptions} value={draft.profChoices[f.id]?.skills ?? []} max={need.count}
             on:change={(e) => setProf(f.id, { skills: e.detail })} />
         {:else}
           <Choice compact label={$t('wizard.skill')} value={draft.profChoices[f.id]?.skill ?? ''}
@@ -93,7 +95,7 @@
           on:change={(e) => setProf(f.id, { skill: e.detail })} />
       {/if}
       {#if need.tools}
-        <Choice compact label={$t('wizard.tool')} value={draft.profChoices[f.id]?.tool ?? ''} options={toolChoiceOptions(['artisan'])}
+        <Choice compact label={$t('wizard.tool')} value={draft.profChoices[f.id]?.tool ?? ''} options={toolOptions(['artisan'])}
           on:change={(e) => setProf(f.id, { tool: e.detail })} />
       {/if}
     </Section>
@@ -118,21 +120,15 @@
   {#each req.styleFeatures as f (f.id)}
     <Section title={featureName(f.id)} count={draft.styles[f.id] ? '1/1' : '0/1'} done={Boolean(draft.styles[f.id])}>
       <Choice compact label={featureName(f.id)} value={draft.styles[f.id] ?? ''}
-        options={FIGHTING_STYLES.map((s) => ({ value: s.id, label: s.name, disabled: styleTaken.includes(s.id) && draft.styles[f.id] !== s.id }))}
+        options={FIGHTING_STYLES.map((s) => ({ value: s.id, label: s.name, reference: { type: 'feat', id: s.id }, disabled: styleTaken.includes(s.id) && draft.styles[f.id] !== s.id }))}
         on:change={(e) => draft = { ...draft, styles: { ...draft.styles, [f.id]: e.detail } }} />
-      {@const style = draft.styles[f.id] ? FIGHTING_STYLES.find((x) => x.id === draft.styles[f.id]) : null}
-      {#if style?.description}<InfoList items={[{ title: style.name, text: style.description }]} />{/if}
     </Section>
   {/each}
 
   {#if req.maneuvers > 0}
     <Section title={$t('wizard.maneuvers')} count={`${draft.maneuvers.length}/${req.maneuvers}`} done={draft.maneuvers.length === req.maneuvers}>
-      <Multi label={$t('wizard.maneuvers')} options={MANEUVERS.map((m) => ({ value: m.id, label: m.name }))} value={draft.maneuvers} max={req.maneuvers}
+      <Multi label={$t('wizard.maneuvers')} options={MANEUVERS.map((m) => ({ value: m.id, label: m.name, reference: { type: 'rule', id: m.id } }))} value={draft.maneuvers} max={req.maneuvers}
         on:change={(e) => draft = { ...draft, maneuvers: e.detail }} />
-      {@const selectedManeuvers = draft.maneuvers.map((id) => MANEUVERS.find((maneuver) => maneuver.id === id)).filter(Boolean)}
-      {#if selectedManeuvers.length}
-        <InfoList items={selectedManeuvers.map((maneuver) => ({ title: maneuver.name, text: maneuver.description }))} />
-      {/if}
     </Section>
   {/if}
 
@@ -142,10 +138,9 @@
     <Section title={format($t('wizard.asiAtLevel'), { level })} count={pick.choice === 'feat' ? (pick.feat ? '✓' : '0/1') : pick.a && (pick.mode === 'plus2' || (pick.b && pick.b !== pick.a)) ? '✓' : '0/1'}
       done={pick.choice === 'feat' ? Boolean(pick.feat) : Boolean(pick.a && (pick.mode === 'plus2' || (pick.b && pick.b !== pick.a)))}>
       <Choice compact label={$t('reference.types.feat')} value={pick.choice === 'feat' ? (pick.feat ?? '') : 'asi'}
-        options={[{ value: 'asi', label: $t('wizard.asi') }, ...generalFeats.map((feat) => ({ value: feat.id, label: feat.name }))]}
+        options={[{ value: 'asi', label: $t('wizard.asi') }, ...generalFeats.map((feat) => ({ value: feat.id, label: feat.name, reference: { type: 'feat', id: feat.id } }))]}
         on:change={(e) => setAsiSelection(level, e.detail)} />
       {#if pick.choice === 'feat'}
-        {#if selectedFeat?.description}<InfoList items={[{ title: selectedFeat.name, text: selectedFeat.description }]} />{/if}
         {#if selectedFeat?.choices?.length}
           <FeatChoiceFields
             feat={selectedFeat}
@@ -160,7 +155,7 @@
         {/if}
       {:else}
       {@const asiFeature = findFeature('asi')}
-      {#if asiFeature?.description}<InfoList items={[{ title: asiFeature.name, text: asiFeature.description }]} />{/if}
+      {#if asiFeature?.description}<InfoRow title={asiFeature.name} description={asiFeature.description} />{/if}
       <Choice compact label={$t('wizard.asi')} value={pick.mode}
         options={[{ value: 'plus2', label: '+2' }, { value: 'split', label: '+1 / +1' }]} on:change={(e) => setAsi(level, { mode: e.detail })} />
       <div class="asi-row">
@@ -176,7 +171,7 @@
 
   {#if req.epicBoon}
     <Section title={$t('wizard.epicBoon')} count={draft.boon ? '1/1' : '0/1'} done={Boolean(draft.boon)}>
-      <Choice label={$t('wizard.epicBoon')} value={draft.boon} options={EPIC_BOONS.map((b) => ({ value: b.id, label: b.name }))}
+      <Choice label={$t('wizard.epicBoon')} value={draft.boon} options={EPIC_BOONS.map((b) => ({ value: b.id, label: b.name, reference: { type: 'feat', id: b.id } }))}
         on:change={(e) => draft = { ...draft, boon: e.detail }} />
       {@const boon = draft.boon ? getFeat(draft.boon) : null}
       {#if boon?.choices?.length}

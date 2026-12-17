@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { v4 as uuidv4 } from 'uuid'
   import { character, updateCharacter } from '../../stores/character.js'
   import { getSpellSaveDC, getSpellAttackBonus, formatMod } from '../../lib/dndCalc.js'
@@ -185,9 +186,9 @@
     <div class="grid-2col gap-m mb-s">
       <div><span class="field-label">{$t('spells.fieldName')}</span><input class="fill" value={editingSpell.name} on:change={(e) => updateSpell(editingSpell.id, { name: e.target.value })} /></div>
       <div><span class="field-label">{$t('spells.fieldLevel')}</span>
-        <select class="fill" value={editingSpell.level} on:change={(e) => updateSpell(editingSpell.id, { level: Number(e.target.value) })}>
-          {#each LEVEL_LABELS as lbl, i}<option value={i}>{lbl}</option>{/each}
-        </select>
+        <Choice compact label={$t('spells.fieldLevel')} value={editingSpell.level}
+          options={LEVEL_LABELS.map((label, value) => ({ value, label }))}
+          on:change={event => updateSpell(editingSpell.id, { level: event.detail })} />
       </div>
       <div><span class="field-label">{$t('spells.fieldSchool')}</span><input class="fill" value={editingSpell.school} on:change={(e) => updateSpell(editingSpell.id, { school: e.target.value })} /></div>
       <div><span class="field-label">{$t('spells.fieldCastingTime')}</span><input class="fill" value={editingSpell.castingTime} on:change={(e) => updateSpell(editingSpell.id, { castingTime: e.target.value })} placeholder={$t('spells.placeholderCastingTime')} /></div>

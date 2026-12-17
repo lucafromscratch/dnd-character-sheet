@@ -56,6 +56,12 @@
     "armor": "La classe armatura conserva il valore salvato."
   },
   "common": {
+    "remove": "Rimuovi",
+    "infoAbout": "Informazioni su {name}",
+    "readEntry": "Consulta nel manuale",
+    "edit": "Modifica",
+    "scoreHint": "Tocca un punteggio e una caratteristica, in qualsiasi ordine. Se il valore è già assegnato, i punteggi si scambiano.",
+    "available": "Libero",
     "delete": "Elimina",
     "cancel": "Annulla",
     "confirm": "Conferma",

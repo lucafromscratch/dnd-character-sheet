@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { characterLabel } from '../../lib/characterCatalog.js'
   import { getBackground, BACKGROUNDS } from '../../lib/dataAccess.js'
@@ -40,16 +41,13 @@
   <div class="card pad">
     <div class="section-title">{$t('biography.background')}</div>
     <div class="background-editor">
-      <label class="field-label" for="background-select">{$t('biography.backgroundSelectLabel')}</label>
-      <select class="fill" id="background-select" value={c.backgroundId} on:change={(e) => updateCharacter({ backgroundId: e.target.value })}>
-        <option value="">{$t('biography.backgroundNone')}</option>
-        {#if c.backgroundId && !background}
-          <option value={c.backgroundId}>{characterLabel(c, 'backgrounds', c.backgroundId)}</option>
-        {/if}
-        {#each BACKGROUNDS as bg}
-          <option value={bg.id}>{backgroundName(bg.id, $locale)}</option>
-        {/each}
-      </select>
+      <span class="field-label">{$t('biography.backgroundSelectLabel')}</span>
+      <Choice label={$t('biography.backgroundSelectLabel')} value={c.backgroundId ?? ''}
+        options={[
+          { value: '', label: $t('biography.backgroundNone') },
+          ...(c.backgroundId && !background ? [{ value: c.backgroundId, label: characterLabel(c, 'backgrounds', c.backgroundId) }] : []),
+          ...BACKGROUNDS.map(bg => ({ value: bg.id, label: backgroundName(bg.id, $locale), reference: { type: 'background', id: bg.id } })),
+        ]} on:change={event => updateCharacter({ backgroundId: event.detail })} />
     </div>
     {#if background}
       <div class="background-block">

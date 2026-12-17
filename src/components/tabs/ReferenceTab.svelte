@@ -1,31 +1,20 @@
 <script>
-  import { onMount } from 'svelte'
+  import Choice from '../ui/Choice.svelte'
   import { t, format } from '../../i18n/index.js'
-  import { loadSpells } from '../../lib/dataAccess.js'
+  import { SPELLS } from '../../lib/dataAccess.js'
   import { buildReferenceEntries, filterReference, REFERENCE_TYPES, REFERENCE_OVERVIEWS } from '../../lib/reference.js'
 
   export let initialType = 'all'
   export let initialQuery = ''
-  export let initialEntryId = ''
-  export let detailOnly = false
-  export let detailDescription = ''
+  export let article = null
 
   const PAGE_SIZE = 40
-  let spells = []
   let query = initialQuery
   let type = initialType
   let limit = PAGE_SIZE
-  let selected = null
+  let selected = article
 
-  onMount(async () => {
-    spells = await loadSpells()
-    if (initialEntryId) {
-      const entry = buildReferenceEntries(spells, $t).find((entry) => entry.id === initialEntryId) ?? null
-      selected = entry && detailDescription ? { ...entry, description: detailDescription } : entry
-    }
-  })
-
-  $: entries = buildReferenceEntries(spells, $t)
+  $: entries = article ? [] : buildReferenceEntries(SPELLS, $t)
   $: results = filterReference(entries, { query, type })
   $: visible = results.slice(0, limit)
   $: overview = type === 'all' ? null : REFERENCE_OVERVIEWS[type]
@@ -35,68 +24,60 @@
 
 <div class="reference">
   {#if selected}
-    {#if !detailOnly}
+    {#if !article}
       <button type="button" class="btn reference-back" on:click={() => selected = null}>
         ← {format($t('reference.backToCategory'), { category: $t(`reference.types.${selected.type}`) })}
       </button>
     {/if}
     <article class="reference-detail">
-      {#if detailOnly}
-        {#if selected.description}
-          <p class="reference-description">{selected.description}</p>
-        {:else}
-          <p class="reference-description note-empty">{$t('common.noDescription')}</p>
-        {/if}
-      {:else}
-        <nav class="reference-breadcrumb" aria-label={$t('reference.breadcrumb')}>
-          <span>{$t('appSection.encyclopedia')}</span><span aria-hidden="true">›</span>
-          <span>{$t(`reference.types.${selected.type}`)}</span><span aria-hidden="true">›</span>
-          <strong>{selected.name}</strong>
-        </nav>
-        <header class="reference-detail-head">
-          <p class="reference-sub">{selected.subtitle}{#if selected.page} · {$t('reference.page')} {selected.page}{/if}</p>
-          <h2>{selected.name}</h2>
-        </header>
-        {#if selected.fields.length}
-          <dl class="reference-fields">
-            {#each selected.fields as field}
-              <dt>{field.label}</dt><dd>{field.value}</dd>
-            {/each}
-          </dl>
-        {/if}
-        {#if selected.description}
-          <p class="reference-description">{selected.description}</p>
-        {/if}
-        {#if selected.sections?.length}
-          <div class="reference-sections">
-            {#each selected.sections as section}
-              <details class="reference-section">
-                <summary>{section.title}</summary>
-                {#if section.fields?.length}
-                  <dl class="reference-fields level-fields">
-                    {#each section.fields as field}
-                      <dt>{field.label}</dt><dd>{field.value}</dd>
-                    {/each}
-                  </dl>
-                {/if}
-                {#if section.description}<p class="reference-description">{section.description}</p>{/if}
-                {#if section.children?.length}
-                  <div class="reference-children">
-                    {#each section.children as child}
-                      <section class="reference-child">
-                        <h4>{child.title}</h4>
-                        {#if child.description}<p class="reference-description">{child.description}</p>{/if}
-                      </section>
-                    {/each}
-                  </div>
-                {/if}
-              </details>
-            {/each}
-          </div>
-        {/if}
-        {#if !selected.description && !selected.fields.length && !selected.sections?.length}
-          <p class="reference-description note-empty">{$t('common.noDescription')}</p>
-        {/if}
+      <nav class="reference-breadcrumb" aria-label={$t('reference.breadcrumb')}>
+        <span>{$t('appSection.encyclopedia')}</span><span aria-hidden="true">›</span>
+        <span>{$t(`reference.types.${selected.type}`)}</span><span aria-hidden="true">›</span>
+        <strong>{selected.name}</strong>
+      </nav>
+      <header class="reference-detail-head">
+        <p class="reference-sub">{selected.subtitle}{#if selected.page} · {$t('reference.page')} {selected.page}{/if}</p>
+        <h2>{selected.name}</h2>
+      </header>
+      {#if selected.fields.length}
+        <dl class="reference-fields">
+          {#each selected.fields as field}
+            <dt>{field.label}</dt><dd>{field.value}</dd>
+          {/each}
+        </dl>
+      {/if}
+      {#if selected.description}
+        <p class="reference-description">{selected.description}</p>
+      {/if}
+      {#if selected.sections?.length}
+        <div class="reference-sections">
+          {#each selected.sections as section}
+            <details class="reference-section">
+              <summary>{section.title}</summary>
+              {#if section.fields?.length}
+                <dl class="reference-fields level-fields">
+                  {#each section.fields as field}
+                    <dt>{field.label}</dt><dd>{field.value}</dd>
+                  {/each}
+                </dl>
+              {/if}
+              {#if section.description}<p class="reference-description">{section.description}</p>{/if}
+              {#if section.children?.length}
+                <div class="reference-children">
+                  {#each section.children as child}
+                    <section class="reference-child">
+                      <h4>{child.title}</h4>
+                      {#if child.description}<p class="reference-description">{child.description}</p>{/if}
+                    </section>
+                  {/each}
+                </div>
+              {/if}
+            </details>
+          {/each}
+        </div>
+      {/if}
+      {#if !selected.description && !selected.fields.length && !selected.sections?.length}
+        <p class="reference-description note-empty">{$t('common.noDescription')}</p>
       {/if}
     </article>
   {:else}
@@ -105,18 +86,9 @@
         class="field reference-search" type="search" bind:value={query} autocomplete="off" enterkeyhint="search"
         placeholder={$t('reference.search')} aria-label={$t('reference.search')}
       />
-      <select class="category" aria-label={$t('reference.filter')} bind:value={type}>
-        {#each ['all', ...REFERENCE_TYPES] as value}
-          <option {value}>{$t(`reference.types.${value}`)}</option>
-        {/each}
-      </select>
-      <div class="chips" role="group" aria-label={$t('reference.filter')}>
-        {#each ['all', ...REFERENCE_TYPES] as value}
-          <button type="button" class="chip" class:active={type === value} aria-pressed={type === value} on:click={() => type = value}>
-            {$t(`reference.types.${value}`)}
-          </button>
-        {/each}
-      </div>
+      <Choice compact label={$t('reference.filter')} value={type}
+        options={['all', ...REFERENCE_TYPES].map(value => ({ value, label: $t(`reference.types.${value}`) }))}
+        on:change={event => type = event.detail} />
     </div>
 
     {#if overview}
@@ -161,22 +133,16 @@
 <style>
   .reference { container-type: inline-size; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .reference-controls { position: sticky; top: var(--sticky-top, 0px); z-index: 2; display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+  .reference-controls:has(:global(.choice)) { position: static; }
   .reference-search { width: 100%; min-width: 0; font-size: 16px; min-height: 44px; }
-  .category { display: none; min-width: 0; }
-  .chips { display: flex; gap: 6px; min-width: 0; max-width: 100%; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .chips::-webkit-scrollbar { display: none; }
-  .chip {
-    flex: none; min-height: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill);
-    background: var(--surface); color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
-  }
-  .chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
   .reference-count { margin: 0; font-size: 12px; color: var(--text-muted); }
   .reference-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .reference-item {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px;
-    padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 52px;
+    padding: 8px 36px 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
     color: var(--text); font: inherit; text-align: left; cursor: pointer;
   }
+  .reference-item::after { content: '›'; position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--accent); font-size: 21px; }
   .reference-item:hover { border-color: var(--accent); }
   .reference-name { font-weight: 600; }
   .reference-sub { font-size: 12px; color: var(--text-muted); }
@@ -210,8 +176,6 @@
   .level-fields { padding-top: 2px; }
   @container (min-width: 560px) {
     .reference-controls { grid-template-columns: minmax(0, 1fr) minmax(180px, 36%); }
-    .chips { display: none; }
-    .category { display: block; font-size: 15px; }
     .reference-list { grid-template-columns: repeat(2, 1fr); }
   }
   @container (min-width: 880px) {

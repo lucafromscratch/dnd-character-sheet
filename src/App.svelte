@@ -7,6 +7,7 @@
   import Home from './components/Home.svelte'
   import Header from './components/Header.svelte'
   import AppNav from './components/AppNav.svelte'
+  import ManualPreview from './components/ui/ManualPreview.svelte'
   import DialogHost from './components/ui/DialogHost.svelte'
   import { t } from './i18n/index.js'
   import AbilitiesTab from './components/tabs/AbilitiesTab.svelte'
@@ -132,6 +133,7 @@
   {/if}
 </main>
 
+<ManualPreview />
 <DialogHost />
 
 <style>

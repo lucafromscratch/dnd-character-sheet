@@ -1,4 +1,5 @@
 <script>
+  import Choice from './Choice.svelte'
   import { locale, availableLocales, t } from '../../i18n/index.js'
   import { theme, THEMES } from '../../stores/theme.js'
   import { distanceUnit } from '../../stores/distance.js'
@@ -15,7 +16,6 @@
     { value: 'ft', label: $t('distance.feet') },
   ]
 
-  const select = (store, value) => store.set(value)
 </script>
 
 <div class="settings-control no-print">
@@ -38,13 +38,8 @@
       ] as group (group.key)}
         <section class="settings-group" aria-label={$t(`appSettings.${group.key}`)}>
           <h3>{$t(`appSettings.${group.key}`)}</h3>
-          <div class="settings-options">
-            {#each group.options as option (option.value)}
-              <button type="button" class:selected={group.value === option.value} aria-pressed={group.value === option.value} on:click={() => select(group.store, option.value)}>
-                {option.label}
-              </button>
-            {/each}
-          </div>
+          <Choice compact label={$t(`appSettings.${group.key}`)} value={group.value} options={group.options}
+            on:change={event => group.store.set(event.detail)} />
         </section>
       {/each}
       <DataPackages />
@@ -89,11 +84,6 @@
   .attribution { color: var(--text-muted); font-size: 13px; }
   .settings-groups { display: grid; gap: 18px; }
   .settings-group h3 { margin: 0 0 8px; color: var(--text-muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-  .settings-options { display: flex; flex-wrap: wrap; gap: 8px; }
-  .settings-options button { flex: 1 1 110px; min-height: 46px; padding: 9px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font: 600 14px var(--font-body); cursor: pointer; }
-  .settings-options button.selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 11%, var(--surface)); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-  .settings-options button:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 40%, transparent); outline-offset: 2px; }
-
   @media (max-width: 600px) {
     .settings-trigger {
       min-width: 44px;

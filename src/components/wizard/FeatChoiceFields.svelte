@@ -2,7 +2,7 @@
   import { createEventDispatcher } from 'svelte'
   import { t, abilityName, skillName } from '../../i18n/index.js'
   import { ABILITIES, SKILLS, TOOLS, SPELLS, findSpell, getClass } from '../../lib/dataAccess.js'
-  import Choice from './Choice.svelte'
+  import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import { featChoiceCount } from '../../lib/effectAdapter.js'
 
@@ -19,9 +19,10 @@
   const abilityIds = new Set(ABILITIES.map(({ id }) => id))
   const skillById = new Map(SKILLS.map((skill) => [skill.id, skill]))
   const toolOptions = TOOLS.flatMap((tool) => [
-    { value: tool.id, label: tool.name },
+    { value: tool.id, label: tool.name, reference: { type: 'tool', id: tool.id } },
     ...(tool.variants ?? []).map((variant) => ({
       value: `${tool.id}:${variant.id}`,
+      reference: { type: 'tool', id: tool.id },
       label: `${tool.name} (${variant.name})`,
     })),
   ])
@@ -69,7 +70,7 @@
       const classId = choice.spellListChoice ? selections[choice.spellListChoice] : null
       return !classId || spell.classes.includes(classId)
     })
-    .map((spell) => ({ value: spell.id, label: spell.name }))
+    .map((spell) => ({ value: spell.id, label: spell.name, reference: { type: 'spell', id: spell.id } }))
   const baseOptions = (choice) => {
     if (choice.type === 'skillOrTool' && choice.options === 'any') {
       const proficient = new Set([...skillProficiencies, ...featProficientSkills()])
@@ -113,6 +114,7 @@
       return {
         value,
         label,
+        reference: spell ? { type: 'spell', id: spell.id } : tool?.reference,
         disabled: (choice.type === 'savingThrow' && savingThrowProficiencies.includes(value)) ||
           (choice.type === 'expertise' &&
             (!skillProficiencies.includes(value) || skillExpertise.includes(value))),
@@ -141,13 +143,13 @@
       {@const label = $t(choiceLabels[choice.type] ?? 'wizard.featChoiceGeneric')}
       {#if choice.allowDuplicates === true}
         {#each Array.from({ length: count }, (_, index) => index) as index}
-          <Choice compact collapsible={options.length > 6} label={`${label} ${index + 1}`}
+          <Choice compact label={`${label} ${index + 1}`}
             value={(Array.isArray(selections[choice.id]) ? selections[choice.id] : [])[index] ?? ''}
             {options}
             on:change={(event) => updateDuplicateSlot(choice, index, event.detail)} />
         {/each}
       {:else if count === 1}
-        <Choice compact collapsible={options.length > 6} {label} value={selections[choice.id] ?? ''} {options}
+        <Choice compact {label} value={selections[choice.id] ?? ''} {options}
           on:change={(event) => update(choice, event.detail)} />
       {:else}
         <Multi {label} {options}

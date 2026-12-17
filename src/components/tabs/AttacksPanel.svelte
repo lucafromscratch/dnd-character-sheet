@@ -1,4 +1,5 @@
 <script>
+  import Choice from '../ui/Choice.svelte'
   import { v4 as uuidv4 } from 'uuid'
   import { character, addArrayItem, removeArrayItem, updateArrayItem } from '../../stores/character.js'
   import { ABILITIES, MASTERY_RULES } from '../../lib/dataAccess.js'
@@ -124,12 +125,10 @@
               </div>
               <div>
                 <span class="field-label">{$t('attacks.mastery')}</span>
-                <select class="fill" value={atk.mastery || ''} on:change={(e) => updateArrayItem('attacks', atk.id, { mastery: e.target.value })}>
-                  <option value="">{$t('attacks.masteryNone')}</option>
-                  {#each MASTERY_RULES as rule}
-                    <option value={rule.id}>{gameDataText('masteryRules', rule.id, 'name', $locale) || rule.name}</option>
-                  {/each}
-                </select>
+                <Choice compact label={$t('attacks.mastery')} value={atk.mastery || ''}
+                  options={[{ value: '', label: $t('attacks.masteryNone') }, ...MASTERY_RULES.map(rule => ({
+                    value: rule.id, label: gameDataText('masteryRules', rule.id, 'name', $locale) || rule.name, reference: { type: 'rule', id: rule.id },
+                  }))]} on:change={event => updateArrayItem('attacks', atk.id, { mastery: event.detail })} />
               </div>
             </div>
 
@@ -145,11 +144,9 @@
               <div class="grid-2col gap-m">
                 <div>
                   <span class="field-label">{$t('attacks.abilityUsed')}</span>
-                  <select class="fill" value={atk.ability} on:change={(e) => updateArrayItem('attacks', atk.id, { ability: e.target.value })}>
-                    {#each ABILITIES as ab}
-                      <option value={ab.id}>{abilityName(ab.id, $locale)}</option>
-                    {/each}
-                  </select>
+                  <Choice compact label={$t('attacks.abilityUsed')} value={atk.ability}
+                    options={ABILITIES.map(ab => ({ value: ab.id, label: abilityName(ab.id, $locale) }))}
+                    on:change={event => updateArrayItem('attacks', atk.id, { ability: event.detail })} />
                 </div>
                 <div class="align-end">
                   <Toggle checked={atk.proficient} on:change={(e) => updateArrayItem('attacks', atk.id, { proficient: e.detail })}>{$t('attacks.proficientCheckbox')}</Toggle>

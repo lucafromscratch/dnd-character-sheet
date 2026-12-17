@@ -33,3 +33,16 @@ export function wizardState(draft, current, visited) {
   const canPreview = ['species', 'class', 'background', 'abilities'].every(step => !errors[step].length)
   return { steps, index, reachable, errors, issues, canPreview }
 }
+
+// Se il valore appartiene già a un'altra caratteristica, le passa il vecchio punteggio.
+export function assignScore(scores, id, number) {
+  const next = { ...scores }
+  const owner = Object.keys(scores).find(key => scores[key] === number)
+  if (owner && owner !== id) {
+    if (scores[id] == null) delete next[owner]
+    else next[owner] = scores[id]
+  }
+  if (number == null) delete next[id]
+  else next[id] = number
+  return next
+}

@@ -111,6 +111,14 @@ textarea { min-height: unset; line-height: 1.5; }
 }
 .pick:disabled { opacity: .45; cursor: not-allowed; }
 
+/* Azioni affiancate con aree di tocco distinte, anche dentro i cataloghi. */
+.split-option { display: flex; align-items: stretch; min-width: 0; }
+.split-option > button:first-child { flex: 1 1 auto; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.split-option > button.manual-info { align-self: stretch; border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; }
+.split-option > .selected + .manual-info { border-color: var(--accent); }
+.split-option:is(.picked, .chip) > button.manual-info { border: 0; border-left: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); }
+
+
 .dot-toggle {
   display: inline-grid;
   place-items: center;
@@ -278,7 +286,6 @@ textarea { min-height: unset; line-height: 1.5; }
   .panel-edit-toggle { box-sizing: border-box; width: 46px; height: 46px; min-width: 46px; flex-basis: 46px; padding: 0 !important; }
   .notes-list-item { min-height: 56px; padding: 13px; }
   .tag-chip, .notes-tabs button { min-height: 44px; padding-inline: 12px; }
-  .skill-editor select { min-height: 46px; font-size: 12px; }
   .skill-editor input { min-height: 46px; }
 }
 
