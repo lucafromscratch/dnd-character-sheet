@@ -107,7 +107,6 @@
     "exportJson": "Export JSON",
     "printPdf": "PDF",
     "printError": "I couldn't create the PDF. Refresh the page and try again.",
-    "pdfGenerated": "PDF ready to download.",
     "utilityActions": "Settings and exports",
     "footerReminder": "Your character is saved automatically in this browser. Export JSON for a backup or to move it to another device."
   },
@@ -441,73 +440,120 @@
     "meters": "Meters (m)"
   },
   "printOptions": {
-    "title": "Print options",
-    "create": "Create PDF"
+    "title": "Print and export",
+    "create": "Download PDF",
+    "previous": "Previous page",
+    "next": "Next page",
+    "print": "Print",
+    "preparing": "Preparing your sheet…",
+    "systemFonts": "Your sheet includes characters that require fonts on your device. To export it, choose Print and then Save as PDF."
   },
   "printPdf": {
-    "pages": {
-      "p1": {
-        "title": "The adventurer's sheet",
-        "subtitle": "Identity, ability scores and proficiencies"
-      },
-      "p2": {
-        "title": "The battlefield",
-        "subtitle": "Defenses, resources, attacks and features"
-      },
-      "p3": {
-        "title": "Arcane arsenal and supplies",
-        "subtitle": "Spells, equipment and coins"
-      },
-      "p4": {
-        "title": "Story and bonds",
-        "subtitle": "Appearance, personality, conditions and journal"
-      }
-    },
-    "brand": "CHRONICLES OF ADVENTURE",
-    "pageOf": "PAGE {page} · {total}",
+    "sheet": "Character sheet",
+    "pageOf": "PAGE {page} / {total}",
     "characterName": "Character name",
-    "classSubclass": "Class / subclass",
-    "race": "Race",
-    "savingThrow": "Saving throw",
+    "classSubclass": "Class and subclass",
+    "multiclass": "Multiclass",
+    "death": "Death saves",
+    "toHit": "To hit",
     "experience": "Experience",
-    "xpUnit": "XP",
     "attacks": "Attacks",
-    "colWeapon": "Weapon / spell",
-    "colBonus": "Bonus",
-    "colDamage": "Damage",
-    "colRange": "Range and properties",
-    "deathSaves": "Death saving throws",
-    "exhaustionLabel": "Exhaustion",
-    "exhausted": "Exhausted",
-    "proficienciesLanguages": "Proficiencies and languages",
-    "noProficiencies": "No proficiencies listed",
-    "noLanguages": "No languages listed",
-    "features": "Features and traits",
+    "damage": "Damage and type",
+    "rangeNotes": "Range, properties and notes",
+    "features": "Class features",
     "feature": "Feature",
-    "saveDC": "Saving throw DC",
-    "spellAttackBonus": "Spell attack bonus",
-    "slotLevel": "LVL {level}",
-    "knownSpells": "Spells known",
-    "noSpells": "No spells recorded. This space stays available for pencil additions.",
-    "moreSpells": "+ {count} more spells in the app",
-    "purse": "Coin purse",
-    "coin": {
-      "copper": "Copper",
-      "silver": "Silver",
-      "electrum": "Electrum",
-      "gold": "Gold",
-      "platinum": "Platinum"
-    },
-    "moreItems": "+ {count} more items",
+    "feats": "Feats",
+    "speciesLanguages": "Species and languages",
+    "training": "Proficiencies",
+    "changeSpells": "Change spells",
+    "recovery": "Slot recovery",
+    "lvl": "Lvl",
+    "total": "Total",
+    "spent": "Spent",
+    "inventory": "Inventory",
+    "equipped": "Eq.",
+    "qty": "Qty",
     "item": "Item",
-    "noItems": "No items recorded.",
+    "components": "Components V, S, M",
+    "portrait": "Character portrait",
+    "heightSize": "Height and size",
+    "hairEyes": "Hair and eyes",
+    "ageWeight": "Age and weight",
     "backstory": "Character backstory",
-    "personalityTraits": "Personality traits",
-    "notes": "Notes and journal",
-    "note": "Note",
-    "notesPlaceholder": "Space for travel notes, names and important places.",
+    "ideals": "Goals and ideals",
+    "bonds": "Bonds and flaws",
+    "notes": "Notes and continuation",
+    "turn": "Your turn",
+    "adapted": "Text adapted and rules summarized for the character sheet.",
     "fileFallback": "character",
-    "fileSuffix": "sheet"
+    "fileSuffix": "sheet",
+    "conditions": {
+      "exhaustion": "Each level gives -2 to D20 Tests and -{step} to Speed. Level 6 causes death.",
+      "blinded": "You cannot see. You have Disadvantage on attacks. Attacks against you have Advantage.",
+      "charmed": "You cannot attack the charmer. They have Advantage on social checks with you.",
+      "grappled": "Your Speed is 0. You have Disadvantage on attacks against anyone but the grappler.",
+      "deafened": "You cannot hear and fail checks that require hearing.",
+      "poisoned": "You have Disadvantage on ability checks and attack rolls.",
+      "incapacitated": "No actions, Bonus Actions, Reactions or speech. You lose Concentration.",
+      "invisible": "Advantage on Initiative and on attacks against those who cannot see you.",
+      "paralyzed": "Incapacitated with Speed 0. You fail Strength and Dexterity saves.",
+      "petrified": "Incapacitated with Speed 0. Resistance to all damage and immunity to Poisoned.",
+      "unconscious": "Incapacitated, Prone and unaware of your surroundings. You drop what you hold.",
+      "prone": "Disadvantage on attacks. To move, crawl or stand up.",
+      "frightened": "You cannot willingly get closer to the source of your fear.",
+      "stunned": "Incapacitated. You fail Strength and Dexterity saves. Attackers have Advantage.",
+      "restrained": "Speed 0. Disadvantage on attacks and Dexterity saves."
+    },
+    "rules": {
+      "movement": {
+        "heading": "Movement",
+        "rows": [
+          ["Base speed", "You can move {speed}. Split movement before or after an action or between attacks."],
+          ["Difficult terrain", "Traveling through difficult terrain costs double. If the entire area is difficult, you can cover {half}."],
+          ["Going prone", "If your Speed is above zero, you can drop Prone without spending movement. Standing up uses half your Speed, or {half}."],
+          ["Crawling", "Crawling costs an extra unit of movement for every unit traveled. This stacks with difficult terrain."],
+          ["Climbing and swimming", "Without a matching speed, both cost double movement. A slippery wall or rough water may call for an Athletics check."],
+          ["Long jump", "With at least {run} of running start, jump up to {long}. From a standstill, jump up to {longStanding}. The distance uses your movement."],
+          ["High jump", "With at least {run} of running start, jump {high} high. From a standstill, jump {highStanding}. You need enough movement left for the jump."],
+          ["Dragging", "Moving a grappled creature costs double movement unless it is Tiny or at least two sizes smaller than you."]
+        ]
+      },
+      "action": {
+        "heading": "Action",
+        "rows": [
+          ["Attack (×{attacks})", "Use a weapon or make an Unarmed Strike. If you have multiple attacks, you can move between them."],
+          ["Unarmed Strike", "Within {reach}, use Strength for a basic strike. Attack roll {hit}, bludgeoning damage {damage}. For a grapple or shove, the target makes a DC {dc} Strength or Dexterity save."],
+          ["Magic", "Cast a spell with a casting time of one action or use a feature or item that calls for the Magic action."],
+          ["Dash", "Gain additional movement equal to your Speed. At your base Speed, this gives a total of {dash}."],
+          ["Disengage", "Your movement does not trigger Opportunity Attacks for the remainder of your turn."],
+          ["Dodge", "Until your next turn starts, attackers you see have Disadvantage against you and you have Advantage on Dexterity saves. This ends if you are Incapacitated or your Speed drops to zero."],
+          ["Ready", "Choose a trigger you can perceive and an action or movement to perform in response. Readying a spell requires Concentration."],
+          ["Hide", "Out of enemy sight with sufficient concealment or cover, make a DC 15 Dexterity (Stealth) check."],
+          ["Help", "Assist a check using a proficiency you have or distract an enemy within {reach} to give an ally Advantage on their next attack against it."],
+          ["Influence", "Try to persuade a creature. Its attitude and your request determine whether a check is needed."],
+          ["Search", "Use Wisdom to notice a clue, read someone's intentions or follow a trail."],
+          ["Study", "Use Intelligence to piece together evidence, examine a source or recall information."],
+          ["Utilize", "Use a nonmagical object that requires an action or interact with a second object on your turn."]
+        ]
+      },
+      "bonus": {
+        "heading": "Bonus action",
+        "rows": [
+          ["Availability", "Use at most one on your turn when a feature, item or spell grants you the option."],
+          ["Light weapons", "After attacking with a Light weapon as part of the Attack action, you can attack with a different Light weapon. Usually only a negative ability modifier applies to this damage."],
+          ["Magic", "Check the casting time. You can spend only one spell slot to cast spells on a turn."]
+        ]
+      },
+      "reaction": {
+        "heading": "Reaction",
+        "rows": [
+          ["Timing", "Respond to a specific trigger, even during someone else’s turn. After you react, wait until your next turn starts before reacting again."],
+          ["Opportunity Attack", "When a visible enemy moves out of your reach under its own power, you can make a melee attack just before it leaves. Disengaging and teleportation prevent this."],
+          ["Readied action", "Once your chosen trigger ends, use your Reaction to follow through or let the opportunity pass."],
+          ["Spells", "A spell with a casting time of one Reaction specifies the event that lets you cast it."]
+        ]
+      }
+    }
   },
   "language": {
     "en": "English",

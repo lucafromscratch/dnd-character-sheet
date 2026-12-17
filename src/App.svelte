@@ -1,5 +1,5 @@
 <script>
-  import srdAttribution from '../public/ATTRIBUTION.txt?raw'
+  import CharacterPrint from './components/CharacterPrint.svelte'
   import { setContext } from 'svelte'
   import { character } from './stores/character.js'
   import { isCaster } from './lib/dndCalc.js'
@@ -108,7 +108,7 @@
           <NotesTab />
         {:else}
           {#if catalogStatus.missing.length}
-            <MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} />
+            <div class="no-print"><MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} /></div>
           {/if}
           <Header blockLevelUp={catalogStatus.blockLevelUp} onOpenCombat={() => active = 'combat'} />
           <div class="screen-only tab-content">
@@ -120,16 +120,7 @@
             {:else if active === 'biography'}<BiographyTab />
             {/if}
           </div>
-          <div class="print-only">
-            <AbilitiesTab />
-            <CombatTab />
-            {#if showSpells}<SpellsTab />{/if}
-            <InventoryTab />
-            <FeaturesTab />
-            <BiographyTab />
-            <NotesTab />
-            <small class="credits">{srdAttribution}</small>
-          </div>
+          <CharacterPrint character={c} />
           <p class="app-footer no-print">{$t('header.footerReminder')}</p>
         {/if}
       </div>
@@ -164,7 +155,7 @@
     .shell-main { padding: 20px 28px 40px; }
   }
   @media print {
-    .credits { display: block; break-inside: avoid; overflow-wrap: anywhere; margin-top: 1em; }
+    .app-shell { display: block; min-height: 0; }
     .shell-main { max-width: none; padding: 0; }
   }
 </style>

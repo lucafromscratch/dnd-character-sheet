@@ -107,7 +107,6 @@
     "exportJson": "Esporta JSON",
     "printPdf": "PDF",
     "printError": "Non riesco a creare il PDF. Aggiorna la pagina e riprova.",
-    "pdfGenerated": "PDF pronto per il download.",
     "utilityActions": "Impostazioni ed esportazione",
     "footerReminder": "Il personaggio viene salvato automaticamente in questo browser. Esporta il JSON per farne una copia o trasferirlo su un altro dispositivo."
   },
@@ -441,73 +440,120 @@
     "meters": "Metri (m)"
   },
   "printOptions": {
-    "title": "Opzioni di stampa",
-    "create": "Crea PDF"
+    "title": "Stampa ed esportazione",
+    "create": "Scarica PDF",
+    "previous": "Pagina precedente",
+    "next": "Pagina successiva",
+    "print": "Stampa",
+    "preparing": "Preparazione della scheda…",
+    "systemFonts": "La scheda contiene caratteri speciali che richiedono i font del dispositivo. Per esportarla scegli Stampa e poi Salva come PDF."
   },
   "printPdf": {
-    "pages": {
-      "p1": {
-        "title": "La scheda dell’avventuriero",
-        "subtitle": "Identità, caratteristiche e competenze"
-      },
-      "p2": {
-        "title": "Il campo di battaglia",
-        "subtitle": "Difese, risorse, attacchi e capacità"
-      },
-      "p3": {
-        "title": "Ars magica e provviste",
-        "subtitle": "Incantesimi, equipaggiamento e monete"
-      },
-      "p4": {
-        "title": "Storia e legami",
-        "subtitle": "Aspetto, personalità, condizioni e cronaca"
-      }
-    },
-    "brand": "CRONACHE D’AVVENTURA",
-    "pageOf": "PAGINA {page} · {total}",
+    "sheet": "Scheda del personaggio",
+    "pageOf": "PAGINA {page} / {total}",
     "characterName": "Nome del personaggio",
-    "classSubclass": "Classe / sottoclasse",
-    "race": "Razza",
-    "savingThrow": "Tiro salvezza",
+    "classSubclass": "Classe e sottoclasse",
+    "multiclass": "Multiclasse",
+    "death": "TS morte",
+    "toHit": "Colpire",
     "experience": "Esperienza",
-    "xpUnit": "PE",
     "attacks": "Attacchi",
-    "colWeapon": "Arma / incantesimo",
-    "colBonus": "Bonus",
-    "colDamage": "Danni",
-    "colRange": "Gittata e proprietà",
-    "deathSaves": "Tiri salvezza contro la morte",
-    "exhaustionLabel": "Affaticamento",
-    "exhausted": "Esausto",
-    "proficienciesLanguages": "Competenze e lingue",
-    "noProficiencies": "Nessuna competenza indicata",
-    "noLanguages": "Lingue non indicate",
-    "features": "Capacità e tratti",
-    "feature": "Capacità",
-    "saveDC": "CD tiro salvezza",
-    "spellAttackBonus": "Bonus attacco incantesimi",
-    "slotLevel": "LIV. {level}",
-    "knownSpells": "Incantesimi conosciuti",
-    "noSpells": "Nessun incantesimo registrato. Questo spazio resta disponibile per aggiunte a matita.",
-    "moreSpells": "+ altri {count} incantesimi nell’app",
-    "purse": "Borsa delle monete",
-    "coin": {
-      "copper": "Rame",
-      "silver": "Argento",
-      "electrum": "Electrum",
-      "gold": "Oro",
-      "platinum": "Platino"
-    },
-    "moreItems": "+ altri {count} oggetti",
+    "damage": "Danni e tipo",
+    "rangeNotes": "Gittata, proprietà e note",
+    "features": "Privilegi delle classi",
+    "feature": "Privilegio",
+    "feats": "Talenti",
+    "speciesLanguages": "Specie e linguaggi",
+    "training": "Competenze",
+    "changeSpells": "Cambio incantesimi",
+    "recovery": "Recupero degli slot",
+    "lvl": "Liv.",
+    "total": "Totali",
+    "spent": "Spesi",
+    "inventory": "Inventario",
+    "equipped": "Eq.",
+    "qty": "Q.tà",
     "item": "Oggetto",
-    "noItems": "Nessun oggetto registrato.",
+    "components": "Componenti V, S, M",
+    "portrait": "Ritratto del personaggio",
+    "heightSize": "Altezza e taglia",
+    "hairEyes": "Capelli e occhi",
+    "ageWeight": "Età e peso",
     "backstory": "Storia del personaggio",
-    "personalityTraits": "Tratti della personalità",
-    "notes": "Appunti e cronaca",
-    "note": "Appunto",
-    "notesPlaceholder": "Spazio per annotazioni di viaggio, nomi e luoghi importanti.",
+    "ideals": "Obiettivi e ideali",
+    "bonds": "Legami e difetti",
+    "notes": "Appunti e continuazioni",
+    "turn": "Il turno di gioco",
+    "adapted": "Testi adattati e regole sintetizzate per la scheda.",
     "fileFallback": "personaggio",
-    "fileSuffix": "scheda"
+    "fileSuffix": "scheda",
+    "conditions": {
+      "exhaustion": "Per livello, -2 alle prove con d20 e -{step} alla velocità. Al sesto livello si muore.",
+      "blinded": "Non vedi. Svantaggio ai tuoi attacchi, vantaggio a quelli contro di te.",
+      "charmed": "Non puoi attaccare chi ti ha affascinato. Ha vantaggio nelle interazioni con te.",
+      "grappled": "Velocità 0. Svantaggio se attacchi un bersaglio diverso da chi ti tiene.",
+      "deafened": "Non senti e fallisci le prove che richiedono l’udito.",
+      "poisoned": "Svantaggio alle prove di caratteristica e ai tiri per colpire.",
+      "incapacitated": "Niente azioni, azioni bonus, reazioni o parola. Perdi la concentrazione.",
+      "invisible": "Vantaggio all’iniziativa e agli attacchi contro chi non ti vede.",
+      "paralyzed": "Incapacitato, velocità 0. Fallisci i TS su Forza e Destrezza.",
+      "petrified": "Incapacitato, velocità 0. Resistenza a tutti i danni e immunità ad Avvelenato.",
+      "unconscious": "Incapacitato e prono. Lasci cadere ciò che impugni e non percepisci l’ambiente.",
+      "prone": "Attacchi con svantaggio. Per muoverti devi strisciare o rialzarti.",
+      "frightened": "Non puoi avvicinarti volontariamente alla fonte della paura.",
+      "stunned": "Incapacitato. Fallisci i TS su Forza e Destrezza. Chi ti attacca ha vantaggio.",
+      "restrained": "Velocità 0. Svantaggio agli attacchi e ai TS su Destrezza."
+    },
+    "rules": {
+      "movement": {
+        "heading": "Movimento",
+        "rows": [
+          ["Velocità di base", "Hai {speed} di movimento. Puoi usarlo prima e dopo l’azione oppure dividerlo fra più attacchi."],
+          ["Terreno difficile", "Ogni tratto costa il doppio del movimento. Se percorri solo terreno difficile, puoi coprire {half}."],
+          ["A terra", "Puoi metterti prono senza spendere movimento se la tua velocità è superiore a zero. Per rialzarti spendi metà della velocità, pari a {half}."],
+          ["Strisciare", "Ogni tratto percorso costa altrettanto movimento in più. Il costo si somma a quello del terreno difficile."],
+          ["Scalare e nuotare", "Senza una velocità specifica, ogni tratto costa il doppio. Una parete scivolosa o una corrente forte può richiedere una prova di Atletica."],
+          ["Salto in lungo", "Con almeno {run} di rincorsa, puoi saltare fino a {long}. Da fermo arrivi a {longStanding}. La distanza del salto consuma movimento."],
+          ["Salto in alto", "Dopo {run} di rincorsa, l’altezza di base è {high}. Da fermo è {highStanding}. Il salto richiede movimento disponibile."],
+          ["Trascinare", "Se sposti una creatura afferrata, spendi movimento doppio, salvo che sia Minuscola o almeno due taglie più piccola di te."]
+        ]
+      },
+      "action": {
+        "heading": "Azione",
+        "rows": [
+          ["Attacco (×{attacks})", "Puoi usare un’arma o effettuare un colpo senz’armi. Se hai più attacchi, puoi muoverti fra un attacco e l’altro."],
+          ["Colpo senz’armi", "Entro {reach}, il colpo base usa Forza. Tiro per colpire {hit}, danni contundenti {damage}. Per afferrare o spingere, il bersaglio effettua un TS su Forza o Destrezza con CD {dc}."],
+          ["Magia", "Lancia un incantesimo con tempo di lancio di un’azione, oppure attiva un privilegio o un oggetto che richiede l’azione Magia."],
+          ["Scatto", "Ottieni movimento extra pari alla velocità. Con la velocità di base puoi percorrere in totale {dash}."],
+          ["Disimpegno", "Il tuo movimento non provoca attacchi di opportunità per il resto di questo turno."],
+          ["Schivata", "Fino all’inizio del tuo prossimo turno, chi vedi ti attacca con svantaggio e hai vantaggio ai TS su Destrezza. L’effetto termina se sei incapacitato o la tua velocità scende a zero."],
+          ["Prepararsi", "Scegli un evento percepibile e l’azione o il movimento da eseguire in risposta. Per preparare un incantesimo devi mantenere la concentrazione."],
+          ["Nascondersi", "Fuori dalla vista dei nemici e con occultamento o copertura adeguati, effettua una prova di Destrezza (Furtività) con CD 15."],
+          ["Aiuto", "Assisti una prova per cui hai competenza o distrai un nemico entro {reach} per dare vantaggio al prossimo attacco di un alleato contro di lui."],
+          ["Influenzare", "Prova a convincere una creatura. Il suo atteggiamento e ciò che chiedi determinano se occorre una prova."],
+          ["Cercare", "Usa Saggezza per notare un indizio, capire le intenzioni di qualcuno o seguire una pista."],
+          ["Studiare", "Usa Intelligenza per ricostruire un fatto, esaminare una fonte o ricordare informazioni."],
+          ["Utilizzare", "Usa un oggetto non magico che richiede un’azione o interagisci con un secondo oggetto nel turno."]
+        ]
+      },
+      "bonus": {
+        "heading": "Azione bonus",
+        "rows": [
+          ["Disponibilità", "Ne hai al massimo una nel tuo turno, quando un privilegio, un oggetto o un incantesimo lo consente."],
+          ["Armi leggere", "Dopo aver attaccato con un’arma leggera durante l’azione Attacco, puoi attaccare con un’altra arma leggera. Di norma aggiungi ai danni solo un modificatore negativo."],
+          ["Magia", "Controlla il tempo di lancio. In un turno puoi spendere un solo slot per lanciare incantesimi."]
+        ]
+      },
+      "reaction": {
+        "heading": "Reazione",
+        "rows": [
+          ["Quando usarla", "Puoi rispondere a un evento specifico, anche nel turno altrui. Dopo aver reagito devi attendere l’inizio del tuo prossimo turno per farlo di nuovo."],
+          ["Opportunità", "Quando un nemico visibile lascia la tua portata con il proprio movimento, puoi effettuare un attacco in mischia prima che ne esca. Disimpegno e teletrasporto lo evitano."],
+          ["Azione preparata", "Quando termina l’evento scelto, puoi usare la reazione per agire come previsto oppure rinunciare."],
+          ["Incantesimi", "Un incantesimo con tempo di lancio di una reazione indica quale evento permette di lanciarlo."]
+        ]
+      }
+    }
   },
   "language": {
     "en": "English",

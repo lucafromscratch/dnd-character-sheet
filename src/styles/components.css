@@ -367,8 +367,9 @@ textarea { min-height: unset; line-height: 1.5; }
 
 .print-only { display: none; }
 
+@page character { size: A4 portrait; margin: 0; }
 @media print {
-  :root, body { background: #fff !important; color: #111 !important; }
+  :root, body { overflow: visible !important; background: #fff !important; color: #111 !important; }
   .container { max-width: none; padding: 0; }
   .no-print, .tab-bar, button:not(.dot-toggle):not(.print-value), .screen-only { display: none !important; }
   .print-only { display: block !important; }

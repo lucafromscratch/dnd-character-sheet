@@ -6,7 +6,7 @@
   import { distanceUnit } from '../stores/distance.js'
   import { formatDistance } from '../lib/distance.js'
   import { onMount } from 'svelte'
-  import Modal from './ui/Modal.svelte'
+  import PrintOptions from './popups/PrintOptions.svelte'
   import Toggle from './ui/Toggle.svelte'
   import HpBar from './ui/HpBar.svelte'
   import LevelUpModal from './popups/LevelUpModal.svelte'
@@ -16,8 +16,6 @@
   let hero
   let showMini = false
   let showLevelUp = false
-  let printError = ''
-  let printStatus = ''
   let showPrintOptions = false
 
   $: c = $character
@@ -40,24 +38,9 @@
 
   // Lo stesso modale gestisce l'avanzamento, il multiclasse e la scelta della prima classe di una scheda vuota.
   const openLevelUp = () => { if (c && !blockLevelUp) showLevelUp = true }
-
-  const printCharacter = async () => {
-    if (!c) return
-    printError = ''
-    printStatus = ''
-    try {
-      const { downloadCharacterPdf } = await import('../lib/printCharacterPdf.js') // si carica solo quando serve
-      await downloadCharacterPdf(c, $distanceUnit)
-      printStatus = $t('header.pdfGenerated')
-      showPrintOptions = false
-    } catch (error) {
-      console.error('Could not prepare the custom character sheet PDF.', error)
-      printError = $t('header.printError')
-    }
-  }
 </script>
 {#if c}
-  <section class="hero card" bind:this={hero}>
+  <section class="hero card no-print" bind:this={hero}>
     <div class="hero-top">
       <div class="identity">
         <input
@@ -79,7 +62,6 @@
         </button>
       </div>
     </div>
-    {#if printError}<p role="alert" class="hero-msg err">{printError}</p>{:else if printStatus}<p role="status" class="hero-msg ok">{printStatus}</p>{/if}
 
     <div class="stats">
       <div class="stat level-stat">
@@ -130,9 +112,6 @@
   .character-summary span + span::before { position: absolute; left: -9px; color: var(--border-strong); content: '·'; }
   .hero-actions { display: flex; gap: 6px; }
   .icon-btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; }
-  .hero-msg { margin: 6px 0 0; font-size: 12px; }
-  .hero-msg.err { color: var(--danger); }
-  .hero-msg.ok { color: var(--success); }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 6px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); text-align: center; }
   .stat-value { color: var(--text); font: 700 20px/1.2 var(--font-heading); }
@@ -143,7 +122,6 @@
   .level-up { width: 40px; min-width: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; }
   .hp-row { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
   .hp-block { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 54px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-  .print-error { color: var(--danger); }
   .hp-head { display: flex; justify-content: space-between; align-items: baseline; }
   .hp-text { font: 700 15px var(--font-body); }
   .hp-row :global(.toggle.inspiration) { flex-direction: column; gap: 2px; min-width: 76px; padding: 6px; border-radius: var(--radius); }
@@ -175,11 +153,5 @@
 {/if}
 
 {#if showPrintOptions}
-  <Modal title={$t('printOptions.title')} on:close={() => showPrintOptions = false}>
-    {#if printError}<p role="alert" class="print-error">{printError}</p>{/if}
-    <div class="row modal-actions">
-      <button class="btn" on:click={() => showPrintOptions = false}>{$t('common.cancel')}</button>
-      <button class="btn btn-accent" on:click={printCharacter}>{$t('printOptions.create')}</button>
-    </div>
-  </Modal>
+  <PrintOptions character={c} distanceUnit={$distanceUnit} on:close={() => showPrintOptions = false} />
 {/if}

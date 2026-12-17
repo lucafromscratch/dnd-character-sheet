@@ -50,6 +50,21 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
+## Esportare e stampare la scheda
+
+Apri il personaggio e premi l'icona della stampante accanto al nome. Sfoglia l'anteprima
+e scegli **Scarica PDF** o **Stampa**. Anche **Ctrl+P** dalla scheda usa la stessa impaginazione.
+Se alcuni caratteri richiedono i font del dispositivo, usa **Stampa → Salva come PDF**.
+
+Le quattro pagine A4 raccolgono caratteristiche e combattimento, incantesimi e inventario,
+biografia e condizioni, poi un promemoria del turno. Le liste lunghe e gli appunti del
+personaggio proseguono su fogli aggiuntivi. Il diario di campagna si stampa separatamente
+dalla sezione **Diario**.
+
+La disposizione dei campi si ispira a [Schede DnD di Harclock](https://github.com/Harclock/Schede-DnD---MACLM).
+L'app disegna testo, righe e riquadri in locale, senza incorporare loghi o illustrazioni.
+Il riquadro del ritratto resta libero.
+
 ## Struttura
 
 ```
@@ -69,6 +84,8 @@ src/
 │   ├── dataAccess.js       unico punto da cui i componenti leggono i dati
 │   ├── characterBuilder.js dalla bozza del wizard alla scheda (logica pura, testata)
 │   ├── characterCatalog.js riferimenti ai dati di gioco, provenienza e controlli sulle schede
+│   ├── pdf/                impaginazione condivisa da anteprima, stampa e PDF
+│   ├── printCharacterPdf.js esportazione del PDF vettoriale
 │   ├── levelUp.js          avanzamento di livello, multiclasse, PF
 │   ├── characterProgression.js  scelte che una classe richiede fino a un livello
 │   ├── resourceDefinitions.js normalizzazione delle concessioni di risorse
