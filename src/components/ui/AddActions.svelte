@@ -2,13 +2,16 @@
   import { createEventDispatcher } from 'svelte'
   import { t } from '../../i18n/index.js'
 
-  // Coppia standard per aggiungere voci: "Dal manuale" (primaria) + "Personalizzato".
+  export let weapon = false
   const dispatch = createEventDispatcher()
 </script>
 
 <div class="add-actions">
   <button type="button" class="btn btn-accent" on:click={() => dispatch('manual')}>{$t('spells.fromManual')}</button>
   <button type="button" class="btn" on:click={() => dispatch('custom')}>{$t('spells.custom')}</button>
+  {#if weapon}
+    <button type="button" class="btn" on:click={() => dispatch('weapon')}>{$t('custom.newWeapon')}</button>
+  {/if}
 </div>
 
 <style>

@@ -192,7 +192,6 @@ textarea { min-height: unset; line-height: 1.5; }
 
 /* Layout helpers */
 .grid-2col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.grid-abilities { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: flex; gap: 8px; align-items: center; }
 
@@ -316,7 +315,7 @@ textarea { min-height: unset; line-height: 1.5; }
 
 /* ---------------- Tablet ---------------- */
 @media (max-width: 899px) {
-  .grid-2col, .grid-abilities {
+  .grid-2col {
     grid-template-columns: 1fr;
   }
   .notes-workspace { grid-template-columns: minmax(0, 1fr); }
@@ -343,16 +342,6 @@ textarea { min-height: unset; line-height: 1.5; }
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
   .row { min-width: 0; }
   .row > * { min-width: 0; }
-  .hp-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hp-current-field { grid-column: 1 / -1; }
-  .hp-adjust { min-width: 48px; min-height: 48px; font-size: 20px; }
-  .hp-current-control input { min-height: 48px; font-size: 18px; }
-  .hp-amount-input { width: 100%; font-size: 18px; }
-  .hp-critical-option { margin-top: 12px; }
-  .rest-actions { flex-wrap: wrap; }
-  .rest-actions .btn { flex: 1; min-width: 130px; min-height: 48px; }
-  .rest-dice .btn { justify-content: flex-start; min-height: 48px; }
-  .rest-result { padding: 10px; border-radius: var(--radius-sm); background: var(--surface-2); }
   .inventory-item-row { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) 64px 72px 44px; gap: 6px !important; }
   .inventory-header { align-items: flex-start !important; flex-wrap: wrap; }
   .inventory-header-actions { width: 100%; justify-content: space-between; }
@@ -368,9 +357,6 @@ textarea { min-height: unset; line-height: 1.5; }
   .modal-backdrop { padding: 12px; }
   .tab-btn { padding-inline: 12px; }
 }
-
-.hp-notice { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); }
-.hp-critical-option { margin-top: 12px; font-size: 13px; }
 
 .print-only { display: none; }
 

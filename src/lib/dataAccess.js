@@ -2,6 +2,7 @@ import { getDataRegistry } from './data/dataRegistry.js'
 
 const { catalog, get } = getDataRegistry()
 
+export const { books, origins, visibleId, pinnedId, relatedId, variants } = getDataRegistry()
 export const getRecord = get
 export const RULES = catalog.rules
 export const REFERENCE_SECTIONS = catalog.referenceSections

@@ -39,6 +39,18 @@ describe('Pacchetto completo v2', () => {
     expectCatalog(registry.legacyIds, expectedAliases)
   })
 
+  it('usa solo il manuale completo dopo aver disattivato l’SRD', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    const initial = await boot()
+    await initial.manager.prepareImport(pack).save()
+    const installed = await boot()
+    await (await installed.manager.prepareSrdToggle()).save()
+    const standalone = await boot()
+    expect(standalone.registry.books.map(book => book.id)).toEqual([pack.manifest.id])
+    expectCatalog(standalone.registry.catalog, expected)
+    expectCatalog(standalone.registry.legacyIds, expectedAliases)
+  })
+
   it('riconosce i vecchi ID italiani e inglesi con e senza pacchetto', async () => {
     const changed = Object.entries(pack.compatibility.legacyIds.spells)
       .filter(([, id]) => canonicalSpellId(id) !== id)

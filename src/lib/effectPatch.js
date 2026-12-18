@@ -1,4 +1,4 @@
-import { getFeat } from './dataAccess.js'
+import { getFeat, visibleId } from './dataAccess.js'
 import { proficiencyBonus } from './dndCalc.js'
 import { effectContext, reportEffectDiagnostic } from './effectDiagnostics.js'
 
@@ -318,7 +318,7 @@ export function applySpellPatch(character, spellPatch, { onDiagnostic } = {}) {
   const spellSourceSeparator = '|'
   const spellKey = (spell) => {
     if (!isRecord(spell) || typeof spell.catalogId !== 'string' || !spell.catalogId.trim()) return null
-    return spell.catalogId.trim()
+    return visibleId('spells', spell.catalogId.trim())
   }
   const mergeSources = (...sources) => {
     const values = sources.flatMap((source) =>

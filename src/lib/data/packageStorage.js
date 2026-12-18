@@ -25,19 +25,19 @@ function openDatabase() {
   })
 }
 
-async function transaction(mode, action) {
+async function transaction(mode, action, key = KEY) {
   const db = await openDatabase()
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, mode)
       const store = tx.objectStore(STORE)
-      const request = store.get(KEY)
+      const request = store.get(key)
       let result
       let failure
       request.onsuccess = () => {
         try {
           const snapshot = request.result ?? { revision: 0, packages: [] }
-          if (!Number.isSafeInteger(snapshot.revision) || !Array.isArray(snapshot.packages)) {
+          if (!Number.isSafeInteger(snapshot.revision) || (key === KEY && !Array.isArray(snapshot.packages))) {
             throw new Error('Invalid package storage format')
           }
           result = action(snapshot, store)
@@ -59,9 +59,22 @@ export function readPackages() {
   return transaction('readonly', snapshot => snapshot)
 }
 
-export function savePackages(revision, packages) {
+export function savePackages(revision, packages, disabled = []) {
   return transaction('readwrite', (current, store) => {
     if (revision !== current.revision) throw new PackageConflictError()
-    store.put({ revision: revision + 1, packages }, KEY)
+    store.put({ revision: revision + 1, packages, ...(disabled.length && { disabled }) }, KEY)
   })
+}
+
+// Separate key and revision. A custom edit never writes the installed manuals.
+const CUSTOM = 'custom'
+export function readCustom() {
+  return transaction('readonly', ({ revision, library }) => ({ revision, library }), CUSTOM)
+}
+
+export function saveCustom(revision, library) {
+  return transaction('readwrite', (current, store) => {
+    if (revision !== current.revision) throw new PackageConflictError()
+    store.put({ revision: revision + 1, library }, CUSTOM)
+  }, CUSTOM)
 }

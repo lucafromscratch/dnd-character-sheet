@@ -1,23 +1,11 @@
-import { format, toolName } from '../../i18n/index.js'
+import { pickLabel } from '../featureRecord.js'
+import { format } from '../../i18n/index.js'
 import { attackMastery, attackWeapon, propertyEntries } from '../attackDetails.js'
 import { characterLabel } from '../characterCatalog.js'
 import { getRecord, getWeapon } from '../dataAccess.js'
 import { formatDistance } from '../distance.js'
 import { clean, join } from './layout.js'
 import { spellComponents } from './spells.js'
-
-function pickLabel(c, type, value) {
-  if (type === 'skillOrTool') {
-    const colon = value.indexOf(':')
-    return colon > 0 ? pickLabel(c, value.slice(0, colon), value.slice(colon + 1)) : value
-  }
-  if (type === 'tool') return toolName(value)
-  const group = {
-    skill: 'skills', expertise: 'skills', ability: 'abilities', savingThrow: 'abilities',
-    spellList: 'classes', spell: 'spells',
-  }[type]
-  return group ? characterLabel(c, group, value) : value
-}
 
 function chosenOptions(c, f) {
   if (!f.id) return []

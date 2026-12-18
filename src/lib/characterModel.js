@@ -3,12 +3,17 @@ import { v4 as uuidv4 } from 'uuid'
 import { migrateLegacyCharacter } from './legacyMigration.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
 import { withCatalogReferences } from './characterCatalog.js'
+import { isPortrait } from './portrait.js'
 
 export const defaultCharacter = () => ({
   meta: { id: uuidv4(), createdAt: Date.now(), updatedAt: Date.now() },
 
   name: 'Nuovo personaggio',
+  portrait: '',
   speciesId: '',
+  speciesChoices: {},
+  speciesSpellChoices: {},
+  speciesSpellcastingAbility: '',
   backgroundId: '',
   alignment: '',
   xp: 0,
@@ -76,6 +81,7 @@ export function normalizeCharacter(value) {
   const defaults = defaultCharacter()
   value = migrateLegacyCharacter(value)
   const merged = { ...defaults, ...value }
+  merged.portrait = isPortrait(value.portrait) ? value.portrait : ''
 
   merged.meta = { ...defaults.meta, ...(value.meta || {}) }
   merged.abilities = { ...defaults.abilities, ...(value.abilities || {}) }
@@ -88,6 +94,8 @@ export function normalizeCharacter(value) {
   merged.skillProfSources = { ...(value.skillProfSources || {}) }
   merged.skillOverrides = { ...(value.skillOverrides || {}) }
   merged.resources = { ...(value.resources || {}) }
+  merged.speciesChoices = { ...value.speciesChoices }
+  merged.speciesSpellChoices = { ...value.speciesSpellChoices }
   merged.featureChoices = { ...(value.featureChoices || {}) }
 
   for (const key of ['classes', 'attacks', 'equipment', 'features', 'abilityChoices', 'hitDice', 'conditions',

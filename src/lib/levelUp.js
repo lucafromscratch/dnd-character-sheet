@@ -1,5 +1,6 @@
 // Avanzamento di livello e multiclasse: dalla scheda e dalle scelte dell'utente a una modifica (patch) della scheda.
-import { getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELLS } from './dataAccess.js'
+import { getSpecies, getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELLS } from './dataAccess.js'
+import { speciesBenefits } from './speciesGrants.js'
 import { abilityMod } from './dndCalc.js'
 import { meetsMulticlassPrerequisites } from './multiclass.js'
 import {
@@ -413,6 +414,23 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
       grantLevel: draft.level,
     }, SPELLS, { onDiagnostic })
   })
+  // I benefici della specie dipendono dal livello totale, anche in multiclasse.
+  const species = getSpecies(character.speciesId)
+  const speciesSource = 'species:' + character.speciesId
+  const lineage = speciesBenefits(species, character.speciesChoices, characterLevelAfter)
+  for (const trait of lineage.traits) {
+    if (trait.level === characterLevelAfter && !features.some(f => f.source === speciesSource && f.id === trait.id)) {
+      features.push({ id: trait.id, source: speciesSource, level: trait.level, name: trait.name, description: trait.description })
+    }
+    const option = trait.choice?.type === 'option' && trait.choice.options.find(o => o.id === character.speciesChoices?.[trait.id])
+    for (const grants of [trait.grants, option?.grants]) {
+      if (!Array.isArray(grants)) continue
+      const gained = grants.filter(grant => grant.spell && (grant.level ?? trait.level) === characterLevelAfter)
+      spellGrantEffects.push(...fixedSpellGrantEffects(gained, {
+        source: speciesSource, level: characterLevelAfter, grantLevel: characterLevelAfter,
+      }, SPELLS, { onDiagnostic }))
+    }
+  }
   // Un'unica passata su grant dei privilegi e incantesimi dei talenti: il patch degli effects
   // dei talenti è già calcolato sopra (featBenefitEffectResult), quindi passa come
   // additionalSpellPatch invece di rieseguire applyEffects e duplicarne le diagnostiche.
@@ -427,6 +445,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
         spellCatalog: SPELLS,
         onDiagnostic,
         additionalSpellPatch: featSpellPatch,
+        options: { speciesSource, speciesAbility: character.speciesSpellcastingAbility },
       }),
     }
   }

@@ -1,6 +1,8 @@
-import { writable } from 'svelte/store'
+import { writable, get } from 'svelte/store'
 import { SPELLS } from '../../lib/dataAccess.js'
-import { buildReferenceEntries } from '../../lib/reference.js'
+import { customLibrary } from '../../stores/customLibrary.js'
+import { referenceKey } from '../../lib/catalogChoices.js'
+import { buildReferenceEntries, customReferenceEntries } from '../../lib/reference.js'
 
 export const manual = writable(null)
 
@@ -11,10 +13,11 @@ export function openManual(reference, anchor) {
 
 // Una sola indicizzazione per lingua. I pacchetti vengono ricaricati all'avvio.
 let cached
-export function manualCatalog(translate) {
-  if (cached?.translate !== translate) {
-    const entries = buildReferenceEntries(SPELLS, translate)
-    cached = { translate, entries, index: new Map(entries.map(entry => [entry.id, entry])) }
+export function manualCatalog(translate, library = get(customLibrary)) {
+  if (cached?.translate !== translate || cached.library !== library) {
+    const books = cached?.translate === translate ? cached.books : buildReferenceEntries(SPELLS, translate)
+    const entries = [...books, ...customReferenceEntries(library, translate)]
+    cached = { translate, library, books, entries, index: new Map(entries.map(entry => [entry.id, entry])) }
   }
   return cached
 }
@@ -22,7 +25,7 @@ export function manualCatalog(translate) {
 // Una variante trovata nell'indice apre la regola madre, con la scelta in evidenza.
 export function manualPage(index, reference) {
   const target = typeof reference === 'string' ? { key: reference } : reference
-  const key = target.key ?? `${target.type}:${target.id}`
+  const key = target.key ?? referenceKey(target.type, target.id)
   const entry = index.get(key)
   if (!entry) return null
   return {

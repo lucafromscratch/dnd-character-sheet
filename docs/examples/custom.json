@@ -1,0 +1,27 @@
+{
+  "manifest": {
+    "id": "custom",
+    "schemaVersion": 1
+  },
+  "data": {
+    "weapons": [
+      {
+        "id": "star_blade",
+        "name": "Lama delle stelle",
+        "description": "Quando la lama è sguainata, sulla guardia appare il cielo notturno.",
+        "baseWeaponId": "longsword",
+        "damageDice": "1d8",
+        "damageType": "Taglienti",
+        "range": "5 ft",
+        "properties": "Versatile (1d10)",
+        "extraBonus": 1,
+        "extraDamageBonus": 1,
+        "weight": 1.5
+      }
+    ],
+    "items": [],
+    "spells": [],
+    "traits": [],
+    "feats": []
+  }
+}

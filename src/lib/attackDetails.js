@@ -1,9 +1,45 @@
 import { WEAPONS, WEAPON_PROPERTIES, MASTERY_RULES, getWeapon } from './dataAccess.js'
+import { baseId } from './data/sourceIndex.js'
 import { distanceTextToFeet, formatDistance } from './distance.js'
 
 /** L'arma del catalogo da cui deriva un attacco (per id, o per nome negli attacchi salvati prima). */
 export const attackWeapon = (attack) =>
-  (attack.weaponId && getWeapon(attack.weaponId)) || WEAPONS.find((w) => w.name === attack.name) || null
+  attack.custom ? null : attack.weaponId ? getWeapon(attack.weaponId) : WEAPONS.find((w) => w.name === attack.name) || null
+
+const weaponIcons = {
+  shortbow: 'bow', longbow: 'bow', light_crossbow: 'crossbow', heavy_crossbow: 'crossbow', hand_crossbow: 'crossbow',
+  handaxe: 'axe', greataxe: 'axe', battleaxe: 'axe', halberd: 'axe',
+  light_hammer: 'hammer', warhammer: 'hammer', maul: 'hammer', war_pick: 'hammer', mace: 'hammer',
+  spear: 'spear', trident: 'spear', pike: 'spear', lance: 'spear', javelin: 'spear', glaive: 'spear',
+  dagger: 'dagger', quarterstaff: 'staff',
+}
+
+// Anche le copie personalizzate ereditano il simbolo dell’arma originale.
+export function attackIcon(attack) {
+  const weapon = attackWeapon(attack) ?? getWeapon(attack.baseWeaponId)
+  const id = baseId(weapon?.id ?? attack.baseWeaponId ?? attack.weaponId)
+  return weaponIcons[id] ?? (weapon?.kind === 'ranged' ? 'target' : 'sword')
+}
+
+// Mostra insieme le due gittate senza usare le note personali per i dati dell'arma.
+// Conserva una gittata impostata esplicitamente su un attacco personalizzato.
+export function attackDetails(attack, unit) {
+  let range = formatDistance(attack.range, unit)
+  let notes = formatDistance(attack.notes, unit)
+  const properties = (attack.properties ?? '').trim().replace(
+    /gittata\s+([\d.,]+)\/([\d.,]+)/i,
+    (_, normal, long) => {
+      const shortRange = formatDistance(normal + ' m', unit)
+      const longRange = formatDistance(long + ' m', unit)
+      const pair = shortRange.split(' ')[0] + '/' + longRange
+      if (range !== shortRange) return 'gittata ' + pair
+      range = pair
+      if (notes === 'Gittata lunga ' + longRange) notes = ''
+      return ''
+    },
+  ).replace(/\s*\(\)/g, '').replace(/\(;\s*/g, '(')
+  return { range, properties, notes }
+}
 
 /** Proprietà come elenco: "Lancio (gittata 6/18), Leggera" -> ["Lancio (gittata 6/18)", "Leggera"]. */
 export const attackProperties = (attack) => {
@@ -28,7 +64,8 @@ export const attackMastery = (attack, character) => {
   const rule = MASTERY_RULES.find((m) => m.id === attack.mastery)
   if (!rule) return null
   const weapon = attackWeapon(attack)
-  const active = weapon ? (character.weaponMasteries || []).includes(weapon.id) : true
+  const training = weapon?.id ?? attack.baseWeaponId
+  const active = training ? (character.weaponMasteries || []).some(id => baseId(id) === baseId(training)) : true
   return { ...rule, active }
 }
 
@@ -61,5 +98,5 @@ export const propertyEntries = (attack, ctx) => attackProperties(attack).map((ra
   // I danni a due mani sono un'informazione da avere a colpo d'occhio: restano nell'etichetta.
   const inLabel = /^\d+d\d+/i.test(detail) ? ` (${detail})` : ''
   if (!rule) return { key: raw, label: raw }
-  return { key: raw, label: `${name}${inLabel}`, title: rule.name, text: rule.description || '', detail: detailText(detail, ctx) }
+  return { key: raw, reference: { type: 'rule', id: 'property-' + rule.id }, label: `${name}${inLabel}`, title: rule.name, text: rule.description || '', detail: detailText(detail, ctx) }
 })

@@ -1,4 +1,5 @@
 import { getDataRegistry } from './data/dataRegistry.js'
+import { bundledSource } from './data/sourceIndex.js'
 
 const { get, provider } = getDataRegistry()
 // The sheet holds IDs only for these fields, so keep their display names even
@@ -50,7 +51,9 @@ export function inspectCharacterCatalog(character) {
     const option = variant && row?.variants?.find(entry => entry.id === variant)
     const available = row && (!variant || option)
     if (!available && optional && !saved) return
-    const source = available ? provider(target, baseId) : saved
+    const source = baseId.endsWith('@' + bundledSource.id)
+      ? { packageId: bundledSource.id, packageName: bundledSource.name }
+      : available ? provider(target, baseId) : saved
     const label = available ? (option ? row.name + ' (' + option.name + ')' : row.name)
       : text(saved?.name) || text(name) || missing.get(key)?.name
     // Only copy labels and provenance, never a package payload or arbitrary imported metadata.

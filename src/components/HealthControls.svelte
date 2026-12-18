@@ -1,0 +1,166 @@
+<script>
+  import { onDestroy } from 'svelte'
+  import { character, updateCharacter } from '../stores/character.js'
+  import { lifeState, resolveDeathSave, setHitPoints, stabilize, takeDamage } from '../lib/health.js'
+  import { t, format } from '../i18n/index.js'
+  import DeathScene from './DeathScene.svelte'
+  import Modal from './ui/Modal.svelte'
+  import HpBar from './ui/HpBar.svelte'
+  import Toggle from './ui/Toggle.svelte'
+
+  export let inScene = false
+  export let onHome
+  let dismissed = false
+  let editing = false
+  let amount
+  let critical = false
+  let notice = ''
+  let timer
+  let history = []
+  let expected
+  $: c = $character
+  $: state = c && lifeState(c)
+  $: inScene = state === 'dying' || (state === 'dead' && !dismissed)
+  $: valid = Number.isSafeInteger(amount) && amount >= 0
+  $: if (c && expected && fingerprint(c) !== expected) {
+    // Un riposo o un avanzamento non devono essere annullati da un vecchio tiro.
+    history = []
+    expected = undefined
+    notice = ''
+  }
+
+  const fingerprint = ({ hp, deathSaves }) => JSON.stringify([hp, deathSaves])
+  onDestroy(() => clearTimeout(timer))
+
+  export function openHp() {
+    amount = state === 'dead' ? 1 : undefined
+    critical = false
+    notice = ''
+    editing = true
+  }
+
+  function report(message) {
+    clearTimeout(timer)
+    notice = message
+    timer = setTimeout(() => notice = '', 5000)
+  }
+
+  function apply(patch, message = '') {
+    editing = false
+    const next = fingerprint({ ...c, ...patch })
+    if (next === fingerprint(c)) return
+    history = [...history.slice(-9), { hp: c.hp, deathSaves: c.deathSaves }]
+    expected = next
+    dismissed = false
+    updateCharacter(patch)
+    report(message)
+  }
+
+  function undo() {
+    if (!history.length) return
+    const previous = history.at(-1)
+    history = history.slice(0, -1)
+    expected = fingerprint(previous)
+    editing = false
+    dismissed = false
+    updateCharacter(previous)
+    report($t('combat.undone'))
+  }
+
+  function hurt() {
+    const patch = takeDamage(c, amount, critical)
+    if (!patch.hp) return
+    const temp = c.hp.temp - patch.hp.temp
+    const current = c.hp.current - patch.hp.current
+    let message = format($t('combat.currentDamageTaken'), { amount: current })
+    if (temp) message = current ? format($t('combat.damageSplit'), { temp, current }) : format($t('combat.tempDamageAbsorbed'), { amount: temp })
+    if (c.hp.current === 0 && amount > temp) message = format($t('combat.deathSaveDamage'), { count: critical ? 2 : 1 })
+    apply(patch, message)
+  }
+
+  function resolve(roll) {
+    const message = roll === 20 ? $t('combat.naturalTwenty') : roll === 1 ? $t('combat.naturalOne')
+      : $t(roll >= 10 ? 'combat.success' : 'combat.failure')
+    const patch = resolveDeathSave(c, roll)
+    apply(patch, patch.deathSaves?.stable ? $t('combat.stabilized') : message)
+  }
+
+  function focusAmount(node) {
+    node.focus({ preventScroll: true })
+    node.select()
+  }
+</script>
+
+{#if c && inScene}
+  <DeathScene {state} {notice} {resolve} {undo} canUndo={history.length > 0} {onHome}
+    onStable={() => apply(stabilize(), $t('combat.stabilized'))} onHp={openHp}
+    onDismiss={() => { dismissed = true; notice = '' }} />
+{:else if notice}
+  <div class="feedback no-print" role="status">{notice}
+    {#if history.length}<button type="button" on:click={undo}>{$t('combat.undo')}</button>{/if}
+  </div>
+{/if}
+
+{#if editing && c}
+  <Modal title={$t(state === 'dead' ? 'combat.revive' : 'combat.hp')} on:close={() => editing = false}>
+    <div class="summary">
+      <strong>{c.hp.current} / {c.hp.max} {$t('combat.hpShort')}</strong>
+      <span>{$t('combat.temp')} +{c.hp.temp}</span>
+    </div>
+    <HpBar hp={c.hp} />
+    <label for="hp-amount">{$t(state === 'dead' ? 'combat.reviveHint' : 'combat.hpAmountPrompt')}</label>
+    <input id="hp-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0" bind:value={amount} use:focusAmount />
+    {#if state === 'dead'}
+      <button type="button" class="btn btn-accent fill" disabled={!valid || amount < 1 || amount > c.hp.max}
+        on:click={() => apply(setHitPoints(c, amount))}>{$t('combat.revive')}</button>
+      <button type="button" class="btn quiet fill" on:click={() => { dismissed = false; editing = false }}>{$t('combat.showDeath')}</button>
+    {:else}
+      {#if c.hp.current === 0}
+        <Toggle bind:checked={critical}>{$t('combat.criticalHit')}</Toggle>
+      {/if}
+      <div class="hp-actions">
+        <button type="button" class="btn loss" disabled={!valid || amount === 0} on:click={hurt}>− {$t('combat.hurt')}</button>
+        <button type="button" class="btn heal" disabled={!valid || amount === 0 || c.hp.current >= c.hp.max}
+          on:click={() => apply(setHitPoints(c, c.hp.current + amount))}>+ {$t('combat.cure')}</button>
+        <button type="button" class="btn temporary" disabled={!valid}
+          on:click={() => apply({ hp: { ...c.hp, temp: amount } })}>{$t('combat.setTemp')}</button>
+      </div>
+    {/if}
+    <div class="meta-actions">
+      {#if state !== 'dead'}
+        <button type="button" class="btn quiet" disabled={!valid || amount > c.hp.max}
+          on:click={() => apply(setHitPoints(c, amount))}>{$t('combat.setHp')}</button>
+      {/if}
+      {#if history.length}
+        <button type="button" class="btn quiet" on:click={undo}>↶ {$t('combat.undoLast')}</button>
+      {/if}
+    </div>
+  </Modal>
+{/if}
+
+<style>
+  .summary, .meta-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+  .summary span, label { color: var(--text-muted); font: 14px/1.45 var(--font-body); }
+  label { display: block; margin: 20px 0 6px; }
+  input { width: 100%; font-size: 26px; font-weight: 650; text-align: center; margin-bottom: 12px; }
+  .hp-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 6px; }
+  .btn { min-height: 46px; padding: 8px; letter-spacing: 0; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .heal, .loss { color: color-mix(in srgb, var(--tone) 75%, var(--text)); background: color-mix(in srgb, var(--tone) 10%, var(--surface)); border-color: color-mix(in srgb, var(--tone) 42%, var(--surface)); font-size: 15px; }
+  .heal { --tone: var(--success); }
+  .loss { --tone: var(--danger); }
+  .heal:enabled:hover, .loss:enabled:hover { border-color: var(--tone); }
+  .meta-actions { margin: 12px 0 0; padding-top: 6px; border-top: 1px solid var(--border); }
+  .meta-actions:empty { display: none; }
+  .quiet { background: transparent; border: 0; color: var(--text-muted); }
+  .feedback { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); z-index: 45;
+    display: flex; align-items: center; gap: 8px; width: max-content; max-width: 94%; padding: 4px 12px; border-radius: var(--radius);
+    background: var(--text); color: var(--surface); box-shadow: var(--shadow); font-size: 14px; }
+  .feedback button { padding: 6px; background: none; border: none; color: inherit; text-decoration: underline; font: inherit; min-height: 42px; cursor: pointer; }
+  @media (min-width: 900px) { .feedback { bottom: 20px; } }
+  @media (max-width: 480px) {
+    .hp-actions { grid-template-columns: 1fr 1fr; }
+    .temporary { grid-column: 1 / -1; }
+    .meta-actions { justify-content: center; }
+  }
+</style>

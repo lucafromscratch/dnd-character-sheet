@@ -1,4 +1,5 @@
-import { findItem, getFeat } from './dataAccess.js'
+import { armorRecord } from './sheetEntries.js'
+import { getFeat } from './dataAccess.js'
 import { abilityMod } from './dndCalc.js'
 import { normalizeFeatBenefits } from './effectAdapter.js'
 import { applyEffects } from './effects.js'
@@ -10,7 +11,7 @@ export const calculateArmorClass = (scores, classes, equippedItems) => {
   const dex = abilityMod(Number(scores?.dex ?? 10))
   const con = abilityMod(Number(scores?.con ?? 10))
   const wis = abilityMod(Number(scores?.wis ?? 10))
-  const armorItems = equippedItems.map(item => findItem(item.ref)).filter(item => item?.kind === 'armor')
+  const armorItems = equippedItems.map(armorRecord).filter(Boolean)
   const bodyArmor = armorItems
     .filter(item => item.category !== 'shields')
     .map(item => item.ac.addDex
@@ -39,8 +40,8 @@ export const calculateCharacterArmorClass = (character) => {
   )
   const selectedStyles = Object.values(character.featureChoices || {}).flat()
   const wearsArmor = (character.equipment || []).some((item) => {
-    const record = item.equipped ? findItem(item.ref) : null
-    return record?.kind === 'armor' && record.category !== 'shields'
+    const record = item.equipped ? armorRecord(item) : null
+    return record && record.category !== 'shields'
   })
   if (selectedStyles.includes('defense') && wearsArmor) armorClass += 1
   const level = (character.classes ?? []).reduce((sum, entry) => sum + (Number(entry.level) || 0), 0)

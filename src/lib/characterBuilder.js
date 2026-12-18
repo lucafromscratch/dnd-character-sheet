@@ -6,6 +6,7 @@ import {
   SKILLS, WEAPONS, TOOLS, FIGHTING_STYLES, EPIC_BOONS, MANEUVERS, ORIGIN_FEATS, FEATS, getClass, getSpecies, getBackground, getSubclass,
   getSubclassesForClass, getTrait, getFeat, findFeature, findSubclassFeature, findItem, getSubclassSpellEntry, getWeapon,
 } from './dataAccess.js'
+import { fromCustomModel } from './sheetEntries.js'
 import { speciesBenefits, lineageSpellChoice } from './speciesGrants.js'
 import { buildClassProgression } from './characterProgression.js'
 import { abilityMod } from './dndCalc.js'
@@ -562,8 +563,17 @@ export const attackFromWeapon = (weapon, scores, proficient) => {
     damageDice: weapon.damage, extraDamageBonus: 0, damageType: weapon.damageType,
     range: distanceTextToFeet(normal ? `${normal[1]} m` : reach ? '3 m' : '1,5 m'),
     properties: weapon.properties.map((p) => (p.detail ? `${p.name} (${p.detail})` : p.name)).join(', '),
-    mastery: weapon.mastery, notes: normal ? `Gittata lunga ${normal[2]} m` : '',
+    mastery: weapon.mastery, notes: '',
   }
+}
+
+// Training is personal even when the weapon definition is shared.
+export function customWeaponFor(character, model) {
+  const base = getWeapon(model.baseWeaponId)
+  if (!base) return fromCustomModel('weapons', model)
+  const proficient = character.weaponProficiencies.includes(base.category)
+    || character.classes.some(cl => isWeaponProficient(cl.classId, base))
+  return fromCustomModel('weapons', model, attackFromWeapon(base, character.abilities, proficient))
 }
 
 /** Indossa la migliore armatura (e lo scudo) per cui la classe ha competenza. */
@@ -575,7 +585,7 @@ const autoEquip = (inventory, scores, classId) => {
   const shield = armors.find((x) => x.a.category === 'shields')
   if (best) best.i.equipped = true
   if (shield) shield.i.equipped = true
-  inventory.filter((i) => findItem(i.ref)?.kind === 'weapon').forEach((i) => { i.equipped = true })
+  inventory.filter((i) => getWeapon(i.ref)).forEach((i) => { i.equipped = true })
 }
 
 // ---------------------------------------------------------------- scheda finale
@@ -986,6 +996,9 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   return {
     name: draft.name.trim(),
     alignment: rules.alignments.find((a) => a.id === draft.alignment)?.name ?? '',
+    speciesChoices: { ...draft.speciesChoices },
+    speciesSpellChoices: { ...draft.speciesSpellChoices },
+    speciesSpellcastingAbility: draft.speciesSpellcastingAbility,
     speciesId: species.id, backgroundId: bg.id, xp: rules.xpByLevel[level - 1] ?? 0,
     classes: [{ classId: cls.id, level, subclassId: draft.subclassId || '' }],
     abilities: scores,

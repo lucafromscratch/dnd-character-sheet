@@ -5,6 +5,7 @@
   import { distanceUnit } from '../../stores/distance.js'
   import Modal from './Modal.svelte'
   import DataPackages from './DataPackages.svelte'
+  import CustomLibrary from './CustomLibrary.svelte'
 
   // `labelled`: pulsante a tutta larghezza con etichetta (nel menu "Altro"); altrimenti solo icona su telefono.
   export let labelled = false
@@ -42,6 +43,7 @@
             on:change={event => group.store.set(event.detail)} />
         </section>
       {/each}
+      <CustomLibrary />
       <DataPackages />
       <a class="attribution" href="./ATTRIBUTION.txt" target="_blank" rel="noopener noreferrer">{$t('appSettings.attribution')}</a>
     </div>

@@ -1,10 +1,12 @@
 <script>
+  import WeaponTrainingPanel from './WeaponTrainingPanel.svelte'
   import Choice from '../ui/Choice.svelte'
   import { character, updateCharacter, updateField } from '../../stores/character.js'
   import { ABILITIES, SKILLS } from '../../lib/dataAccess.js'
   import { abilityMod, formatMod, getSavingThrowMod, getSkillMod, getSkillProfLevel } from '../../lib/dndCalc.js'
   import { t, abilityName, skillName, gameDataSourceName, locale } from '../../i18n/index.js'
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
+  import RuleIcon from '../ui/RuleIcon.svelte'
 
   $: c = $character
   $: skillsByAbility = ABILITIES.reduce((acc, ab) => {
@@ -45,25 +47,26 @@
 </script>
 
 <div class="grid-abilities">
-  <section class="card stat-panel">
+  <section class="card stat-panel" aria-labelledby="ability-title">
     <header class="row panel-heading">
-      <div>
-        <div class="section-title">{$t('abilities.title')}</div>
-        <p>{$t('abilities.abilityPanelHint')}</p>
-      </div>
+      <h2 class="section-title" id="ability-title">{$t('abilities.title')}</h2>
       <PanelEditToggle editing={editingAbilities} on:toggle={(event) => editingAbilities = event.detail} />
     </header>
+    {#if editingAbilities}<p>{$t('abilities.abilityPanelHint')}</p>{/if}
 
-    <div class="ability-list">
+    <div class="ability-list" class:editing={editingAbilities}>
       {#each ABILITIES as ab}
         {@const abilityLabel = abilityName(ab.id, $locale)}
+        {@const savingThrow = formatMod(getSavingThrowMod(ab.id, c))}
+        {@const proficient = c.savingThrowProfs[ab.id]}
         <div class="ability-row">
+          <span class="ability-icon"><RuleIcon type={ab.id} size={26} /></span>
           <span class="ability-name">{abilityLabel}</span>
           {#if editingAbilities}
             <input
               type="number" min="0" max="20"
               class="ability-score-input"
-              aria-label={`${abilityLabel} — {$t('abilities.score')}`}
+              aria-label={`${abilityLabel} — ${$t('abilities.score')}`}
               value={c.abilities[ab.id]}
               on:change={(event) => updateField(`abilities.${ab.id}`, Math.max(0, Math.min(20, Number(event.currentTarget.value))))}
             />
@@ -71,18 +74,28 @@
               class="saving-toggle"
               on:click={() => updateField(`savingThrowProfs.${ab.id}`, !c.savingThrowProfs[ab.id])}
               aria-label={`${$t('abilities.savingThrow')} ${abilityLabel}`}
-              aria-pressed={c.savingThrowProfs[ab.id]}
+              aria-pressed={proficient}
               title={$t('abilities.savingThrow')}
             >
-              <span class="saving-dot" class:filled={c.savingThrowProfs[ab.id]} aria-hidden="true"></span>
-              {formatMod(getSavingThrowMod(ab.id, c))}
+              <span class="saving-dot" class:filled={proficient} aria-hidden="true"></span>
+              {$t('abilities.savingThrowShort')} {savingThrow}
             </button>
           {:else}
-            <span class="ability-score">{c.abilities[ab.id]}</span>
-            <span class="ability-mod">{formatMod(abilityMod(c.abilities[ab.id]))}</span>
-            <span class="saving-display" title={$t('abilities.savingThrow')}>
-              <span class="saving-dot" class:filled={c.savingThrowProfs[ab.id]} aria-hidden="true"></span>
-              {$t('abilities.savingThrow')} {formatMod(getSavingThrowMod(ab.id, c))}
+            <span class="ability-score" title={$t('abilities.score')}>
+              <span class="visually-hidden">{$t('abilities.score')}</span>{c.abilities[ab.id]}
+            </span>
+            <span class="ability-mod" title={$t('abilities.modifier')}>
+              <svg aria-hidden="true" viewBox="0 0 52 54">
+                <path d="M26 2Q35 6 50 6V25Q50 42 26 52Q2 42 2 25V6Q17 6 26 2Z" />
+              </svg>
+              <span class="visually-hidden">{$t('abilities.modifier')}</span>{formatMod(abilityMod(c.abilities[ab.id]))}
+            </span>
+            <span class="saving-display" class:proficient title={$t('abilities.savingThrow')}>
+              <span class="saving-dot" class:filled={proficient} aria-hidden="true"></span>
+              <span class="visually-hidden">{proficient ? $t('abilities.proficient') : $t('abilities.notProficient')}</span>
+              <span class="save-label">{$t('abilities.savingThrow')}</span>
+              <span class="save-short" aria-hidden="true">{$t('abilities.savingThrowShort')}</span>
+              <strong>{savingThrow}</strong>
             </span>
           {/if}
         </div>
@@ -90,29 +103,31 @@
     </div>
   </section>
 
-  <section class="card stat-panel">
+  <section class="card stat-panel" aria-labelledby="skill-title">
     <header class="row panel-heading">
-      <div>
-        <div class="section-title">{$t('abilities.skills')}</div>
-        <p>{$t('abilities.skillOverrideHint')}</p>
-      </div>
+      <h2 class="section-title" id="skill-title">{$t('abilities.skills')}</h2>
       <PanelEditToggle editing={editingSkills} on:toggle={(event) => editingSkills = event.detail} />
     </header>
+    {#if editingSkills}<p>{$t('abilities.skillOverrideHint')}</p>{/if}
 
-    <div class="skill-groups">
+    <div class="skill-groups" class:editing={editingSkills}>
     {#each ABILITIES as ab}
       {#if skillsByAbility[ab.id].length > 0}
         <section class="skill-group">
-          <h3>{abilityName(ab.id, $locale)}</h3>
+          <h3><RuleIcon type={ab.id} size={18} /> {abilityName(ab.id, $locale)}</h3>
           {#each skillsByAbility[ab.id] as skill}
             {@const mod = getSkillMod(skill.id, ab.id, c)}
             {@const prof = getSkillProfLevel(skill.id, c)}
             {@const mode = skillMode(c.skillOverrides?.[skill.id])}
             {@const sources = (c.skillProfSources?.[skill.id] || []).map(source => gameDataSourceName(source.source, $locale, c)).join(', ')}
             {@const skillLabel = skillName(skill.id, $locale)}
-            <div class="skill-row" class:editing={editingSkills}>
+            {@const proficiency = prof === 2 ? $t('abilities.expertise') : prof === 1 ? $t('abilities.proficient') : $t('abilities.notProficient')}
+            <div class="skill-row" class:editing={editingSkills} class:proficient={prof > 0}>
               <div class="skill-name-wrap">
-                <span class="dot-toggle {prof === 1 ? 'filled' : ''} {prof === 2 ? 'expert' : ''}" title={prof === 2 ? $t('abilities.expertise') : sources ? `${$t('abilities.grantedBy')}: ${sources}` : $t('abilities.notProficient')}></span>
+                <span class="dot-toggle" class:filled={prof === 1} class:expert={prof === 2}
+                  title={prof && sources && mode === 'auto' ? `${proficiency} · ${$t('abilities.grantedBy')}: ${sources}` : proficiency}>
+                  <span class="visually-hidden">{proficiency}</span>
+                </span>
                 <span>{skillLabel}</span>
                 {#if prof === 2}<span class="expert-badge">{$t('abilities.expertBadge')}</span>{/if}
               </div>
@@ -148,51 +163,121 @@
     {/each}
     </div>
   </section>
+  <WeaponTrainingPanel />
 </div>
 
 <style>
-  .stat-panel { padding: 14px; min-width: 0; }
-  .panel-heading { justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .panel-heading .section-title { margin: 0 0 3px; }
-  .panel-heading p { margin: 0; font-size: 11px; color: var(--text-muted); }
-  .ability-list { display: flex; flex-direction: column; }
-  .ability-row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px dotted var(--border); }
-  .ability-name { font-size: 13px; font-weight: 600; }
-  .ability-score { font: 700 19px var(--font-heading); min-width: 26px; text-align: center; }
-  .ability-mod { color: var(--accent); font: 700 18px var(--font-heading); min-width: 32px; text-align: center; }
-  .saving-display { grid-column: 1 / -1; font-size: 11px; color: var(--text-muted); }
-  .ability-score-input { width: 64px; text-align: center; font: 700 16px var(--font-heading); }
-  .saving-toggle { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; color: var(--text); cursor: pointer; font: 600 12px var(--font-heading); }
-  .saving-dot { display: inline-block; box-sizing: border-box; flex: 0 0 var(--pip-static); width: var(--pip-static); height: var(--pip-static); min-width: var(--pip-static); aspect-ratio: 1 / 1; border: 2px solid var(--border-strong); border-radius: 50%; background: transparent; }
+  .grid-abilities {
+    --rule: color-mix(in srgb, var(--border) 72%, var(--surface));
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-panel { padding: 14px 18px; min-width: 0; container-type: inline-size; }
+  .panel-heading { gap: 12px; margin-bottom: 8px; }
+  .panel-heading::after {
+    content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), var(--rule));
+  }
+  .panel-heading :global(.panel-edit-toggle) { order: 1; }
+  .panel-heading .section-title { margin: 0; }
+  .stat-panel > p { margin: 8px 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .ability-list { display: grid; }
+  .ability-row {
+    display: grid; align-items: center; grid-template-columns: 36px minmax(0, 1fr) auto 54px;
+    grid-template-areas: 'icon name score mod' 'icon save score mod';
+    column-gap: 12px; row-gap: 3px; padding: 10px 0;
+  }
+  .ability-row + .ability-row { border-top: 1px solid var(--rule); }
+  .ability-icon { grid-area: icon; display: grid; place-items: center; color: var(--ink); }
+  .ability-name { grid-area: name; align-self: end; font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+  .ability-score { grid-area: score; font-size: 18px; font-weight: 600; }
+  .ability-mod {
+    grid-area: mod; position: relative; isolation: isolate; display: grid; place-items: center;
+    width: 52px; height: 54px; padding-bottom: 4px; color: var(--ink); font-size: 22px; font-weight: 700;
+  }
+  .ability-mod svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1;
+    fill: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    stroke: color-mix(in srgb, var(--accent) 54%, var(--surface)); stroke-width: 1.5; stroke-linejoin: round;
+  }
+  .saving-display, .saving-toggle { grid-area: save; display: flex; align-items: center; gap: 5px; font-size: 12px; }
+  .saving-display { align-self: start; color: var(--text-muted); }
+  .save-short { display: none; }
+  .saving-dot {
+    flex: none; width: 12px; height: 12px;
+    border: 2px solid var(--border-strong); border-radius: 50%;
+  }
+  .saving-dot:not(.filled), .dot-toggle:not(.filled, .expert) { border-color: color-mix(in srgb, var(--text-muted) 50%, var(--border-strong)); }
   .saving-dot.filled { background: var(--accent); border-color: var(--accent); }
-  .saving-display { display: inline-flex; align-items: center; gap: 6px; }
-  @media (min-width: 700px) { .skill-groups { columns: 2; column-gap: 28px; } .skill-group { break-inside: avoid; } }
-  .skill-group { padding: 9px 0 3px; border-top: 1px solid var(--border); }
-  .skill-group h3 { margin: 0 0 4px; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-  .skill-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 38px; padding: 3px 0; border-bottom: 1px dotted var(--border); }
-  .skill-name-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
-  .skill-name-wrap .dot-toggle { flex: 0 0 var(--pip-static); width: var(--pip-static); height: var(--pip-static); min-width: var(--pip-static); cursor: default; }
-  .skill-name-wrap .dot-toggle.expert::after { font-size: 7px; }
-  .expert-badge { flex: 0 0 auto; padding: 2px 5px; border: 1px solid #8e6422; border-radius: 4px; background: #f1d17b; color: #34230b; font: 700 9px/1.2 Arial, sans-serif; letter-spacing: .03em; text-transform: uppercase; }
+  .saving-display.proficient, .skill-row.proficient .skill-mod { color: var(--ink); }
+  .editing .ability-row { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'name score save'; padding: 12px 0; gap: 8px; }
+  .editing .ability-name { align-self: center; }
+  .editing .ability-icon { display: none; }
+  .ability-score-input { grid-area: score; width: 64px; text-align: center; font: 700 16px var(--font-heading); padding: 4px; }
+  .saving-toggle {
+    justify-content: center; min-height: 40px; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit; font-weight: 600;
+  }
+  .saving-toggle[aria-pressed=true] { border-color: var(--accent); background: var(--selected-bg); }
+
+  @container (min-width: 504px) {
+    .skill-groups:not(.editing) { columns: 2; column-gap: 32px; }
+    .skill-group { break-inside: avoid; }
+  }
+  .skill-group { padding: 8px 0 4px; }
+  .skill-group h3 {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 4px;
+    color: var(--ink); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em;
+  }
+  .skill-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    min-height: 38px; padding: 4px 0;
+  }
+  .skill-row + .skill-row { border-top: 1px solid var(--rule); }
+  .skill-name-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+  .skill-name-wrap .dot-toggle { --pip-static: 13px; cursor: default; }
+  .skill-name-wrap .dot-toggle.expert::after { font-size: 8px; color: var(--accent-text); }
+  .expert-badge { flex: 0 0 auto; padding: 2px 5px; border: 1px solid #ad8034; border-radius: 4px; background: #ffe2a2; color: #543806; font: 700 10px/1.2 var(--font-body); }
+  .skill-mod { min-width: 40px; text-align: center; padding: 3px; border-radius: var(--radius-sm); font: 600 15px var(--font-heading); }
+  .proficient .skill-mod { background: var(--selected-bg); font-weight: 700; }
   .skill-row.editing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 62%); padding: 8px 0; }
   .skill-editor { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; min-width: 0; }
   .skill-row.editing:has(:global(.tile)) { grid-template-columns: minmax(0, 1fr); }
-  .skill-editor input { width: 58px; min-height: 32px; padding: 3px; text-align: center; font: 600 13px var(--font-heading); }
-  .skill-mod { min-width: 30px; text-align: right; font: 600 14px var(--font-heading); }
-  /* Telefono e tablet: le caratteristiche diventano tessere 3×2 */
-  @media (max-width: 899px) {
-    .ability-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-    .ability-row { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); text-align: center; }
-    .ability-name { order: 1; font-size: 12px; }
-    .ability-mod { order: 2; min-width: 0; font-size: 26px; }
-    .ability-score { order: 3; min-width: 0; font-size: 13px; color: var(--text-muted); }
-    .saving-display, .saving-toggle { order: 4; font-size: 10.5px; justify-content: center; }
+  .skill-editor input { width: 64px; min-height: 36px; padding: 3px; text-align: center; font: 600 13px var(--font-heading); }
+
+  @media (min-width: 1140px) {
+    .grid-abilities { grid-template-columns: 34% minmax(0, 1fr); align-items: start; }
+  }
+  /* Le tessere restano in due righe anche quando la barra laterale sottrae spazio. */
+  @media (max-width: 1139px) {
+    .ability-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ability-row, .editing .ability-row {
+      grid-template-columns: auto auto; grid-template-areas: 'icon name' 'score mod' 'save save';
+      gap: 4px 8px; padding: 10px 2px; justify-content: center; justify-items: center;
+      border: 1px solid var(--rule); border-radius: var(--radius);
+      background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+    }
+    .ability-name { font-size: 14px; align-self: center; text-align: center; }
+    .ability-icon :global(svg) { width: 20px; height: 20px; }
+    .ability-score { justify-self: end; }
+    .ability-mod { justify-self: start; }
+    .editing .ability-row { grid-template-areas: 'name name' 'score score' 'save save'; }
   }
   @media (max-width: 600px) {
     .stat-panel { padding: 11px; }
+    .ability-row { grid-template-areas: 'icon icon' 'name name' 'score mod' 'save save'; }
+    .ability-name { font-size: 12px; }
+    .ability-mod { width: 44px; height: 46px; font-size: 20px; }
+    .ability-score { font-size: 16px; }
+    .save-short { display: inline; }
+    .save-label { position: absolute; clip-path: inset(50%); }
     .skill-row.editing { grid-template-columns: minmax(0, 1fr); padding: 7px 0; }
     .skill-row { min-height: 44px; }
     .skill-editor { width: 100%; }
     .skill-editor input { min-height: 40px; width: 70px; }
+  }
+  @media (max-width: 359px) {
+    .ability-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>

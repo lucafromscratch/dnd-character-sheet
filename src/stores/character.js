@@ -1,14 +1,30 @@
 import srdAttribution from '../../public/ATTRIBUTION.txt?raw'
 import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
-import { writable } from 'svelte/store'
+import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
-import { findItem } from '../lib/dataAccess.js'
+import { armorRecord } from '../lib/sheetEntries.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
-import { defaultCharacter, normalizeCharacter } from '../lib/characterModel.js'
+import { defaultCharacter, normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
+
+import { customLibrary } from './customLibrary.js'
+import { syncCustomCharacter } from '../lib/customContent.js'
 
 const CHARACTER_STORAGE_KEY = 'dnd-character-sheet.character.v1'
 const RECENT_CHARACTERS_KEY = 'dnd-character-sheet.recent-characters.v1'
+
+function applyLibrary(value, library) {
+  if (!value) return null
+  const next = syncCustomCharacter(value, library)
+  if (next.acMode === 'automatic' && next.equipment.some(item => item?.customRef && item.equipped)) {
+    next.ac = calculateCharacterArmorClass(next)
+  }
+  return next
+}
+
+function normalizeCharacter(value) {
+  return applyLibrary(normalizeSheet(value), get(customLibrary))
+}
 
 function loadSavedCharacter() {
   try {
@@ -45,16 +61,24 @@ const withAutomaticArmorClass = value => value?.acMode === 'automatic'
   : value
 
 const armorSlot = item => {
-  const record = findItem(item?.ref)
-  if (record?.kind !== 'armor') return null
+  const record = armorRecord(item)
+  if (!record) return null
   return record.category === 'shields' ? 'shield' : 'body'
 }
+
+// Inactive sheets resolve the current definitions on opening, without rewriting
+// their save time, ordering, or campaign state when the library changes.
+customLibrary.subscribe(library => {
+  character.update(value => applyLibrary(value, library))
+})
 
 function saveRecentCharacters(list) {
   try {
     localStorage.setItem(RECENT_CHARACTERS_KEY, JSON.stringify(list))
+    return true
   } catch (error) {
     console.warn('Could not save recent characters in this browser.', error)
+    return false
   }
 }
 
@@ -73,7 +97,7 @@ function addRecentCharacter(char) {
     .slice(0, 8)
 
   recentCharacters.set(recentForDisplay(next))
-  saveRecentCharacters(next)
+  return saveRecentCharacters(next)
 }
 
 export function removeRecentCharacter(id) {
@@ -90,12 +114,13 @@ const persistCharacter = value => {
     if (value) {
       const saved = withCatalogReferences(value)
       localStorage.setItem(CHARACTER_STORAGE_KEY, JSON.stringify(saved))
-      addRecentCharacter(saved)
+      return addRecentCharacter(saved)
     } else {
       localStorage.removeItem(CHARACTER_STORAGE_KEY)
     }
   } catch (error) {
     console.warn('Could not save the character in this browser.', error)
+    return false
   }
 }
 
@@ -105,11 +130,13 @@ const flushCharacterSave = () => {
   characterSaveTimer = undefined
   const value = pendingCharacterSave
   pendingCharacterSave = undefined
-  persistCharacter(value)
+  return persistCharacter(value)
 }
 
 // Coalesce rapid edits into one storage write and always flush before navigation.
 character.subscribe(value => {
+  // A fast switch to another character must not discard the previous edit.
+  if (pendingCharacterSave && pendingCharacterSave.meta?.id !== value?.meta?.id) flushCharacterSave()
   pendingCharacterSave = value
   clearTimeout(characterSaveTimer)
   characterSaveTimer = setTimeout(flushCharacterSave, 250)
@@ -125,6 +152,17 @@ export function createBlankCharacter() {
 
 export function updateCharacter(updates) {
   character.update(c => c ? withAutomaticArmorClass({ ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }) : c)
+}
+
+// Check both copies immediately so a full storage quota is visible in the editor.
+export function savePortrait(portrait) {
+  const previous = get(character)
+  if (!previous) return false
+  updateCharacter({ portrait })
+  if (flushCharacterSave()) return true
+  character.set(previous)
+  flushCharacterSave()
+  return false
 }
 
 /** Update a nested field by dot-path, e.g. 'hp.current' or 'abilities.str'. */
@@ -158,7 +196,19 @@ export function addArrayItem(field, item) {
 }
 
 export function removeArrayItem(field, id) {
-  character.update(c => c ? withAutomaticArmorClass({ ...c, [field]: c[field].filter(i => i.id !== id), meta: { ...c.meta, updatedAt: Date.now() } }) : c)
+  character.update(c => {
+    if (!c) return c
+    const next = { ...c, [field]: c[field].filter(i => i.id !== id), meta: { ...c.meta, updatedAt: Date.now() } }
+    // Rimuovere l'oggetto dallo zaino lascia disponibile l'attacco separatamente.
+    if (field === 'equipment') {
+      next.attacks = c.attacks.map(attack => {
+        if (attack.equipmentId !== id) return attack
+        const { equipmentId, ...unlinked } = attack
+        return unlinked
+      })
+    }
+    return withAutomaticArmorClass(next)
+  })
 }
 
 export function updateArrayItem(field, id, updates) {

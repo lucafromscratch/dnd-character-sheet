@@ -1,10 +1,13 @@
 // Voci del Manuale consultabile: una lista piatta e cercabile costruita dai cataloghi in src/data.
 import {
-  REFERENCE_SECTIONS as referenceSections,
-  CLASSES, FEATURES, SUBCLASSES, SUBCLASS_FEATURES, SPECIES, TRAITS, BACKGROUNDS, FEATS, WEAPONS, ARMORS, TOOLS, GEAR, CONDITIONS, MASTERY_RULES,
-  MANEUVERS, getSkill, getTool, findFeature, findSubclassFeature, getTrait,
+  REFERENCE_SECTIONS as referenceSections, variants, origins, relatedId, SPELLS,
+  MASTERY_RULES, getSkill, getTool, findFeature, findSubclassFeature, getTrait,
 } from './dataAccess.js'
 import { gameDataText, format, t, locale } from '../i18n/index.js'
+import { baseId } from './data/sourceIndex.js'
+import { customChoices, sourceAddress } from './catalogChoices.js'
+import { customGroups } from './customContent.js'
+import { customFeatSummary } from './customFeat.js'
 import { get } from 'svelte/store'
 
 export const REFERENCE_TYPES = ['class', 'subclass', 'classFeature', 'subclassFeature', 'species', 'trait', 'traitOption', 'background', 'feat', 'spell', 'weapon', 'armor', 'tool', 'gear', 'condition', 'rule']
@@ -22,6 +25,7 @@ const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 const entry = (type, record, subtitle, fields, extra = {}) => ({
   id: `${type}:${record.id}`, type, name: record.name, subtitle, page: record.page ?? referenceSections[type]?.defaultPage ?? null,
   fields: fields.filter((f) => f.value), description: record.description ?? record.text ?? '',
+  sources: origins(...sourceAddress(type, extra.traitId ?? record.id)),
   sections: [], haystack: normalize(`${record.name} ${subtitle}`), ...extra,
 })
 
@@ -94,7 +98,7 @@ const classProgression = (record, translate) => record.levels.map((level) => ({
     ...record.columns.map((column) => ({ label: column.label, value: level[column.key] })),
     ...(level.spellSlots ? [{ label: translate('spells.slots'), value: level.spellSlots.map((count, index) => count ? format(translate('reference.spellSlotSummary'), { level: index + 1, count }) : '').filter(Boolean).join(' · ') }] : []),
   ].filter((field) => field.value !== undefined && field.value !== null && field.value !== ''),
-  children: level.features.map((id) => featureDetails(id, key => findFeature(key, record.id))),
+  children: level.features.map((id) => featureDetails(id, key => findFeature(relatedId('classes', record.id, 'features', key), baseId(record.id)))),
 }))
 
 /** `spells` è il catalogo caricato in modo differito (può essere omesso); `translate` arriva dal componente (di default la lingua salvata). */
@@ -103,7 +107,7 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
   const ARMOR_LABEL = { light: translate('reference.armorTypes.light'), medium: translate('reference.armorTypes.medium'), heavy: translate('reference.armorTypes.heavy'), shields: translate('reference.armorTypes.shields') }
   const FEAT_LABEL = { origin: translate('wizard.originFeat'), general: translate('reference.featTypes.general'), fighting_style: translate('reference.featTypes.fighting_style'), epic_boon: translate('reference.featTypes.epic_boon') }
   const PROFICIENCY_LABEL = { light: translate('combat.armor_light'), medium: translate('combat.armor_medium'), heavy: translate('combat.armor_heavy'), shields: translate('combat.armor_shields'), simple: translate('customFeat.weaponTypes.simple'), martial: translate('customFeat.weaponTypes.martial') }
-  for (const c of CLASSES) {
+  for (const c of variants('classes')) {
     out.push(entry('class', c, `${translate('wizard.hitDie')} ${c.hitDie}`, [
       { label: translate('wizard.primaryAbility'), value: abil(c.primaryAbility) },
       { label: translate('wizard.savingThrows'), value: abil(c.savingThrows) },
@@ -123,25 +127,25 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
       sections: classProgression(c, translate),
     }))
   }
-  for (const s of SUBCLASSES) {
+  for (const s of variants('subclasses')) {
     out.push(entry('subclass', s, `${translate('wizard.subclass')}: ${gameDataText('classes', s.classId)}`, [], {
       description: s.description ?? '',
       fields: [{ label: translate('wizard.class'), value: gameDataText('classes', s.classId), link: 'class:' + s.classId }],
       sections: s.levels.map((level) => ({
         id: 'level-' + level.level, featureIds: level.features,
         title: format(translate('reference.subclassFeatures'), { level: level.level }),
-        children: level.features.map((id) => featureDetails(id, findSubclassFeature)),
+        children: level.features.map((id) => featureDetails(id, key => findSubclassFeature(relatedId('subclasses', s.id, 'subclassFeatures', key)))),
       })),
     }))
   }
-  for (const feature of FEATURES) {
+  for (const feature of variants('features')) {
     const sections = Object.entries(feature.byClass ?? {}).map(([id, variant]) => ({
       title: gameDataText('classes', id), description: variant.description,
     }))
     out.push(entry('classFeature', feature, translate('reference.classFeature'), [], { sections }))
   }
-  for (const feature of SUBCLASS_FEATURES) out.push(entry('subclassFeature', feature, translate('reference.subclassFeature'), []))
-  for (const trait of TRAITS) {
+  for (const feature of variants('subclassFeatures')) out.push(entry('subclassFeature', feature, translate('reference.subclassFeature'), []))
+  for (const trait of variants('traits')) {
     const section = traitSection(trait)
     out.push(entry('trait', trait, translate('reference.speciesTrait'), [], {
       description: section.description, options: section.options, traitId: trait.id,
@@ -156,33 +160,40 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
       }))
     }
   }
-  for (const s of SPECIES) {
+  for (const s of variants('species')) {
     const profile = speciesProfile(s)
+    const sections = s.traits.map(trait => {
+      const id = trait.id ?? trait
+      const variant = relatedId('species', s.id, 'traits', id)
+      const row = getTrait(typeof trait === 'object' ? { ...trait, id: variant } : variant)
+      return traitSection({ ...row, id })
+    })
     out.push(entry('species', s, format(translate('reference.speciesSpeed'), { size: s.size, speed: Math.round(s.speed * 0.3 * 10) / 10 }), [
       { label: translate('reference.creatureType'), value: s.creatureType },
       { label: translate('reference.size'), value: profile.size },
       { label: translate('combat.speed'), value: `${Math.round(s.speed * 0.3 * 10) / 10} m`, speed: true },
-    ], { description: profile.description, species: s, sections: s.traits.map(id => traitSection(getTrait(id))) }))
+    ], { description: profile.description, species: s, sections }))
   }
-  for (const b of BACKGROUNDS) {
+  for (const b of variants('backgrounds')) {
     const { values, description } = backgroundProfile(b)
-    const toolId = b.toolProficiency?.id
-    const feat = values.talento?.replace(/\s*\(vedi [^)]*\)$/i, '') || gameDataText('feats', b.feat)
+    const toolId = relatedId('backgrounds', b.id, 'tools', b.toolProficiency?.id)
+    const featId = relatedId('backgrounds', b.id, 'feats', b.feat)
+    const feat = values.talento?.replace(/\s*\(vedi [^)]*\)$/i, '') || gameDataText('feats', featId)
     out.push(entry('background', b, translate('biography.background'), [
       { label: translate('reference.scores'), value: abil(b.abilityScoreOptions) },
-      { label: translate('reference.feat'), value: feat, link: 'feat:' + b.feat },
+      { label: translate('reference.feat'), value: feat, link: 'feat:' + featId },
       { label: translate('wizard.skills'), value: b.skillProficiencies.map(id => getSkill(id)?.name).join(', ') },
       { label: translate('wizard.tool'), value: values['competenza negli strumenti'] || getTool(toolId)?.name, link: toolId && 'tool:' + toolId },
       { label: translate('wizard.backgroundEquipment'), value: values.equipaggiamento },
     ], { description }))
   }
-  for (const f of FEATS) {
+  for (const f of variants('feats')) {
     out.push(entry('feat', f, FEAT_LABEL[f.category], [
       { label: translate('reference.prerequisite'), value: f.prerequisite?.raw },
       { label: translate('reference.repeatable'), value: f.repeatable ? translate('common.yes') : '' },
     ], { description: featText(f) }))
   }
-  for (const s of spells) {
+  for (const s of (spells === SPELLS ? variants('spells') : spells)) {
     out.push(entry('spell', s, s.level === 0 ? format(translate('reference.cantripOf'), { school: s.school.toLowerCase() }) : format(translate('reference.spellLevelOf'), { school: s.school, level: s.level }), [
       { label: translate('spells.fieldCastingTime'), value: s.castingTime },
       { label: translate('spells.fieldRange'), value: cap(s.range) },
@@ -191,15 +202,16 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
       { label: translate('reference.types.class'), value: s.classes.map((id) => gameDataText('classes', id)).join(', '), links: s.classes.map(id => 'class:' + id) },
     ]))
   }
-  for (const w of WEAPONS) {
+  for (const w of variants('weapons')) {
+    const mastery = relatedId('weapons', w.id, 'masteryRules', w.mastery)
     out.push(entry('weapon', w, `${w.category === 'simple' ? translate('reference.weaponSimple') : translate('reference.weaponMartial')} ${w.kind === 'melee' ? translate('reference.melee') : translate('reference.ranged')}`, [
       { label: translate('reference.damage'), value: `${w.damage} ${w.damageType}` },
       { label: translate('attacks.properties'), value: join(w.properties.map((p) => (p.detail ? `${p.name} (${p.detail})` : p.name))) },
-      { label: translate('reference.mastery'), value: MASTERY_RULES.find((m) => m.id === w.mastery)?.name, link: 'rule:' + w.mastery },
+      { label: translate('reference.mastery'), value: gameDataText('masteryRules', mastery), link: 'rule:' + mastery },
       { label: translate('biography.weight'), value: kg(w.weight) }, { label: translate('reference.cost'), value: coin(w.cost, translate) },
     ]))
   }
-  for (const a of ARMORS) {
+  for (const a of variants('armor')) {
     const ac = a.ac.bonus ? `+${a.ac.bonus}` : `${a.ac.base}${a.ac.addDex ? ` + ${translate('reference.dex')}${a.ac.dexMax ? ` (max ${a.ac.dexMax})` : ''}` : ''}`
     out.push(entry('armor', a, ARMOR_LABEL[a.category], [
       { label: translate('combat.ac'), value: ac }, { label: translate('reference.strengthReq'), value: a.strengthReq },
@@ -207,27 +219,58 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
       { label: translate('biography.weight'), value: kg(a.weight) }, { label: translate('reference.cost'), value: coin(a.cost, translate) },
     ]))
   }
-  for (const tool of TOOLS) {
+  for (const tool of variants('tools')) {
     out.push(entry('tool', tool, tool.group === 'artisan' ? translate('reference.toolArtisan') : translate('wizard.tool'), [
       { label: translate('wizard.featChoiceAbility'), value: tool.ability ? gameDataText('abilities', tool.ability) : '' },
       { label: translate('biography.weight'), value: kg(tool.weight) }, { label: translate('reference.cost'), value: coin(tool.cost, translate) },
       { label: translate('reference.variants'), value: join((tool.variants ?? []).map((v) => v.name)) },
     ]))
   }
-  for (const g of GEAR) {
+  for (const g of variants('gear')) {
     out.push(entry('gear', g, g.pack ? translate('reference.pack') : translate('reference.item'), [
       { label: translate('reference.contents'), value: join((g.pack ?? []).map((p) => `${p.quantity > 1 ? p.quantity + ' ' : ''}${p.name}`)) },
       { label: translate('biography.weight'), value: kg(g.weight) }, { label: translate('reference.cost'), value: coin(g.cost, translate) },
     ]))
   }
-  for (const c of CONDITIONS) out.push(entry('condition', c, translate('reference.condition'), []))
-  for (const m of MASTERY_RULES) out.push(entry('rule', m, translate('wizard.masteries'), []))
-  for (const m of MANEUVERS) out.push(entry('rule', m, translate('reference.maneuver'), [], { page: m.page ?? null }))
+  for (const c of variants('conditions')) out.push(entry('condition', c, translate('reference.condition'), []))
+  for (const property of variants('weaponProperties')) out.push(entry('rule', { ...property, id: 'property-' + property.id }, translate('sheet.properties'), []))
+  for (const m of variants('masteryRules')) out.push(entry('rule', m, translate('wizard.masteries'), []))
+  for (const m of variants('maneuvers')) out.push(entry('rule', m, translate('reference.maneuver'), [], { page: m.page ?? null }))
   return out
 }
 
+export function customReferenceEntries(library, translate) {
+  return customChoices(library, customGroups).map(row => {
+    const fields = []
+    const add = (label, value) => fields.push({ label: translate(label), value })
+    const summary = []
+    if (row.customGroup === 'weapons') {
+      summary.push(row.damageDice, row.damageType)
+      add('attacks.properties', row.properties)
+      add('attacks.range', row.range)
+      add('attacks.mastery', MASTERY_RULES.find(rule => rule.id === row.mastery)?.name)
+      add('attacks.extraAttackBonus', row.extraBonus)
+      add('attacks.extraDamageBonus', row.extraDamageBonus)
+    }
+    if (row.customGroup === 'spells') {
+      summary.push(row.level ? row.level + '°' : translate('spells.cantrip'), row.school)
+      add('spells.fieldCastingTime', row.castingTime)
+      add('spells.fieldRange', row.range)
+      add('spells.fieldDuration', row.duration)
+      add('spells.fieldComponents', row.components)
+      if (row.concentration) summary.push(translate('spells.concentrationLabel'))
+      if (row.ritual) summary.push(translate('spells.ritualLabel'))
+    }
+    if (row.armor) add('combat.ac', row.armor.ac.base ?? '+' + row.armor.ac.bonus)
+    if (row.weight != null) add('inventory.weightTitle', kg(row.weight))
+    if (row.benefits) add('custom.feats', customFeatSummary(row.benefits, SPELLS).join(' · '))
+    return entry(row.kind, row, summary.filter(Boolean).join(' ') || translate('custom.' + row.customGroup),
+      fields, { page: null, sources: row.sources })
+  })
+}
+
 /** Filtra per tipo e testo (senza accenti, tutte le parole devono comparire). */
-export function filterReference(entries, { query = '', type = 'all' } = {}) {
+export function filterReference(entries, { query = '', type = 'all', source = '' } = {}) {
   const words = normalize(query).split(/\s+/).filter(Boolean)
-  return entries.filter((e) => (type === 'all' || e.type === type) && words.every((w) => e.haystack.includes(w)))
+  return entries.filter((e) => (!source || e.sources.some(s => s.id === source)) && (type === 'all' || e.type === type) && words.every((w) => e.haystack.includes(w)))
 }

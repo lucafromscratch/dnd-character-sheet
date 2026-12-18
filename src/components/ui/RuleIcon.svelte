@@ -1,8 +1,23 @@
-<script>
-  export let type = 'book'
-  export let size = 20
-
+<script module>
   const paths = {
+    edit: 'm4 15 12-12 5 5L9 20l-6 1Zm10-9 4 4',
+    bow: 'M4 3q17-1 17 17L4 3Zm-1 18L20 4m-4 0h4v4M3 18v3h3',
+    crossbow: 'M3 10Q16 8 14 21M3 10l5 8 6 3M5 19 21 3m-6 0h6v6M3 21l3-1 2-3-1-1-3 2Z',
+    axe: 'M4 21 18 3m-5 2q-4 5-9 4 0-5 5-7l4 3 5 4 4 3q0 6-7 9 2-6-2-9',
+    spear: 'M3 21 16 8m-3 2 2-6 7-2-2 7-6 2Zm-3 1 3 3',
+    hammer: 'm3 19 10-10 2 2L5 21Zm6-14 3-3 10 10-3 3ZM7 7l2-2 10 10-2 2Z',
+    dagger: 'm8 13 6-7 8-4-4 8-7 6m-5-5 7 7m-5-2-5 5m-1-2 3 3',
+    staff: 'M4 22 16 6m-4 1 1-4 5-2 4 4-2 5-5 1-3-4Zm3 1 3-4 1 3-3 2M5 17l3 2',
+    target: 'M19 11a8 8 0 1 1-6-6m1 6a4 4 0 1 0 1 3m-4-1L22 2m-5 5V3m0 4h4',
+    sword: 'm9 12 9-9h3v3l-9 9M6 9l9 9M9 15l-5 5m-1-2 3 3m6-9 5-5',
+    feather: 'M6 17C3 8 11 2 21 3c0 3-.8 6-2 8l-5 1 3 2c-2 3-6 5-11 3Zm-3 4L15 9',
+    heart: 'M12 21C10 19 2 14 2 8.5a5 5 0 0 1 10-1 5 5 0 0 1 10 1C22 14 14 19 12 21ZM6 12h3l2-3 2 6 2-3h3',
+    crown: 'm3 7 5 4 4-7 4 7 5-4-2 10H5Zm3 13h12m-6-8v1',
+    flag: 'M5 22V4q4-3 8 0t8 0l-2 4 2 5q-4 3-8 0t-8 0',
+    hourglass: 'M5 3h14M5 21h14M7 3v3q0 3 5 6-5 3-5 6v3m10-18v3q0 3-5 6 5 3 5 6v3M9 7h6m-5 11h4',
+    skull: 'M8 21v-4a8 8 0 1 1 8 0v4Zm3 0v-2m2 2v-2M9 9a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Zm6 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM12 14v1',
+    coins: 'M15 9A6.5 6.5 0 1 1 2 9a6.5 6.5 0 1 1 13 0ZM18 9a6.5 6.5 0 1 1-9 9M7 9h3m-1.5-1.5v3M17 15l-2 2',
+    gem: 'M3 9l4-5h10l4 5-9 12ZM3 9h18M12 4 8 9l4 12 4-12Z',
     book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
     species: 'M20 3C10 3 3 7 4 14a6 6 0 0 0 6 6c7 0 10-8 10-17ZM3 21 15 9M9 15V9m0 6h6',
     class: 'm4 3 4 1 12 13-3 3L4 7 4 3Zm9 16 6-6m0 6 2 2M4 17l4-4m6-5 3-4 4-1-1 4-4 4M3 21l4-4m-2-4 6 6',
@@ -16,7 +31,18 @@
     rule: 'M5 4h14v16H5zM9 8h6m-6 4h6m-6 4h3',
     arrow: 'M5 19 19 5M7 5h12v12',
   }
-  const aliases = { classFeature: 'class', subclassFeature: 'class', subclass: 'class', trait: 'species', traitOption: 'species', weapon: 'class', armor: 'shield', tool: 'gear', condition: 'shield', elf__elven_lineage: 'species', elf__keen_senses: 'eye', gnome__gnomish_lineage: 'spell', tiefling__fiendish_legacy: 'spell', darkvision: 'eye', elf__trance: 'moon', elf__fey_ancestry: 'species' }
+  const aliases = {
+    str: 'sword', dex: 'feather', con: 'heart', int: 'book', wis: 'eye', cha: 'crown',
+    classFeature: 'class', subclassFeature: 'class', subclass: 'class', trait: 'species', traitOption: 'species',
+    weapon: 'class', armor: 'shield', tool: 'gear', condition: 'shield',
+    elf__elven_lineage: 'species', elf__keen_senses: 'eye', gnome__gnomish_lineage: 'spell',
+    tiefling__fiendish_legacy: 'spell', darkvision: 'eye', elf__trance: 'moon', elf__fey_ancestry: 'species',
+  }
+</script>
+
+<script>
+  export let type = 'book'
+  export let size = 20
 </script>
 
 <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">

@@ -1,7 +1,10 @@
 <script>
   import { createEventDispatcher } from 'svelte'
   import { t, format, locale } from '../../i18n/index.js'
-  import { WEAPONS, ARMORS, TOOLS, GEAR } from '../../lib/dataAccess.js'
+  import { books } from '../../lib/dataAccess.js'
+  import { customLibrary } from '../../stores/customLibrary.js'
+  import { catalogChoices, customChoices, selectChoice } from '../../lib/catalogChoices.js'
+  import SourceFilter from '../ui/SourceFilter.svelte'
   import { normalizeSearch } from '../ui/selection.js'
   import CatalogPicker from '../ui/CatalogPicker.svelte'
   import Choice from '../ui/Choice.svelte'
@@ -11,22 +14,33 @@
   export let title = ''
 
   const dispatch = createEventDispatcher()
-  const SOURCES = { weapon: WEAPONS, armor: ARMORS, tool: TOOLS, gear: GEAR }
+  let source = ''
   let query = ''
   let kind = kinds.length > 1 ? 'all' : kinds[0]
   let added = new Map()
 
   const coin = (c) => (c ? `${c.amount} ${$t(`inventory.coin.${c.coin}`)}` : '')
-  const hint = (item) => [item.damage && `${item.damage} ${item.damageType}`, item.ac && format($t(item.ac.bonus ? 'inventory.acBonus' : 'inventory.acBase'), { value: item.ac.bonus || item.ac.base }), coin(item.cost), item.weight != null && `${new Intl.NumberFormat($locale, { maximumFractionDigits: 1 }).format(item.weight)} kg`].filter(Boolean).join(' · ')
+  function hint(item) {
+    const ac = item.ac ?? item.armor?.ac
+    const damage = item.damage ?? item.damageDice
+    return [
+      damage && `${damage} ${item.damageType}`,
+      ac && format($t(ac.bonus != null ? 'inventory.acBonus' : 'inventory.acBase'), { value: ac.bonus ?? ac.base }),
+      coin(item.cost),
+      item.weight != null && `${new Intl.NumberFormat($locale, { maximumFractionDigits: 1 }).format(item.weight)} kg`,
+    ].filter(Boolean).join(' · ')
+  }
 
-  $: all = kinds.flatMap((k) => SOURCES[k].map((item) => ({ ...item, kind: k })))
+  $: custom = customChoices($customLibrary, ['weapons', 'items']).filter(row => kinds.includes(row.kind))
+  $: all = [...kinds.flatMap(catalogChoices), ...custom]
+  $: hasSources = books.length > 1 || !!custom.length
   $: q = normalizeSearch(query)
-  $: results = all.filter((i) => (kind === 'all' || i.kind === kind) && (!q || normalizeSearch(i.name).includes(q)))
+  $: results = all.filter((i) => (!source || i.sources.some(s => s.id === source)) && (kind === 'all' || i.kind === kind) && (!q || normalizeSearch(i.name).includes(q)))
 
   const add = (item) => {
     const id = `${item.kind}:${item.id}`
     added = new Map(added).set(id, (added.get(id) ?? 0) + 1)
-    dispatch('add', item)
+    dispatch('add', selectChoice(item, source))
   }
   $: addedNames = all.flatMap(item => {
     const n = added.get(`${item.kind}:${item.id}`)
@@ -36,9 +50,12 @@
 </script>
 
 <CatalogPicker title={title || $t('inventory.pickerTitle')} placeholder={$t('inventory.searchCatalog')}
-  bind:query {results} {addedNames} {count} owned={added} describe={hint} repeatable filtered={kinds.length > 1}
+  bind:query {results} {addedNames} {count} owned={added} describe={hint} repeatable filtered={kinds.length > 1 || hasSources}
   on:add={event => add(event.detail)} on:close>
+  <SourceFilter bind:source custom={!!custom.length} />
+  {#if kinds.length > 1}
   <Choice compact showLabel label={$t('inventory.kind')} value={kind}
     options={[{ value: 'all', label: $t('wizard.allLevels') }, ...kinds.map(k => ({ value: k, label: $t(`inventory.kinds.${k}`) }))]}
     on:change={event => kind = event.detail} />
+  {/if}
 </CatalogPicker>

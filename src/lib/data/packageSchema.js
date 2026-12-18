@@ -158,8 +158,9 @@ const legacyIds = z.strictObject({
 export const packageSchema = z.strictObject({
   manifest: z.strictObject({
     id, name: text, version: z.string().regex(/^\d+\.\d+\.\d+$/),
-    schemaVersion: z.literal(2), language: z.literal('it'), ruleset: z.literal('2024'),
-    attribution: text.optional(),
+    schemaVersion: z.literal(2), language: z.literal('it'), ruleset: z.enum(['2024', '2014']),
+    supplement: z.boolean().optional(),
+    attribution: text.optional(), shortName: text.max(20).optional(),
   }),
   data: catalogSchema.refine(data => Object.keys(data).some(key =>
     key !== 'equipment' || Object.keys(data.equipment).length > 0), 'Pacchetto senza collezioni'),

@@ -2,11 +2,11 @@ import { ABILITIES, SKILLS } from '../dataAccess.js'
 import { abilityMod, formatMod, getSavingThrowMod, getSkillMod, getSkillProfLevel, getPassiveScore,
   getAttackBonus, getDamageBonus, proficiencyBonus, totalLevel } from '../dndCalc.js'
 import { characterLabel } from '../characterCatalog.js'
-import { attackMastery } from '../attackDetails.js'
+import { attackDetails, attackMastery } from '../attackDetails.js'
 import { formatDistance } from '../distance.js'
 import { ARMOR_PROFICIENCY_OPTIONS, WEAPON_PROFICIENCY_OPTIONS, normalizeArmorProficiencies, normalizeWeaponProficiencies } from '../proficiencies.js'
 import { toolName } from '../../i18n/index.js'
-import { clean, join } from './layout.js'
+import { join } from './layout.js'
 
 function identity(p, c, tr) {
   const level = totalLevel(c)
@@ -96,25 +96,10 @@ function abilities(book, p, c, tr) {
   })
 }
 
-// The builder writes the same range in three places, including a metric
-// "gittata 6/18" in the weapon properties. Keep edited notes intact.
 function attackNotes(attack, c, unit) {
   const mastery = attackMastery(attack, c)
-  let range = formatDistance(attack.range, unit)
-  let notes = formatDistance(attack.notes, unit)
-  const properties = clean(attack.properties).replace(
-    /gittata\s+([\d.,]+)\/([\d.,]+)/i,
-    (_, normal, long) => {
-      const shortRange = formatDistance(normal + ' m', unit)
-      const longRange = formatDistance(long + ' m', unit)
-      const pair = shortRange.split(' ')[0] + '/' + longRange
-      if (range !== shortRange) return 'gittata ' + pair
-      range = pair
-      if (notes === 'Gittata lunga ' + longRange) notes = ''
-      return ''
-    },
-  ).replace(/\s*\(\)/g, '').replace(/\(;\s*/g, '(')
-  return join(range, properties, mastery?.active ? mastery.name : '', notes)
+  const { range, notes, properties } = attackDetails(attack, unit)
+  return join(range, properties, mastery?.active ? mastery.name : '', formatDistance(attack.description, unit), notes)
 }
 
 function attacks(book, p, c, tr, unit, start, count) {

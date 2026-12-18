@@ -18,12 +18,48 @@ npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
 ```
 
+## Contenuti personali condivisi
+
+In **Preferenze → Contenuti personali → Gestisci** puoi creare e modificare armi,
+oggetti, armature, incantesimi, tratti e talenti. Anche quando crei una voce sulla
+scheda o copi una voce del Manuale, **Salva anche in custom.json** è attivo per
+impostazione predefinita. Disattivalo per creare una voce solo per quel personaggio.
+Per condividere una vecchia voce personale, apri **Modifica** e attiva la stessa opzione.
+
+Per riutilizzare un’arma su un altro personaggio, apri **Attacchi** o **Zaino**,
+scegli **+ Dal manuale** e filtra per **custom.json**. Conferma la caratteristica
+e la competenza del personaggio. Dallo Zaino l’arma crea anche il relativo attacco.
+Da Attacchi puoi scegliere se aggiungerla anche allo zaino. Per gli incantesimi
+usa lo stesso filtro nella lista. In **Capacità** usa **Da custom.json**.
+
+- Una modifica in **Gestisci** aggiorna la scheda aperta e le altre alla riapertura.
+- Una modifica dalla scheda vale solo per quel personaggio. Se rinomini la lama
+  sulla scheda e poi cambi i dadi in **Gestisci**, la lama mantiene il nome locale
+  e riceve i nuovi dadi. **Ripristina i valori di custom.json** rimuove le modifiche
+  locali al modello dopo il salvataggio.
+- Le note, la quantità, lo stato equipaggiato, la competenza, la caratteristica usata
+  e la preparazione degli incantesimi restano sulla scheda. Usa **Descrizione** per
+  il testo da condividere.
+
+La libreria vive nel browser. **Esporta custom.json** ne scarica una copia.
+Se la modifichi con un editor, mantieni gli ID e usa **Importa custom.json** per
+applicare le modifiche. **L’importazione sostituisce l’intera libreria dopo conferma.**
+Prima di provare il [file di esempio](docs/examples/custom.json) esporta la tua libreria.
+Il [formato dei contenuti personali](docs/data-packages.md#customjson) è separato
+da quello dei manuali.
+
 ## Pacchetti dati locali
 
 In **Preferenze → Pacchetti dati** scegli **Importa pacchetto JSON**, seleziona un file v2 e conferma.
 L'app controlla il catalogo risultante, salva il pacchetto in IndexedDB e ricarica la pagina.
 I pacchetti restano nel browser su questo sito. Conserva i file originali per il backup.
-Puoi sostituire un pacchetto importando un file con lo stesso ID oppure rimuoverlo dalle preferenze.
+Puoi sostituire un pacchetto importando un file con lo stesso ID, disattivarlo
+temporaneamente o rimuoverlo dalle preferenze. Il Manuale e i selettori di
+equipaggiamento e magia mostrano le fonti e permettono di filtrarle.
+
+Per usare solo i manuali importati scegli **Disattiva** accanto a **SRD 5.2.1**.
+La scelta resta salvata nel browser. I pacchetti attivi devono fornire insieme un catalogo
+completo. Se disattivi o rimuovi l'ultimo pacchetto attivo, l'app riattiva l'SRD dopo la conferma.
 
 Se una scheda usa voci assenti dal catalogo, **Contenuti mancanti** compare anche nell'elenco
 dei personaggi recenti. Apri la scheda per vedere le voci e accedere a **Pacchetti dati**.
@@ -44,7 +80,7 @@ spiega dove metterlo e come aggiungere i test privati.
   Premi **Cambia** per riaprire le opzioni di specie, classe o background.
   Su PC il riepilogo è a destra. Su telefono e tablet lo apri dall’icona del personaggio
   in alto. Seleziona una voce in **Da completare** per raggiungere la scelta mancante.
-- **Scheda** con caratteristiche, abilità, combattimento (PF, riposi, condizioni, attacchi), incantesimi con
+- **Scheda** con caratteristiche, abilità, combattimento (condizioni e attacchi), incantesimi con
   slot calcolati dal livello, risorse a usi limitati (Ira, Ispirazione bardica, Incanalare divinità…),
   inventario con peso e capacità di carico, privilegi, biografia, diario.
 - **Avanzamento di livello e multiclasse**: il modale chiede solo le scelte nuove (aumento dei punteggi,
@@ -52,6 +88,40 @@ spiega dove metterlo e come aggiungere i test privati.
 - **Manuale consultabile** con ricerca su classi, specie, talenti, incantesimi, armi, armature, strumenti…
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
+
+## Testata e ritratto
+
+Lo sfondo e lo stemma seguono la prima classe del personaggio, anche se acquisisce
+livelli in altre classi. Le schede vuote e le classi senza un tema dedicato usano la rocca.
+
+Tocca lo stemma accanto al nome e scegli un JPG, PNG o WebP fino a 12 MB.
+Trascina l'immagine o usa le frecce della tastiera per spostarla, regola lo zoom e
+premi **Salva ritratto**. Per cambiarlo o rimuoverlo tocca la matita sul ritratto.
+
+Il browser conserva il ritaglio di 320 × 320 pixel e lo mostra anche nei personaggi
+recenti. **Esporta JSON** include il ritaglio. Il file originale resta sul dispositivo.
+
+## Punti ferita e combattimento
+
+Tocca la **barra dei PF**, anche quella compatta che compare scorrendo la scheda.
+Inserisci la quantità e scegli **Danni**, **Cura** o **Imposta PF temp.**. I danni consumano
+prima i PF temporanei. **Correggi PF attuali** imposta direttamente il valore indicato.
+Puoi annullare le ultime modifiche ai PF e ai tiri finché la scheda resta aperta.
+
+Accanto alla barra trovi **Riposo**. Durante il riposo breve puoi spendere più Dadi Vita
+prima di confermare. Tocca **Classe Armatura**, **Iniziativa** o **Velocità** per modificare
+i valori e scegliere fra CA automatica e manuale.
+
+A **0 PF** puoi tirare il d20 sullo schermo o segnare l’esito del tuo dado. Tre successi
+ti riportano alla scheda con stato **Stabile** a 0 PF. Un 20 naturale fa recuperare 1 PF.
+Un 1 naturale conta come due fallimenti. Con tre fallimenti o danno massiccio compare
+la scena di morte. **Vedi scheda** conserva il personaggio. Se torna in vita durante
+la partita, tocca la barra dei PF e scegli **Riporta in vita**.
+
+In **Combattimento** trovi gli attacchi e le condizioni. Apri **Gestisci condizioni**
+per regolare l’esaurimento. In **Caratteristiche → Competenze e maestrie** puoi
+modificare l’addestramento del personaggio. Ogni attacco mostra la propria competenza
+e le eventuali maestrie attive.
 
 ## Esportare e stampare la scheda
 

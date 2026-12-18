@@ -4,6 +4,8 @@
   import { character, normalizeCharacter, createBlankCharacter, importCharacterJson, recentCharacters, removeRecentCharacter } from '../stores/character.js'
   import { characterLabel, inspectCharacterCatalog } from '../lib/characterCatalog.js'
   import { t, format } from '../i18n/index.js'
+  import { classTheme } from '../lib/classTheme.js'
+  import CharacterAvatar from './ui/CharacterAvatar.svelte'
   import GlobalSettings from './ui/GlobalSettings.svelte'
 
   const dispatch = createEventDispatcher()
@@ -61,8 +63,12 @@
       <h2 id="recent-title" class="recent-header">{$t('home.recent')}</h2>
       <ul class="recent-list">
         {#each $recentCharacters as recent}
+          {@const theme = classTheme(recent.classes)}
           <li class="recent-item">
             <button class="recent-open" type="button" on:click={() => openRecentCharacter(recent)}>
+              <span class="recent-portrait" style:background={theme.night}>
+                <CharacterAvatar {theme} portrait={recent.portrait} />
+              </span>
               <span class="recent-name">{recent.name || $t('common.unnamed')}</span>
               <span class="recent-meta">
                 {recent.classes?.length ? recent.classes.map((cl) => `${characterLabel(recent, 'classes', cl.classId)} ${cl.level}`).join(' / ') : $t('home.noClass')}
@@ -96,7 +102,8 @@
   .recent-header { margin: 0; color: var(--text-muted); font: 700 12px/1.2 var(--font-body); letter-spacing: .08em; text-transform: uppercase; }
   .recent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   .recent-item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-  .recent-open { min-width: 0; overflow-wrap: anywhere; display: grid; gap: 3px; min-height: 56px; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  .recent-open { min-width: 0; overflow-wrap: anywhere; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 3px 12px; min-height: 56px; padding: 8px 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  .recent-portrait { grid-row: 1 / span 3; align-self: center; width: 44px; height: 44px; border-radius: 50%; }
   .recent-open:hover .recent-name { color: var(--accent); }
   .recent-remove { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text-muted); font-size: 22px; cursor: pointer; }
   .recent-remove:hover { color: var(--danger); }

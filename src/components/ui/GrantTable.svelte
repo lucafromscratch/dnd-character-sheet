@@ -8,6 +8,7 @@
 
   export let grants
   export let inManual = false
+  export let currentLevel = Infinity
 
   const dispatch = createEventDispatcher()
   $: index = manualCatalog($t).index
@@ -19,8 +20,8 @@
     <thead><tr><th>{$t('wizard.level')}</th><th>{$t('reference.benefits')}</th></tr></thead>
     <tbody>
       {#each levels as level}
-        <tr>
-          <th scope="row">{level}</th>
+        <tr class:future={level > currentLevel}>
+          <th scope="row">{level > currentLevel ? format($t('sheet.fromLevel'), { level }) : level}</th>
           <td>
             {#each grants.filter(grant => (grant.level ?? 1) === level) as grant}
               {@const key = 'spell:' + grant.spell}
@@ -52,6 +53,7 @@
   th, td { padding: 3px 8px; border-bottom: 1px solid var(--border); }
   th:first-child { width: 1%; white-space: nowrap; text-align: center; padding-right: 18px; }
   thead th { padding-block: 6px; color: var(--text-muted); font-weight: 600; font-size: 13px; }
+  .future th { color: var(--text-muted); font-weight: 400; font-size: 12px; }
   span { display: block; padding-block: 4px; }
   small { color: var(--text-muted); font-size: 13px; }
   button { display: flex; align-items: center; gap: 7px; cursor: pointer; min-height: 38px; text-align: left; padding: 0; font: inherit; font-weight: 600; color: color-mix(in srgb, var(--accent) 72%, var(--text)); border: 0; background: transparent; }

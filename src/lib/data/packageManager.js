@@ -1,11 +1,14 @@
 import { trustedAliases } from './trustedAliases.js'
-import { composeCatalog } from './composeCatalog.js'
-import { initializeDataRegistry } from './dataRegistry.js'
+import { appCatalog, initializeDataRegistry } from './dataRegistry.js'
+import { bundledSource } from './sourceIndex.js'
 import { readPackages, savePackages } from './packageStorage.js'
+
+// Keep both imports dynamic so the catalog never imports the awaiting entry point.
+const loadSrd = () => import('./bundledCatalog.js')
 
 // A page uses one snapshot for both the registry and preferences. Changes are
 // validated against the entire proposed catalog, then committed only on confirmation.
-export async function initializePackageManager({ base, legacyIds }) {
+export async function initializePackageManager() {
   let snapshot
   let problem
   let details
@@ -16,28 +19,71 @@ export async function initializePackageManager({ base, legacyIds }) {
   }
 
   const packages = snapshot?.packages ?? []
-  if (packages.length) {
+  const disabled = new Set(Array.isArray(snapshot?.disabled) ? snapshot.disabled : [])
+  const enabled = (list, off) => list.filter(pack => !off.has(pack?.manifest?.id))
+  const active = enabled(packages, disabled)
+  const useSrd = !active.length || !disabled.has(bundledSource.id)
+  let srd = useSrd ? await loadSrd() : null
+  // Old saves still need the ID map when the included manual is disabled.
+  const legacyIds = srd?.legacyIds ?? (await import('../../data/legacyIds.json')).default
+
+  if (active.length) {
     try {
-      initializeDataRegistry({ base, legacyIds: await trustedAliases(legacyIds, packages), packages })
+      initializeDataRegistry({
+        base: srd?.base,
+        legacyIds: await trustedAliases(legacyIds, active), packages: active,
+      })
     } catch (error) {
       // Keep the original files available for repair after a schema/base change.
       problem = 'inactive'
       details = error.message
     }
   }
-  if (!packages.length || problem) initializeDataRegistry({ base, legacyIds })
+  if (!active.length || problem) {
+    disabled.delete(bundledSource.id)
+    srd ??= await loadSrd()
+    initializeDataRegistry({ base: srd.base, legacyIds })
+  }
+  const srdEnabled = !disabled.has(bundledSource.id)
 
-  function prepare(next) {
+  function prepare(next, off = disabled) {
     if (!snapshot) throw new Error('Package storage unavailable')
-    composeCatalog(base, next)
-    return { save: () => savePackages(snapshot.revision, next) }
+    const remaining = enabled(next, off)
+    // Removing the last active book restores the default, with a warning
+    // in the confirmation dialog. There are no imported records to validate.
+    const restoreSrd = !srdEnabled && !remaining.length
+    if (!restoreSrd) appCatalog(off.has(bundledSource.id) ? {} : srd.base, remaining)
+    const inactive = next.map(pack => pack?.manifest?.id).filter(id => off.has(id))
+    if (!restoreSrd && off.has(bundledSource.id)) inactive.push(bundledSource.id)
+    return { restoreSrd, save: () => savePackages(snapshot.revision, next, inactive) }
+  }
+
+  async function prepareSrdToggle() {
+    const off = new Set(disabled)
+    if (srdEnabled) off.add(bundledSource.id)
+    else {
+      srd ??= await loadSrd()
+      off.delete(bundledSource.id)
+    }
+    return prepare(packages, off)
   }
 
   function prepareImport(input) {
     const index = packages.findIndex(pack => pack?.manifest?.id === input?.manifest?.id)
     const next = [...packages]
     next[index < 0 ? next.length : index] = input
-    return { ...prepare(next), previous: index < 0 ? null : manifests[index] }
+    const off = new Set(disabled)
+    off.delete(input?.manifest?.id)
+    return { ...prepare(next, off), previous: index < 0 ? null : manifests[index] }
+  }
+
+  function prepareToggle(index) {
+    const id = manifests[index]?.id
+    if (!id) throw new Error('Unknown package')
+    const off = new Set(disabled)
+    if (off.has(id)) off.delete(id)
+    else off.add(id)
+    return prepare(packages, off)
   }
 
   function prepareRemoval(index) {
@@ -54,5 +100,8 @@ export async function initializePackageManager({ base, legacyIds }) {
       version: typeof version === 'string' ? version : '',
     }
   })
-  return { manifests, problem, details, prepareImport, prepareRemoval, prepareReset: () => prepare([]) }
+  return {
+    manifests, disabled, problem, details, srdEnabled, prepareSrdToggle,
+    prepareToggle, prepareImport, prepareRemoval, prepareReset: () => prepare([]),
+  }
 }

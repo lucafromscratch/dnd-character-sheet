@@ -2,9 +2,9 @@ import './styles/themes.css'
 import './styles/components.css'
 import { mount } from 'svelte'
 import { initializePackageManager } from './lib/data/packageManager.js'
-import { base, legacyIds } from './lib/data/bundledCatalog.js'
+import { loadCustomLibrary } from './stores/customLibrary.js'
 
-const packageManager = await initializePackageManager({ base, legacyIds })
+const [packageManager] = await Promise.all([initializePackageManager(), loadCustomLibrary()])
 
 // All transitive data consumers must see the same catalog on first import.
 const [{ default: App }, { locale }] = await Promise.all([

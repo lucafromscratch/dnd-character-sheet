@@ -1,12 +1,18 @@
 import { describe, it, expect } from 'vitest'
 import { WEAPONS } from '../src/lib/dataAccess.js'
-import { attackWeapon, attackProperties, attackMastery, propertyEntries } from '../src/lib/attackDetails.js'
+import { attackIcon, attackWeapon, attackProperties, attackMastery, propertyEntries } from '../src/lib/attackDetails.js'
 import { attackFromWeapon } from '../src/lib/characterBuilder.js'
 
 const scores = { str: 14, dex: 14, con: 12, int: 10, wis: 10, cha: 10 }
 const ascia = WEAPONS.find((w) => w.id === 'handaxe')
 
 describe('attackDetails', () => {
+  it('sceglie il simbolo per le armi del catalogo, le copie e le armi personali', () => {
+    expect(attackIcon({ name: ascia.name })).toBe('axe')
+    expect(attackIcon({ weaponId: 'longbow' })).toBe('bow')
+    expect(attackIcon({ custom: true, baseWeaponId: 'light_crossbow' })).toBe('crossbow')
+    expect(attackIcon({ custom: true, name: 'Lama delle stelle' })).toBe('sword')
+  })
   it('un attacco creato dal catalogo ricorda l\'arma', () => {
     const atk = attackFromWeapon(ascia, scores, true)
     expect(atk.weaponId).toBe('handaxe')

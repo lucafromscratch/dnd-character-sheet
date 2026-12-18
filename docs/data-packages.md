@@ -3,6 +3,38 @@
 La build contiene la [base SRD italiana](srd.md). Gli altri pacchetti sono locali e facoltativi.
 Per distribuirli occorrono i diritti sui rispettivi contenuti.
 
+## custom.json
+
+La libreria personale ha un formato proprio. La trovi in **Preferenze → Contenuti personali**.
+Usa il [JSON di esempio](examples/custom.json) oppure esporta la libreria, anche vuota.
+Il file contiene un oggetto `manifest` con `id` uguale a `custom` e `schemaVersion` uguale
+a `1`. Le liste in `data` sono facoltative. Le liste omesse diventano vuote quando si
+sostituisce la libreria. L’app controlla il file prima di salvare in IndexedDB, in una
+voce indipendente dai pacchetti dei manuali.
+
+| Lista | Contenuto | Campi specifici |
+| --- | --- | --- |
+| `weapons` | Armi e attacchi | `damageDice` obbligatorio, `damageType`, `extraBonus`, `extraDamageBonus`, `properties`, `range`, `weight`, `mastery`, `baseWeaponId` |
+| `items` | Oggetti, armature e scudi | `weight`, eventuale `armor` con `category` e `ac` |
+| `spells` | Incantesimi | `level` obbligatorio da 0 a 9, `school`, `castingTime`, `components`, `range`, `duration`, `ritual`, `concentration` |
+| `traits` | Tratti descrittivi | Campi comuni |
+| `feats` | Talenti personali | Oggetto `benefits` dell’editor dei talenti |
+
+Ogni modello richiede `id` e `name`. Puoi aggiungere una `description`. Il peso è in kg.
+Per `id` usa lettere inglesi, cifre, punti, trattini e trattini bassi. Mantieni lo stesso
+ID nella stessa lista per aggiornare un modello anche quando ne cambi il nome.
+La [validazione](../src/lib/customContent.js) rifiuta ID ripetuti nella stessa lista e campi
+estranei. I talenti inseriti dalla scheda mantengono il comportamento dell’editor personale.
+Aggiornare un modello modifica le informazioni visualizzate e lascia invariati i benefici
+già applicati durante la creazione guidata.
+
+La scheda esportata conserva i valori effettivi, il riferimento `customRef` e l’elenco
+`customOverrides` dei campi modificati localmente. I campi strutturati come `armor` e
+`benefits` valgono ciascuno come un singolo campo. Eliminando il modello si mantengono
+gli ultimi valori salvati su ogni scheda. Reimportando lo stesso ID il collegamento
+si riattiva. Le voci precedenti prive di riferimento rimangono personali finché
+il giocatore sceglie di condividerle.
+
 ## Uso nell'app
 
 1. Apri **Preferenze → Pacchetti dati** dalla schermata iniziale o dalla scheda personaggio.
@@ -12,9 +44,17 @@ Per distribuirli occorrono i diritti sui rispettivi contenuti.
 3. Controlla nome, versione e ID. Dopo la conferma l'app salva la modifica e ricarica la pagina.
    Puoi annullare prima del salvataggio. Un nuovo ID va in fondo alla lista e ha priorità maggiore.
    Se l'ID esiste, la sostituzione mantiene la posizione precedente, anche se cambia la versione.
-4. Per tornare ai dati precedenti, scegli **Rimuovi** accanto al pacchetto e conferma.
+4. **Disattiva** esclude il manuale dal catalogo conservando il file sul dispositivo.
+   **Attiva** lo rende di nuovo disponibile. Reimportare un pacchetto disattivato lo riattiva.
+   Per eliminare il file dal browser scegli **Rimuovi** accanto al pacchetto e conferma.
    Se un altro pacchetto dipende dai contenuti rimossi, correggi o rimuovi prima quello dipendente.
    Le schede che usano voci esclusive di un pacchetto potrebbero perdere l'accesso a quei contenuti.
+5. Dopo l'importazione puoi scegliere **Disattiva** accanto a **SRD 5.2.1** per usare solo
+   i pacchetti attivi. Puoi riattivarlo con **Attiva**. La scelta vale per tutti i personaggi
+   in questo browser e lascia invariata la libreria `custom.json`.
+   I manuali attivi devono fornire insieme tutte le collezioni e le regole richieste.
+   Se hai solo supplementi, l'app ti avvisa e mantiene attivo l'SRD.
+   Se disattivi o rimuovi l'ultimo pacchetto attivo, la conferma include la riattivazione dell'SRD.
 
 I file vengono letti sul dispositivo e conservati in IndexedDB. L'app non li invia a un server.
 L'archivio è separato per profilo del browser e origine del sito (protocollo, dominio e porta).
@@ -28,9 +68,10 @@ Espandi **Voci mancanti** per vedere nomi, ID e pacchetti di provenienza conosci
 Con **Pacchetti dati** puoi importare di nuovo il file, anche dal telefono.
 La scheda rimane consultabile, modificabile ed esportabile.
 
-- L'app verifica le voci effettivamente usate. Se la stessa collezione offre ancora l'ID
-  nella base o in un altro pacchetto, il riferimento è risolto. La verifica riguarda
-  l'esistenza della voce, senza confrontare la versione o le regole delle due copie.
+- I nuovi riferimenti scelti dai selettori di armi, inventario e incantesimi includono
+  la fonte. Se questa viene disattivata, la scheda segnala la voce mancante anche
+  se un altro manuale usa lo stesso ID. I riferimenti storici privi di fonte e le
+  regole automatiche continuano a usare l’ID generico del catalogo composto.
 - Quando mancano classi, sottoclassi, privilegi o relative scelte, l'app sospende l'avanzamento
   e conserva la classe armatura salvata. Anche un oggetto equipaggiato mancante sospende
   il calcolo automatico della CA. Un incantesimo mancante da solo lascia disponibile l'avanzamento.
@@ -49,6 +90,9 @@ l'app può mostrare un avviso anche senza conoscere il pacchetto d'origine.
 
 Il [gestore](../src/lib/data/packageManager.js) legge i pacchetti dall'[archivio](../src/lib/data/packageStorage.js)
 prima di inizializzare il registro. L'app verifica il catalogo completo prima di ogni modifica.
+Quando `disabled` contiene l'identificatore riservato `#srd`, l'app compone il catalogo su base
+vuota e carica solo i pacchetti attivi. La tabella di migrazione degli ID delle vecchie schede
+rimane disponibile anche con l'SRD disattivato.
 L'ordine e i file vengono salvati in un'unica transazione. Una modifica concorrente da un'altra scheda
 del browser blocca il salvataggio finché non ricarichi la pagina.
 
@@ -60,8 +104,8 @@ Se più pacchetti impediscono il ripristino, puoi rimuoverli tutti dopo conferma
 ## Registro e identificatori
 
 `src/main.js` inizializza [il registro](../src/lib/data/dataRegistry.js) prima degli import dinamici
-di App, i18n e validazione. Solo [bundledCatalog.js](../src/lib/data/bundledCatalog.js) importa i JSON
-di gioco inclusi nella build. Le funzionalità dell'app passano da [dataAccess.js](../src/lib/dataAccess.js).
+di App, i18n e validazione. L'app carica [bundledCatalog.js](../src/lib/data/bundledCatalog.js)
+solo quando serve il catalogo SRD. Le funzionalità dell'app passano da [dataAccess.js](../src/lib/dataAccess.js).
 Il registro viene inizializzato una volta per pagina. La ricarica dopo il salvataggio ricostruisce
 anche gli indici creati dai moduli all'avvio.
 
@@ -170,12 +214,28 @@ potrebbe essere pubblicato. Controlla il contenuto di `public/` prima della dist
 - Il campo facoltativo `manifest.attribution` conserva la provenienza e la licenza dei dati. Il pacchetto SRD lo include.
 - `manifest.id` identifica il pacchetto e deve comparire una volta sola nella composizione.
   `version` identifica la revisione dei dati in formato X.Y.Z. `schemaVersion` identifica il formato del file.
-  La versione 2 supporta il catalogo italiano 2024. I metadati dell'esportatore sono in
+  La versione 2 usa le strutture del catalogo italiano 2024. I metadati dell'esportatore sono in
   [pack-files.mjs](../scripts/pack-files.mjs).
 - `data` contiene una o più collezioni con il nome del rispettivo file senza estensione.
   L'esportatore include i 17 JSON di gioco, comprese le regole e le sezioni del manuale.
 - `compatibility.legacyIds` è facoltativo e conserva il diciottesimo JSON per la migrazione delle vecchie schede.
   Gli alias restano separati dal catalogo e la composizione non li applica.
+
+## Fonti e supplementi
+
+Il Manuale distingue le versioni per fonte, collezione e ID. Le versioni identiche
+dello stesso ID mostrano più etichette sulla stessa riga. Seleziona un filtro per
+scegliere una fonte specifica. Puoi indicare una sigla con `manifest.shortName`.
+Gli indirizzi come `dagger@libro` vengono creati dall’app, mentre i file originali
+mantengono gli ID semplici. La base integrata ha il suffisso `@#srd`.
+
+Per un nuovo manuale aggiuntivo imposta **`manifest.supplement` a `true`**.
+Il supplemento aggiunge gli ID nuovi e conserva le varianti degli ID esistenti
+nel Manuale e nei selettori della scheda. Per gli automatismi e la creazione guidata
+resta valida la definizione già presente. Un supplemento non può sostituire
+`rules`, `referenceSections` o le tabelle di migrazione. Il valore `ruleset` può essere
+`2014` per un supplemento già adattato al formato dati v2. Le regole di creazione
+e avanzamento del personaggio rimangono quelle 2024.
 
 ## Composizione
 
@@ -184,7 +244,9 @@ catalogo senza modificare le sorgenti. Per disabilitare un pacchetto, ripeti la 
 con i soli pacchetti attivi.
 
 1. Ogni collezione ha i propri ID. Due record con lo stesso ID nella stessa collezione di una sorgente
-   sono un errore. Tra sorgenti diverse, l'ultimo record sostituisce integralmente il precedente.
+   sono un errore. Nella vista usata per gli automatismi, l’ultimo pacchetto ordinario
+   ha priorità. I supplementi aggiungono soltanto gli ID ancora liberi. Il registro conserva
+   separatamente le versioni delle singole fonti.
 2. Una collezione omessa o vuota conserva i record esistenti. Se il pacchetto copre tutti gli ID
    della collezione, prevale il suo ordine. Altrimenti le sostituzioni mantengono le posizioni iniziali
    e i nuovi record vanno in coda nell'ordine del pacchetto. Questo preserva le prime scelte automatiche

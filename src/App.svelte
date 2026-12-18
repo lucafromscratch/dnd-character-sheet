@@ -6,6 +6,7 @@
   import MissingContent from './components/ui/MissingContent.svelte'
   import Home from './components/Home.svelte'
   import Header from './components/Header.svelte'
+  import HealthControls from './components/HealthControls.svelte'
   import AppNav from './components/AppNav.svelte'
   import ManualPanel from './components/ui/ManualPanel.svelte'
   import DialogHost from './components/ui/DialogHost.svelte'
@@ -30,6 +31,13 @@
   // Sezione attiva: una scheda del personaggio (abilities, combat, spells, features, inventory, biography),
   // oppure il diario (notes) o il manuale (encyclopedia).
   let active = 'abilities'
+  let health
+  let inScene = false
+
+  function selectTab(id) {
+    active = id
+    window.scrollTo({ top: 0 })
+  }
 
   // Il wizard è la parte più pesante dell'app: si carica solo quando serve.
   const handleStartWizard = () => {
@@ -64,11 +72,11 @@
   $: if (!showSpells && active === 'spells') active = 'abilities'
 
   $: primary = [
-    { id: 'abilities', label: $t('nav.short.abilities') },
-    { id: 'combat', label: $t('nav.short.combat') },
-    ...(showSpells ? [{ id: 'spells', label: $t('nav.short.spells') }] : []),
-    { id: 'features', label: $t('nav.short.features') },
-    { id: 'inventory', label: $t('nav.short.inventory') },
+    { id: 'abilities', label: $t('abilities.title'), short: $t('nav.short.abilities') },
+    { id: 'combat', label: $t('nav.combat'), short: $t('nav.short.combat') },
+    ...(showSpells ? [{ id: 'spells', label: $t('spells.spellList'), short: $t('nav.short.spells') }] : []),
+    { id: 'features', label: $t('features.title'), short: $t('nav.short.features') },
+    { id: 'inventory', label: $t('nav.inventory'), short: $t('nav.short.inventory') },
   ]
   $: secondary = [
     { id: 'biography', label: $t('nav.biography') },
@@ -97,8 +105,8 @@
   {:else if !c}
     <Home on:startWizard={handleStartWizard} />
   {:else}
-    <div class="app-shell">
-      <AppNav {primary} {secondary} {active} onSelect={(id) => active = id} onHome={handleHome} />
+    <div class="app-shell" inert={inScene}>
+      <AppNav {primary} {secondary} {active} onSelect={selectTab} onHome={handleHome} />
       <div class="shell-main">
         {#if active === 'encyclopedia'}
           <h1 class="section-heading font-heading">{$t('appSection.encyclopedia')}</h1>
@@ -116,7 +124,7 @@
           {#if catalogStatus.missing.length}
             <div class="no-print"><MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} /></div>
           {/if}
-          <Header blockLevelUp={catalogStatus.blockLevelUp} onOpenCombat={() => active = 'combat'} />
+          <Header blockLevelUp={catalogStatus.blockLevelUp} {inScene} onOpenHp={() => health.openHp()} />
           <div class="screen-only tab-content">
             {#if active === 'abilities'}<AbilitiesTab />
             {:else if active === 'combat'}<CombatTab />
@@ -130,6 +138,9 @@
         {/if}
       </div>
     </div>
+    {#key c.meta.id}
+      <HealthControls bind:this={health} bind:inScene onHome={handleHome} />
+    {/key}
   {/if}
 </main>
 
@@ -137,8 +148,13 @@
 <DialogHost />
 
 <style>
-  :global(:root) { --rail-width: 220px; }
-  .app-shell { min-height: 100dvh; }
+  .app-shell {
+    --rail-width: 220px;
+    --font-title: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif', serif;
+    --ink: color-mix(in srgb, var(--accent) 65%, var(--text));
+    min-height: 100dvh;
+    background: color-mix(in srgb, var(--accent) 3%, var(--bg));
+  }
   .package-notice {
     margin: 0; padding: 10px 16px; background: var(--surface-2); color: var(--text);
     border-bottom: 1px solid var(--border); text-align: center; font-size: 14px;
@@ -151,7 +167,19 @@
   .section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .section-heading { margin: 6px 0 10px; font-size: 22px; }
   .notes-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tab-content { padding-top: 12px; }
+  .tab-content { padding-top: 16px; }
+  .tab-content :global(.section-title) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 19px/1.3 var(--font-title);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
+  }
+  .tab-content :global(.section-title > svg) { flex: none; color: var(--ink); }
+  .tab-content :global(.card) { min-width: 0; border-color: color-mix(in srgb, var(--accent) 12%, var(--border)); }
+  .tab-content :global(.panel-head .section-title) { margin: 0; }
   .app-footer { margin-top: 24px; font-size: 11px; font-style: italic; text-align: center; color: var(--text-muted); }
   @media (min-width: 700px) {
     .shell-main { padding: 16px 20px calc(76px + env(safe-area-inset-bottom, 0px)); }
@@ -161,7 +189,7 @@
     .shell-main { padding: 20px 28px 40px; }
   }
   @media print {
-    .app-shell { display: block; min-height: 0; }
+    .app-shell { display: block; min-height: 0; background: none; }
     .shell-main { max-width: none; padding: 0; }
   }
 </style>

@@ -64,7 +64,7 @@ function inventory(book, p, c, tr, numbers, x, y, w, start, count) {
     p.text(item.name, x + 15, row + 8.5, w - 61, 8.2)
     p.mid(item.qty ?? 1, x + w - 46, row + 8.5, 18, 8)
     p.mid(numbers.format(item.weight ?? 0), x + w - 27, row + 8.5, 24, 8, 'body')
-    if (longName || clean(item.notes)) notes.push(...book.wrap(join(item.name, item.notes), w - 10, 7.7))
+    if (longName || clean(item.notes) || clean(item.description)) notes.push(...book.wrap(join(item.name, item.description, item.notes), w - 10, 7.7))
   }
   book.addExtra(title, notes.join('\n'))
   const end = y + 34 + count * pitch

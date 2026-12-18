@@ -4,6 +4,7 @@
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
   import { speciesBenefits, optionGrants } from '../../lib/speciesGrants.js'
+  import SourceBadges from '../ui/SourceBadges.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import Choice from '../ui/Choice.svelte'
   import GrantTable from '../ui/GrantTable.svelte'
@@ -26,7 +27,7 @@
     <div class="emblem"><RuleIcon type={entry.type} size={27} /></div>
     <div>
       <div class="chapter">
-        {$t('reference.types.' + entry.type)}
+        {$t('reference.types.' + entry.type)} <SourceBadges sources={entry.sources} />
         {#if entry.page}<span> · {$t('reference.page')} {entry.page}</span>{/if}
       </div>
       <h2 tabindex="-1">{entry.name}</h2>

@@ -1,0 +1,77 @@
+import { abilityMod } from './dndCalc.js'
+import { rechargeAfterRest } from './resources.js'
+
+const freshSaves = () => ({ successes: 0, failures: 0 })
+
+// Le vecchie schede usavano soltanto i due contatori, anche dopo il terzo esito.
+export function lifeState(c) {
+  if (c.hp.current > 0) return 'alive'
+  if (c.deathSaves.failures >= 3) return 'dead'
+  if (c.deathSaves.stable || c.deathSaves.successes >= 3) return 'stable'
+  return 'dying'
+}
+
+export function setHitPoints(c, value) {
+  const current = Math.max(0, Math.min(c.hp.max, value))
+  return {
+    hp: { ...c.hp, current },
+    deathSaves: current > 0 || c.hp.current > 0 ? freshSaves() : c.deathSaves,
+  }
+}
+
+export function stabilize() {
+  return { deathSaves: { ...freshSaves(), stable: true } }
+}
+
+export function resolveDeathSave(c, roll) {
+  if (lifeState(c) !== 'dying' || !Number.isInteger(roll) || roll < 1 || roll > 20) return {}
+  if (roll === 20) return setHitPoints(c, 1)
+  const { successes, failures } = c.deathSaves
+  if (roll >= 10) {
+    return successes >= 2 ? stabilize() : { deathSaves: { successes: successes + 1, failures } }
+  }
+  return { deathSaves: { successes, failures: Math.min(3, failures + (roll === 1 ? 2 : 1)) } }
+}
+
+export function takeDamage(c, damage, critical = false) {
+  if (!Number.isInteger(damage) || damage <= 0 || lifeState(c) === 'dead') return {}
+  const absorbed = Math.min(c.hp.temp, damage)
+  const remaining = damage - absorbed
+  const hp = { ...c.hp, temp: c.hp.temp - absorbed, current: Math.max(0, c.hp.current - remaining) }
+  if (!remaining) return { hp }
+  if (remaining - c.hp.current >= c.hp.max) {
+    return { hp, deathSaves: { successes: 0, failures: 3, massive: true } }
+  }
+  if (c.hp.current > 0) return { hp, deathSaves: freshSaves() }
+  // Subire nuovi danni da stabile fa ripartire i conteggi.
+  const saves = lifeState(c) === 'stable' ? freshSaves() : c.deathSaves
+  return { hp, deathSaves: { ...saves, failures: Math.min(3, saves.failures + (critical ? 2 : 1)) } }
+}
+
+export function spendHitDie(c, index, roll) {
+  const die = c.hitDice[index]
+  const sides = Number(die?.die?.match(/\d+/)?.[0])
+  if (!sides || die.current <= 0 || !Number.isInteger(roll) || roll < 1 || roll > sides ||
+      c.hp.current >= c.hp.max || c.hp.current <= 0) return null
+  const hitDice = [...c.hitDice]
+  hitDice[index] = { ...die, current: die.current - 1 }
+  const healing = Math.max(0, roll + abilityMod(c.abilities.con))
+  return { hitDice, ...setHitPoints(c, c.hp.current + healing) }
+}
+
+export function restPatch(c, type) {
+  if (c.hp.current <= 0) return {}
+  const slots = { ...c.spellcasting.slots }
+  const resources = rechargeAfterRest(c, type)
+  if (type === 'short') {
+    if (slots.pact) slots.pact = { ...slots.pact, used: 0 }
+    return { resources, spellcasting: { ...c.spellcasting, slots } }
+  }
+  for (const level of Object.keys(slots)) slots[level] = { ...slots[level], used: 0 }
+  return {
+    resources, spellcasting: { ...c.spellcasting, slots },
+    ...setHitPoints(c, c.hp.max),
+    hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
+    exhaustion: Math.max(0, c.exhaustion - 1),
+  }
+}

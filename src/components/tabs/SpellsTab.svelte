@@ -1,6 +1,13 @@
 <script>
-  import Choice from '../ui/Choice.svelte'
-  import { v4 as uuidv4 } from 'uuid'
+  import SourceBadges from '../ui/SourceBadges.svelte'
+  import { selectedSources } from '../../lib/catalogChoices.js'
+  import CustomLabel from '../ui/CustomLabel.svelte'
+  import { fromCustomModel } from '../../lib/sheetEntries.js'
+  import EntryActions from '../ui/EntryActions.svelte'
+  import EntryEditor from '../ui/EntryEditor.svelte'
+  import { revealEntry } from '../ui/revealEntry.js'
+  import RuleIcon from '../ui/RuleIcon.svelte'
+  import { openManual } from '../ui/manual.js'
   import { character, updateCharacter } from '../../stores/character.js'
   import { getSpellSaveDC, getSpellAttackBonus, formatMod } from '../../lib/dndCalc.js'
   import { getSpellSlotTotals } from '../../lib/spellcasting.js'
@@ -8,13 +15,12 @@
   import Modal from '../ui/Modal.svelte'
   import Toggle from '../ui/Toggle.svelte'
   import AddActions from '../ui/AddActions.svelte'
-  import RemoveButton from '../ui/RemoveButton.svelte'
   import SpellPicker from '../popups/SpellPicker.svelte'
   import { toCharacterSpell } from '../../lib/spellCatalog.js'
-  import { getClass } from '../../lib/dataAccess.js'
+  import { getClass, findSpell } from '../../lib/dataAccess.js'
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import { distanceUnit } from '../../stores/distance.js'
-  import { formatDistance, distanceTextToFeet } from '../../lib/distance.js'
+  import { formatDistance } from '../../lib/distance.js'
 
   $: c = $character
   $: dc = getSpellSaveDC(c)
@@ -29,7 +35,20 @@
 
   $: LEVEL_LABELS = [$t('spells.cantrip'), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${n}°`)]
 
-  let editingSpell = null // the spell object currently shown in the modal (view + edit combined for now)
+  let editing = false
+  let spellList
+  let editor = null
+  let reading = null
+  const inspect = (spell, button) => {
+    if (spell.catalogId && findSpell(spell.catalogId)) openManual({ type: 'spell', id: spell.catalogId }, button)
+    else reading = spell
+  }
+  const save = entry => {
+    if (editor.copy || !editor.entry) updateCharacter({ spellcasting: { ...c.spellcasting, spells: [...c.spellcasting.spells, entry] } })
+    else updateSpell(entry.id, entry)
+    editor = null
+    revealEntry(spellList, entry.id)
+  }
   let editingSpellStats = false
 
   const setSpellStat = (key, value) => {
@@ -52,34 +71,21 @@
     updateCharacter({ spellcasting: { ...c.spellcasting, manualStats } })
   }
 
-  const emptySpell = () => ({
-    id: uuidv4(), name: '', level: 0, school: '', castingTime: '', range: '',
-    components: '', duration: '', concentration: false, ritual: false,
-    description: '', prepared: false,
-  })
-
-  const addSpell = () => {
-    const s = emptySpell()
-    updateCharacter({ spellcasting: { ...c.spellcasting, spells: [...c.spellcasting.spells, s] } })
-    editingSpell = s
-  }
-
   let showPicker = false
   $: casterClassIds = (c.classes ?? []).filter((e) => getClass(e.classId)?.spellcasting).map((e) => e.classId)
-  $: ownedCatalogIds = (c.spellcasting.spells ?? []).map((s) => s.catalogId).filter(Boolean)
+  $: ownedCatalogIds = (c.spellcasting.spells ?? []).map(s => s.customRef ? '~spells.' + s.customRef.id : s.catalogId).filter(Boolean)
   const addFromCatalog = (spell) => {
-    updateCharacter({ spellcasting: { ...c.spellcasting, spells: [...c.spellcasting.spells, toCharacterSpell(spell, { prepared: false })] } })
+    const entry = spell.customGroup ? fromCustomModel('spells', spell.model) : toCharacterSpell(spell, { prepared: false })
+    updateCharacter({ spellcasting: { ...c.spellcasting, spells: [...c.spellcasting.spells, entry] } })
   }
 
   const updateSpell = (id, changes) => {
     const spells = c.spellcasting.spells.map(s => s.id === id ? { ...s, ...changes } : s)
     updateCharacter({ spellcasting: { ...c.spellcasting, spells } })
-    if (editingSpell?.id === id) editingSpell = { ...editingSpell, ...changes }
   }
 
   const removeSpell = (id) => {
     updateCharacter({ spellcasting: { ...c.spellcasting, spells: c.spellcasting.spells.filter(s => s.id !== id) } })
-    if (editingSpell?.id === id) editingSpell = null
   }
 
   const toggleSlotUsed = (key, i) => {
@@ -93,10 +99,10 @@
 <div class="stack spell-panels">
   <div class="card pad">
     <div class="row panel-head">
-      <div class="section-title flush">{$t('spells.spellcasting')}</div>
+      <div class="section-title flush"><RuleIcon type="spell" /> {$t('spells.spellcasting')}</div>
       <PanelEditToggle editing={editingSpellStats} on:toggle={(event) => editingSpellStats = event.detail} />
     </div>
-    <div class="row gap-xl wrap">
+    <div class="row gap-xl wrap" class:spell-values={!editingSpellStats}>
       <div class="spell-stat">
         <span class="field-label">{$t('spells.saveDC')}</span>
         {#if editingSpellStats}
@@ -119,13 +125,14 @@
   </div>
 
   <div class="card pad">
-    <div class="section-title">{$t('spells.slots')}</div>
+    <div class="section-title"><RuleIcon type="gem" /> {$t('spells.slots')}</div>
     {#each slotRows as slot (slot.key)}
       <div class="row slot-row">
         <span class="slot-label">{slot.label}</span>
         <div class="row gap-s wrap">
           {#each Array(slot.total) as _, i}
-            <button class="dot-toggle {i < slot.used ? 'filled' : ''}" aria-label={`${slot.label} ${i + 1}`} on:click={() => toggleSlotUsed(slot.key, i)}></button>
+            <button class="dot-toggle" class:filled={i < slot.used} aria-pressed={i < slot.used}
+              aria-label={`${slot.label} ${i + 1}`} on:click={() => toggleSlotUsed(slot.key, i)}></button>
           {/each}
         </div>
         <span class="meta">{slot.total - slot.used}/{slot.total}</span>
@@ -135,30 +142,46 @@
     {/each}
   </div>
 
-  <div class="card pad spell-list">
+  <div class="card pad spell-list" bind:this={spellList}>
     <div class="row panel-head wrap">
-      <div class="section-title flush">{$t('spells.spellList')}</div>
-      <AddActions on:manual={() => showPicker = true} on:custom={addSpell} />
+      <div class="section-title flush"><RuleIcon type="book" /> {$t('spells.spellList')}</div>
+      <PanelEditToggle {editing} on:toggle={e => editing = e.detail} />
     </div>
 
+    {#if editing || !c.spellcasting.spells.length}
+      <AddActions on:manual={() => showPicker = true} on:custom={() => editor = {}} />
+    {/if}
     {#if c.spellcasting.spells.length === 0}
       <p class="note-empty">{$t('spells.noSpellsYet')}</p>
     {/if}
 
     <div class="stack gap-xs">
       {#each c.spellcasting.spells as spell (spell.id)}
-        <div class="row spell-row">
-          {#if spell.level > 0}
-            <Toggle class="spell-prepared" checked={spell.prepared} title={$t('spells.preparedTitle')} on:change={(e) => updateSpell(spell.id, { prepared: e.detail })}>{$t('spells.preparedTitle')}</Toggle>
-          {/if}
-          <button class="row print-value spell-name" on:click={() => editingSpell = spell}>
-            <span class="item-title">{spell.name || $t('common.unnamed')}</span>
-            <span class="meta">{LEVEL_LABELS[spell.level]}</span>
-            {#if spell.concentration}<span class="item-tag item-tag-info">C</span>{/if}
-            {#if spell.ritual}<span class="item-tag">R</span>{/if}
+        {@const name = spell.name || $t('common.unnamed')}
+        <article class="spell-row" data-id={spell.id}>
+          <button type="button" class="spell-name" aria-haspopup="dialog" on:click={event => inspect(spell, event.currentTarget)}>
+            <RuleIcon type={spell.catalogId && findSpell(spell.catalogId) ? 'book' : 'spell'} size={18} />
+            <span>
+              <strong>{name}</strong>
+              {#if !spell.catalogId}<CustomLabel entry={spell} />
+              {:else if spell.catalogId.includes('@')}<SourceBadges sources={selectedSources('spell', spell.catalogId)} />{/if}
+              <small>{[LEVEL_LABELS[spell.level], spell.school].filter(Boolean).join(' · ')}</small>
+              {#if spell.concentration || spell.ritual}
+                <small class="flags">{[spell.concentration && $t('spells.concentrationLabel'), spell.ritual && $t('spells.ritualLabel')].filter(Boolean).join(' · ')}</small>
+              {/if}
+            </span>
           </button>
-          <RemoveButton label={`${$t('common.delete')} ${spell.name}`} on:click={() => removeSpell(spell.id)} />
-        </div>
+          {#if spell.level > 0}
+            <Toggle class="spell-prepared" checked={spell.prepared} title={$t('spells.preparedTitle')}
+              on:change={(e) => updateSpell(spell.id, { prepared: e.detail })}>{$t('spells.preparedTitle')}</Toggle>
+          {/if}
+          {#if editing}
+            <div class="row-actions">
+              <EntryActions official={!!spell.catalogId} {name} on:copy={() => editor = { entry: spell, copy: true }}
+                on:edit={() => editor = { entry: spell }} on:remove={() => removeSpell(spell.id)} />
+            </div>
+          {/if}
+        </article>
       {/each}
     </div>
   </div>
@@ -170,38 +193,39 @@
     .spell-panels > .spell-list { grid-column: 2; grid-row: 1 / 3; }
   }
   .spell-stat { min-width: 150px; }
-  .spell-row { gap: 8px; padding: 6px 8px; border-bottom: 1px dotted var(--border); }
-  .spell-name { flex: 1; flex-wrap: wrap; overflow-wrap: anywhere; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; }
-  .spell-row :global(.spell-prepared) { min-width: 96px; min-height: 30px; padding: 3px 10px; font-size: 12px; }
+  .spell-values { gap: 0; }
+  .spell-values .spell-stat { min-width: 0; flex: 1; text-align: center; }
+  .spell-values .spell-stat + .spell-stat { border-left: 1px solid var(--border); }
+  .spell-values .stat-value { color: var(--ink); font-size: 23px; }
+  .spell-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); scroll-margin-block: 60px 100px; }
+  .spell-name { display: flex; align-items: center; min-height: 48px; gap: 10px; min-width: 0; flex: 1 1 130px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; color: color-mix(in srgb, var(--accent) 70%, var(--text)); font: 400 15px/1.35 var(--font-body); overflow-wrap: anywhere; }
+  .spell-name :global(svg) { flex-shrink: 0; }
+  small { display: block; color: var(--text-muted); font-size: 13px; margin-top: 3px; }
+  .flags { color: var(--text); }
+  .spell-name:hover strong { text-decoration: underline; }
+  .spell-row :global(.spell-prepared) { min-height: 42px; padding: 5px 10px; font-size: 13px; }
+  .row-actions { flex-basis: 100%; }
   .slot-row { gap: 10px; padding: 4px 0; }
-  .slot-label { min-width: 48px; font: 12px var(--font-heading); }
-  .item-title { font-weight: 600; font-size: 13px; }
-  .item-tag { font-size: 10px; color: var(--text-muted); }
-  .item-tag-info { color: var(--info); }
-  .spell-flags { gap: 12px; align-items: flex-end; padding-bottom: 8px; }
+  .slot-label { min-width: 38px; font: 600 14px var(--font-heading); }
+  .slot-row .meta { margin-left: auto; font-size: 13px; }
+  .slot-row .dot-toggle { border-radius: 30%; }
+  .slot-row .dot-toggle.filled::after { content: '✦'; color: var(--accent-text); font-size: 16px; }
+  .description { white-space: pre-line; line-height: 1.6; }
+  .facts { display: grid; gap: 6px; margin-bottom: 12px; }
 </style>
 
-{#if editingSpell}
-  <Modal wide title={editingSpell.name || $t('common.unnamed')} on:close={() => editingSpell = null}>
-    <div class="grid-2col gap-m mb-s">
-      <div><span class="field-label">{$t('spells.fieldName')}</span><input class="fill" value={editingSpell.name} on:change={(e) => updateSpell(editingSpell.id, { name: e.target.value })} /></div>
-      <div><span class="field-label">{$t('spells.fieldLevel')}</span>
-        <Choice compact label={$t('spells.fieldLevel')} value={editingSpell.level}
-          options={LEVEL_LABELS.map((label, value) => ({ value, label }))}
-          on:change={event => updateSpell(editingSpell.id, { level: event.detail })} />
-      </div>
-      <div><span class="field-label">{$t('spells.fieldSchool')}</span><input class="fill" value={editingSpell.school} on:change={(e) => updateSpell(editingSpell.id, { school: e.target.value })} /></div>
-      <div><span class="field-label">{$t('spells.fieldCastingTime')}</span><input class="fill" value={editingSpell.castingTime} on:change={(e) => updateSpell(editingSpell.id, { castingTime: e.target.value })} placeholder={$t('spells.placeholderCastingTime')} /></div>
-      <div><span class="field-label">{$t('spells.fieldRange')}</span><input class="fill" value={formatDistance(editingSpell.range, $distanceUnit)} on:change={(e) => updateSpell(editingSpell.id, { range: distanceTextToFeet(e.target.value) })} placeholder={$distanceUnit === 'm' ? '18 m' : '60 ft'} /></div>
-      <div><span class="field-label">{$t('spells.fieldDuration')}</span><input class="fill" value={editingSpell.duration} on:change={(e) => updateSpell(editingSpell.id, { duration: e.target.value })} placeholder={$t('spells.placeholderDuration')} /></div>
-      <div><span class="field-label">{$t('spells.fieldComponents')}</span><input class="fill" value={editingSpell.components} on:change={(e) => updateSpell(editingSpell.id, { components: e.target.value })} placeholder={$t('spells.placeholderComponents')} /></div>
-      <div class="row spell-flags">
-        <Toggle checked={editingSpell.concentration} on:change={(e) => updateSpell(editingSpell.id, { concentration: e.detail })}>{$t('spells.concentrationLabel')}</Toggle>
-        <Toggle checked={editingSpell.ritual} on:change={(e) => updateSpell(editingSpell.id, { ritual: e.detail })}>{$t('spells.ritualLabel')}</Toggle>
-      </div>
+{#if editor}
+  <EntryEditor kind="spell" {...editor} on:save={e => save(e.detail)} on:close={() => editor = null} />
+{/if}
+{#if reading}
+  <Modal title={reading.name || $t('common.unnamed')} on:close={() => reading = null}>
+    <div class="facts">
+      <strong>{[LEVEL_LABELS[reading.level], reading.school, reading.concentration && $t('spells.concentrationLabel'), reading.ritual && $t('spells.ritualLabel')].filter(Boolean).join(' · ')}</strong>
+      {#each [['fieldCastingTime', reading.castingTime], ['fieldRange', reading.range], ['fieldDuration', reading.duration], ['fieldComponents', reading.components]] as [label, value]}
+        {#if value}<div><span class="field-label">{$t('spells.' + label)}</span> {formatDistance(value, $distanceUnit)}</div>{/if}
+      {/each}
     </div>
-    <span class="field-label">{$t('spells.descriptionLabel')}</span>
-    <textarea class="fill" rows="4" value={editingSpell.description} on:change={(e) => updateSpell(editingSpell.id, { description: e.target.value })}></textarea>
+    <p class="description">{formatDistance(reading.description, $distanceUnit) || $t('common.noDescription')}</p>
   </Modal>
 {/if}
 

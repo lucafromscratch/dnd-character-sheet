@@ -5,6 +5,10 @@
   import { formatDistance } from '../../lib/distance.js'
   import { filterReference, REFERENCE_TYPES, REFERENCE_OVERVIEWS } from '../../lib/reference.js'
   import { manualCatalog, manualPage } from '../ui/manual.js'
+  import { customLibrary } from '../../stores/customLibrary.js'
+  import { customCount } from '../../lib/customContent.js'
+  import SourceFilter from '../ui/SourceFilter.svelte'
+  import SourceBadges from '../ui/SourceBadges.svelte'
   import Choice from '../ui/Choice.svelte'
   import CloseButton from '../ui/CloseButton.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
@@ -18,16 +22,17 @@
   let root
   let toolbar
   let query = ''
+  let source = ''
   let type = initial.type ?? 'all'
   let limit = pageSize
   let page = manualPage(manualCatalog($t).index, initial)
   let history = []
-  $: catalog = manualCatalog($t)
+  $: catalog = manualCatalog($t, $customLibrary)
   $: selected = page && catalog.index.get(page.key)
-  $: results = filterReference(catalog.entries, { query, type })
+  $: results = filterReference(catalog.entries, { query, type, source })
   $: visible = results.slice(0, limit)
   $: overview = type !== 'all' && REFERENCE_OVERVIEWS[type]
-  $: query, type, (limit = pageSize)
+  $: query, type, source, (limit = pageSize)
 
   function scroller() {
     return panel ? root.parentElement : document.scrollingElement
@@ -119,8 +124,9 @@
         <Choice compact label={$t('reference.filter')} value={type}
           options={['all', ...REFERENCE_TYPES].map(value => ({ value, label: $t(`reference.types.${value}`) }))}
           on:change={event => type = event.detail} />
+        <SourceFilter bind:source custom={!!customCount($customLibrary)} />
       </div>
-      {#if overview && !query.trim()}
+      {#if overview && !query.trim() && !source}
         <details class="overview" data-section="overview">
           <summary>{overview.title} <small>{overview.pages}</small></summary>
           <p>{overview.introduction}</p>
@@ -137,7 +143,7 @@
             <button type="button" class="reference-item" data-ref={item.id} on:click={() => navigate(item.id)}>
               <span class="icon"><RuleIcon type={item.type} /></span>
               <span class="copy">
-                <strong>{item.name}</strong>
+                <strong>{item.name} <SourceBadges sources={item.sources} /></strong>
                 <small>{formatDistance(item.subtitle, $distanceUnit)}</small>
               </span>
               <span aria-hidden="true">›</span>

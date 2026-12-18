@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher } from 'svelte'
   import { t, format } from '../../i18n/index.js'
+  import SourceBadges from './SourceBadges.svelte'
   import Modal from './Modal.svelte'
   import ManualInfoButton from './ManualInfoButton.svelte'
 
@@ -38,7 +39,7 @@
           <li class="split-option">
             <button type="button" class="row pick" class:selected
               disabled={!repeatable && selected} on:click={() => dispatch('add', item)}>
-              <span class="name">{item.name}</span>
+              <span class="name">{item.name} <SourceBadges sources={item.sources} /></span>
               <span class="meta">{describe(item)}</span>
               <span class="state" aria-hidden="true">{selected && !repeatable ? '✓' : '+'}</span>
             </button>

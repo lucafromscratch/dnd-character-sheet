@@ -27,6 +27,7 @@
       {#if level}<small>{format($t('reference.level'), { level })}</small>{/if}
     </div>
     {#if excerpt}<p>{formatDistance(excerpt, $distanceUnit)}</p>{/if}
+    <slot />
     {#if reference && full && excerpt !== full}
       <ManualInfoButton link {reference} name={title} />
     {/if}

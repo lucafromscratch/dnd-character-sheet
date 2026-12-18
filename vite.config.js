@@ -27,9 +27,7 @@ export default defineConfig({
   },
   build: {
     license: { fileName: 'THIRD_PARTY_LICENSES.md' },
-    // App local-first: tutti i dati di gioco (~1,1 MB) sono importati staticamente per
-    // funzionare offline. Il chunk principale è dominato dai dati per design, quindi si
-    // alza la soglia per evitare rumore; se cresce molto, valutare il lazy-load dei dati.
+    // Il catalogo SRD è un modulo locale separato, caricato solo quando è attivo.
     chunkSizeWarningLimit: 2000,
   },
 })
