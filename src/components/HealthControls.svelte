@@ -1,7 +1,7 @@
 <script>
   import { onDestroy } from 'svelte'
   import { character, updateCharacter } from '../stores/character.js'
-  import { lifeState, resolveDeathSave, setHitPoints, stabilize, takeDamage } from '../lib/health.js'
+  import { lifeState, resolveDeathSave, setHitPoints, setMaxHitPoints, stabilize, takeDamage } from '../lib/health.js'
   import { t, format } from '../i18n/index.js'
   import DeathScene from './DeathScene.svelte'
   import Modal from './ui/Modal.svelte'
@@ -12,6 +12,7 @@
   export let onHome
   let dismissed = false
   let editing = false
+  let maximum
   let amount
   let critical = false
   let notice = ''
@@ -33,6 +34,7 @@
   onDestroy(() => clearTimeout(timer))
 
   export function openHp() {
+    maximum = c.hp.max
     amount = state === 'dead' ? 1 : undefined
     critical = false
     notice = ''
@@ -135,10 +137,21 @@
         <button type="button" class="btn quiet" on:click={undo}>↶ {$t('combat.undoLast')}</button>
       {/if}
     </div>
+    {#if state === 'alive'}
+      <details>
+        <summary>{$t('combat.editMax')}</summary>
+        <label for="hp-max">{$t('combat.maxHint')}</label>
+        <input id="hp-max" type="number" min="1" step="1" inputmode="numeric" bind:value={maximum} />
+        <button type="button" class="btn fill" disabled={!Number.isSafeInteger(maximum) || maximum < 1 || maximum === c.hp.max}
+          on:click={() => apply(setMaxHitPoints(c, maximum))}>{$t('sheet.save')}</button>
+      </details>
+    {/if}
   </Modal>
 {/if}
 
 <style>
+  details { margin-top: 10px; }
+  summary { cursor: pointer; color: var(--text-muted); padding: 8px; font-size: 13px; }
   .summary, .meta-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
   .summary span, label { color: var(--text-muted); font: 14px/1.45 var(--font-body); }
   label { display: block; margin: 20px 0 6px; }

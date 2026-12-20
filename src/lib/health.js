@@ -19,6 +19,13 @@ export function setHitPoints(c, value) {
   }
 }
 
+// Correcting a maximum keeps the damage already taken and never revives a character.
+export function setMaxHitPoints(c, max) {
+  if (!Number.isSafeInteger(max) || max < 1) return {}
+  const current = c.hp.current > 0 ? Math.max(1, max - (c.hp.max - c.hp.current)) : 0
+  return { hp: { ...c.hp, max, current: Math.min(max, current) } }
+}
+
 export function stabilize() {
   return { deathSaves: { ...freshSaves(), stable: true } }
 }
@@ -65,11 +72,11 @@ export function restPatch(c, type) {
   const resources = rechargeAfterRest(c, type)
   if (type === 'short') {
     if (slots.pact) slots.pact = { ...slots.pact, used: 0 }
-    return { resources, spellcasting: { ...c.spellcasting, slots } }
+    return { combat: null, resources, spellcasting: { ...c.spellcasting, slots } }
   }
   for (const level of Object.keys(slots)) slots[level] = { ...slots[level], used: 0 }
   return {
-    resources, spellcasting: { ...c.spellcasting, slots },
+    combat: null, resources, spellcasting: { ...c.spellcasting, slots },
     ...setHitPoints(c, c.hp.max),
     hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
     exhaustion: Math.max(0, c.exhaustion - 1),

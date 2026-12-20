@@ -1,4 +1,5 @@
 <script>
+  import { featOption } from '../../lib/libraryFeats.js'
   import { t, format, skillName, abilityName } from '../../i18n/index.js'
   import { SKILLS, FIGHTING_STYLES, EPIC_BOONS, MANEUVERS, getClass, getFeat, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import {
@@ -138,10 +139,10 @@
     <Section title={format($t('wizard.asiAtLevel'), { level })} count={pick.choice === 'feat' ? (pick.feat ? '✓' : '0/1') : pick.a && (pick.mode === 'plus2' || (pick.b && pick.b !== pick.a)) ? '✓' : '0/1'}
       done={pick.choice === 'feat' ? Boolean(pick.feat) : Boolean(pick.a && (pick.mode === 'plus2' || (pick.b && pick.b !== pick.a)))}>
       <Choice compact label={$t('reference.types.feat')} value={pick.choice === 'feat' ? (pick.feat ?? '') : 'asi'}
-        options={[{ value: 'asi', label: $t('wizard.asi') }, ...generalFeats.map((feat) => ({ value: feat.id, label: feat.name, reference: { type: 'feat', id: feat.id } }))]}
+        options={[{ value: 'asi', label: $t('wizard.asi') }, ...generalFeats.map(featOption)]}
         on:change={(e) => setAsiSelection(level, e.detail)} />
       {#if pick.choice === 'feat'}
-        {#if selectedFeat?.choices?.length}
+        {#if selectedFeat?.choices?.length || selectedFeat?.model}
           <FeatChoiceFields
             feat={selectedFeat}
             level={draft.knownCharacterLevel ?? draft.level}

@@ -1,4 +1,5 @@
 <script>
+  import { customLibrary } from '../../stores/customLibrary.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { createEventDispatcher, onMount } from 'svelte'
   import { character, updateCharacter } from '../../stores/character.js'
@@ -30,7 +31,7 @@
   const pick = (classId) => {
     target = classId
     const owned = c.classes.some((e) => e.classId === classId)
-    draft = owned ? levelUpDraft(c, classId) : isFirst ? firstClassDraft(c, classId) : multiclassDraft(c, classId)
+    draft = owned ? levelUpDraft(c, classId, $customLibrary.data.feats) : isFirst ? firstClassDraft(c, classId) : multiclassDraft(c, classId)
     roll = 1
   }
 

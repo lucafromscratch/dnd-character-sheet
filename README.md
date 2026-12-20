@@ -18,35 +18,67 @@ npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
 ```
 
-## Contenuti personali condivisi
+## Trasferire una scheda
 
-In **Preferenze → Contenuti personali → Gestisci** puoi creare e modificare armi,
+Usa **Esporta JSON** nella testata. Sull’altro dispositivo scegli **Importa scheda**
+e apri lo stesso file. La scheda include i modelli homebrew che usa, le scelte del
+personaggio e gli utilizzi spesi. I pacchetti dei manuali restano separati.
+
+L’app riusa i modelli identici. Se trova lo stesso ID con contenuti diversi,
+conserva la versione locale e collega la scheda importata a una copia distinta.
+Puoi continuare a importare le schede precedenti. Per trasferire anche i modelli
+che il personaggio non usa, esporta la libreria da **Preferenze → Homebrew**.
+
+## Libreria homebrew
+
+In **Preferenze → Homebrew → Gestisci** puoi creare e modificare armi,
 oggetti, armature, incantesimi, tratti e talenti. Anche quando crei una voce sulla
-scheda o copi una voce del Manuale, **Salva anche in custom.json** è attivo per
+scheda o copi una voce del Manuale, **Salva anche in Homebrew** è attivo per
 impostazione predefinita. Disattivalo per creare una voce solo per quel personaggio.
 Per condividere una vecchia voce personale, apri **Modifica** e attiva la stessa opzione.
 
 Per riutilizzare un’arma su un altro personaggio, apri **Attacchi** o **Zaino**,
-scegli **+ Dal manuale** e filtra per **custom.json**. Conferma la caratteristica
+scegli **+ Dal manuale** e filtra per **Homebrew**. Conferma la caratteristica
 e la competenza del personaggio. Dallo Zaino l’arma crea anche il relativo attacco.
 Da Attacchi puoi scegliere se aggiungerla anche allo zaino. Per gli incantesimi
-usa lo stesso filtro nella lista. In **Capacità** usa **Da custom.json**.
+usa lo stesso filtro nella lista. In **Capacità** usa **Da Homebrew**.
 
 - Una modifica in **Gestisci** aggiorna la scheda aperta e le altre alla riapertura.
 - Una modifica dalla scheda vale solo per quel personaggio. Se rinomini la lama
   sulla scheda e poi cambi i dadi in **Gestisci**, la lama mantiene il nome locale
-  e riceve i nuovi dadi. **Ripristina i valori di custom.json** rimuove le modifiche
+  e riceve i nuovi dadi. **Ripristina i valori di Homebrew** rimuove le modifiche
   locali al modello dopo il salvataggio.
 - Le note, la quantità, lo stato equipaggiato, la competenza, la caratteristica usata
   e la preparazione degli incantesimi restano sulla scheda. Usa **Descrizione** per
   il testo da condividere.
 
-La libreria vive nel browser. **Esporta custom.json** ne scarica una copia.
-Se la modifichi con un editor, mantieni gli ID e usa **Importa custom.json** per
-applicare le modifiche. **L’importazione sostituisce l’intera libreria dopo conferma.**
-Prima di provare il [file di esempio](docs/examples/custom.json) esporta la tua libreria.
-Il [formato dei contenuti personali](docs/data-packages.md#customjson) è separato
-da quello dei manuali.
+La libreria vive nel browser. **Esporta Homebrew** ne scarica una copia.
+**Unisci da file** aggiunge le nuove voci e aggiorna quelle con lo stesso ID nella
+stessa lista. **Importa Homebrew** sostituisce l’intera libreria dopo conferma.
+Puoi provare il [file di esempio della Lama delle stelle](docs/examples/lama-delle-stelle.json) con **Unisci da file**.
+Il [formato dei contenuti personali](docs/data-packages.md#homebrewjson) è separato
+da quello dei manuali. Puoi ancora importare i precedenti file `custom.json`.
+
+### Talenti con scelte
+
+Per provare [Persona di mondo](docs/examples/homebrew.json) usa **Preferenze →
+Homebrew → Unisci da file**. Durante la creazione, in **Origine**, il background
+preseleziona il proprio talento. Premi **Cambia ⇄** accanto al nome per scegliere
+fra gli altri talenti di origine ufficiali e homebrew. Su una scheda aperta vai in
+**Capacità e Tratti → Modifica pannello → Da Homebrew** e scegli il talento.
+Il talento conferisce automaticamente Natura, Sopravvivenza e Addestrare Animali.
+Scegli una sola lingua. La scelta resta sul personaggio e non modifica il modello.
+
+Premi il pulsante del libro accanto al talento per leggerne la descrizione,
+i benefici e le scelte anche prima di selezionarlo. Le etichette indicano la
+fonte della voce, ad esempio **SRD**, **PHB-2024** o **Homebrew**. Una voce
+identica in più manuali può avere più etichette.
+
+**Usa talento** consuma un utilizzo. Puoi correggere un errore toccando il
+contatore. Il riposo lungo confermato ripristina l’uso di Persona di mondo.
+Per cambiare le scelte modifica il talento nella scheda. Per creare un nuovo
+modello vai in **Homebrew → Gestisci → Talenti → Nuova voce** e
+imposta **Scelte del giocatore**.
 
 ## Pacchetti dati locali
 
@@ -89,6 +121,20 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
+### Punti ferita alla creazione
+
+Scegli il metodo in **Classe → Punti Ferita**. Puoi cambiarlo anche nel riepilogo.
+
+- **Media** applica il valore fisso della classe dal secondo livello.
+- **Dadi Vita** permette di tirare insieme i dadi dal secondo livello oppure
+  inserire i risultati dei singoli dadi senza modificatori. Per un guerriero di
+  livello 4, **Tira 3d10** riempie i campi dei livelli 2, 3 e 4.
+- **Totale manuale** imposta direttamente i PF massimi e attuali. Inserisci il
+  valore finale comprensivo di Costituzione e degli altri bonus.
+
+Con media e dadi la scheda usa il massimo al primo livello e applica i modificatori
+automaticamente. Cambiando metodo si conservano i risultati già inseriti.
+
 ## Testata e ritratto
 
 Lo sfondo e lo stemma seguono la prima classe del personaggio, anche se acquisisce
@@ -107,10 +153,18 @@ Tocca la **barra dei PF**, anche quella compatta che compare scorrendo la scheda
 Inserisci la quantità e scegli **Danni**, **Cura** o **Imposta PF temp.**. I danni consumano
 prima i PF temporanei. **Correggi PF attuali** imposta direttamente il valore indicato.
 Puoi annullare le ultime modifiche ai PF e ai tiri finché la scheda resta aperta.
+Con **Correggi PF massimi** puoi riportare il totale di un personaggio già creato.
+La correzione conserva i danni subiti fino a un minimo di 1 PF per un personaggio
+in vita. In creazione guidata, dal livello 2, puoi inserire nel riepilogo i risultati
+dei singoli Dadi Vita senza modificatori oppure usare il valore medio.
 
 Accanto alla barra trovi **Riposo**. Durante il riposo breve puoi spendere più Dadi Vita
 prima di confermare. Tocca **Classe Armatura**, **Iniziativa** o **Velocità** per modificare
 i valori e scegliere fra CA automatica e manuale.
+L’iniziativa somma il modificatore di Destrezza ai bonus. Nelle vecchie schede con
+iniziativa diversa da zero l’app conserva quel totale. Se avevi segnato solo un
+bonus, attiva **Somma Destrezza all’iniziativa**. Se avevi scelto di usare zero
+come totale, disattiva la stessa opzione.
 
 A **0 PF** puoi tirare il d20 sullo schermo o segnare l’esito del tuo dado. Tre successi
 ti riportano alla scheda con stato **Stabile** a 0 PF. Un 20 naturale fa recuperare 1 PF.
@@ -122,6 +176,35 @@ In **Combattimento** trovi gli attacchi e le condizioni. Apri **Gestisci condizi
 per regolare l’esaurimento. In **Caratteristiche → Competenze e maestrie** puoi
 modificare l’addestramento del personaggio. Ogni attacco mostra la propria competenza
 e le eventuali maestrie attive.
+
+### Gestire il turno
+
+In **Combattimento → Inizia combattimento** la scheda tiene il conto delle azioni,
+dell’azione bonus, della reazione e del movimento del singolo personaggio.
+
+- Segna ogni spostamento, attiva **Terreno difficile** per i tratti interessati
+  o tocca il movimento rimasto per correggerlo. Apri l’ultima voce per vedere il
+  registro del turno, inclusi i costi per rialzarsi o usare una manovra.
+- Scegli **Attacco** e l’arma. Se ci sono due armi leggere, dopo il primo attacco
+  la scheda propone le alternative valide per il colpo extra. **Graffio** lascia
+  libera l’azione bonus. L’attacco extra si può usare una sola volta nel turno.
+- Con **Prepararsi** indica l’evento e la risposta. Dopo **Fine turno** puoi
+  ancora reagire. Usare un’altra reazione fa perdere quella preparata.
+  **Inizia turno successivo** ripristina la reazione e fa scadere la preparazione.
+- Per i talenti personali, in **Capacità** puoi indicare usi e riposo di ricarica.
+  Scegli se mostrarli tra azioni, azioni bonus o reazioni. Puoi anche tenere il
+  contatore solo in Capacità, ad esempio per un talento di esplorazione.
+
+Il turno si salva nella scheda. **Annulla** è disponibile finché il pannello resta
+aperto e i dati interessati non sono cambiati. **Termina combattimento** conserva i
+PF e le risorse spese. Un riposo chiude il combattimento e ricarica le risorse previste.
+
+La gestione del turno è comune alle classi. Le opzioni automatiche dipendono da
+privilegi supportati, scelte, attacchi, incantesimi e risorse della scheda.
+Il tavolo verifica bersagli, distanze, mani libere, condizioni di attivazione e
+risultati dei tiri per colpire. Per una magia preparata con **Prepararsi** segna
+subito il costo e gestisci la concentrazione. Le capacità senza pulsante dedicato
+richiedono la registrazione manuale dei costi.
 
 ## Esportare e stampare la scheda
 

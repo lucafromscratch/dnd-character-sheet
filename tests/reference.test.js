@@ -38,7 +38,11 @@ describe('reference manual links', () => {
       expect(entry.fields.filter(field => field.speed)).toHaveLength(1)
     }
     const elf = entries.find(item => item.id === 'species:elf')
-    expect(elf.fields[1].value).toContain('150–180 cm')
+    // The full manual gives only a size. Heights belong to the SRD edition.
+    const srdElf = entries.find(item => item.type === 'species' && item.id.split('@')[0] === 'species:elf'
+      && item.sources.some(source => source.id === '#srd'))
+    expect(srdElf.fields[1].value).toContain('150–180 cm')
+    expect(elf.fields[1].value).toContain('Media')
     expect(elf.sections.find(item => item.id === 'elf__elven_lineage').options[0].grants)
       .toContainEqual({ spell: 'dancing_lights' })
   })

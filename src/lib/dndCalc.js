@@ -4,6 +4,10 @@ export { getSpellcastingAbility, isCaster } from './spellcasting.js'
 
 export const abilityMod = (score) => Math.floor((score - 10) / 2)
 
+// Effects (e.g. Alert) grant a bonus independent of the Dexterity modifier.
+export const getInitiative = c => Number(c.initiativeBonus ?? 0) +
+  (c.initiativeAddDex ? abilityMod(c.abilities.dex) : 0)
+
 export const formatMod = (mod) => (mod >= 0 ? `+${mod}` : `${mod}`)
 
 /** Proficiency bonus is based on TOTAL character level (sum across classes). */

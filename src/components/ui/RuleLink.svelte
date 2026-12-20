@@ -2,23 +2,29 @@
   import { t, format } from '../../i18n/index.js'
   import { manualCatalog, manualPage, openManual } from './manual.js'
   import SourceBadges from './SourceBadges.svelte'
-  import { selectedSources } from '../../lib/catalogChoices.js'
+  import { customLibrary } from '../../stores/customLibrary.js'
+  import { character } from '../../stores/character.js'
+  import { sourceAddress } from '../../lib/catalogChoices.js'
   import RuleIcon from './RuleIcon.svelte'
 
   export let reference
   export let name
-  $: available = reference && manualPage(manualCatalog($t).index, reference)
+  $: available = reference && manualPage(manualCatalog($t, $customLibrary).index, reference)
 </script>
 
 {#if available}
   <button type="button" class="rule-link" aria-haspopup="dialog" aria-label={format($t('reference.openEntry'), { name })}
     on:click={event => openManual(reference, event.currentTarget)}>
     <RuleIcon size={16} /><span>{name}
-      {#if reference.id?.includes('@')}<SourceBadges sources={selectedSources(reference.type, reference.id)} />{/if}
+      <SourceBadges {reference} />
     </span>
   </button>
 {:else}
-  <span>{name}</span>
+  <span>{name}
+    {#if reference?.id}
+      <SourceBadges saved={$character?.meta?.catalogRefs?.[sourceAddress(reference.type, reference.id).join('/')]}/>
+    {/if}
+  </span>
 {/if}
 
 <style>

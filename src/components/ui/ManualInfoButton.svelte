@@ -2,6 +2,7 @@
   import { t, format } from '../../i18n/index.js'
   import { openManual, manualCatalog, manualPage } from './manual.js'
   import RuleIcon from './RuleIcon.svelte'
+  import { customLibrary } from '../../stores/customLibrary.js'
 
   export let reference
   export let name
@@ -9,7 +10,7 @@
   $: label = format($t('reference.openEntry'), { name })
 </script>
 
-{#if reference && manualPage(manualCatalog($t).index, reference)}
+{#if reference && manualPage(manualCatalog($t, $customLibrary).index, reference)}
 <button type="button" class="manual-info" class:link aria-haspopup="dialog" aria-label={link ? $t('reference.readRule') + ' · ' + name : label} title={label}
   on:click|stopPropagation={event => openManual(reference, event.currentTarget)}>
   <RuleIcon size={link ? 16 : 20} />

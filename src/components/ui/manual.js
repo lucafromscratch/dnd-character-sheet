@@ -26,10 +26,11 @@ export function manualCatalog(translate, library = get(customLibrary)) {
 export function manualPage(index, reference) {
   const target = typeof reference === 'string' ? { key: reference } : reference
   const key = target.key ?? referenceKey(target.type, target.id)
-  const entry = index.get(key)
+  const entry = target.article ?? index.get(key)
   if (!entry) return null
   return {
     key: entry.parent ?? key,
+    ...(target.article && { article: target.article }),
     anchor: target.anchor ?? (entry.parent ? entry.traitId : ''),
     feature: target.feature ?? '',
     choices: entry.parent ? { [entry.traitId]: entry.optionId } : { ...target.choices },

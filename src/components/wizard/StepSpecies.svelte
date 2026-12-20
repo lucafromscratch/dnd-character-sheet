@@ -1,6 +1,7 @@
 <script>
+  import { draftFeat, featOption, libraryOptions } from '../../lib/libraryFeats.js'
   import { t, format, skillName, abilityName } from '../../i18n/index.js'
-  import { SPECIES, SKILLS, ORIGIN_FEATS, getClass, getFeat } from '../../lib/dataAccess.js'
+  import { SPECIES, SKILLS, ORIGIN_FEATS, getClass } from '../../lib/dataAccess.js'
   import { traitSection } from '../../lib/reference.js'
   import { speciesBenefits, lineageSpellChoice, optionGrants } from '../../lib/speciesGrants.js'
   import { formatDistance } from '../../lib/distance.js'
@@ -106,9 +107,9 @@
               <Choice compact label={tr.name} value={draft.speciesChoices[tr.id] ?? ''} options={skillOptions(tr, taken, draft)} on:change={(e) => setChoice(tr.id, e.detail)} />
             {:else if tr.choice.type === 'feat'}
               <Choice label={tr.name} value={draft.speciesChoices[tr.id] ?? ''}
-                options={ORIGIN_FEATS.map((f) => ({ value: f.id, label: f.name, reference: { type: 'feat', id: f.id } }))}
+                options={[...ORIGIN_FEATS, ...libraryOptions(draft, true)].map(featOption)}
                 on:change={(e) => setFeat(tr.id, e.detail)} />
-              {@const feat = draft.speciesChoices[tr.id] ? getFeat(draft.speciesChoices[tr.id]) : null}
+              {@const feat = draft.speciesChoices[tr.id] ? draftFeat(draft, draft.speciesChoices[tr.id]) : null}
               {#if feat}
                 <FeatChoiceFields
                   {feat}

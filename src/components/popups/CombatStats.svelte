@@ -7,18 +7,21 @@
   import { distanceUnit } from '../../stores/distance.js'
   import { distanceToFeet, feetToDistanceNumber } from '../../lib/distance.js'
   import { calculateCharacterArmorClass } from '../../lib/armorClass.js'
+  import { formatMod, getInitiative } from '../../lib/dndCalc.js'
 
   const dispatch = createEventDispatcher()
   const close = () => dispatch('close')
   let automatic = $character.acMode === 'automatic'
   let ac = $character.ac
   let initiativeBonus = $character.initiativeBonus
+  let initiativeAddDex = $character.initiativeAddDex
+  $: initiative = getInitiative({ ...$character, initiativeAddDex, initiativeBonus })
   let speed = feetToDistanceNumber($character.speed, $distanceUnit)
 
   function save() {
     const feet = distanceToFeet(speed, $distanceUnit)
     if (feet === null || !Number.isFinite(initiativeBonus) || (!automatic && !Number.isFinite(ac))) return
-    updateCharacter({ acMode: automatic ? 'automatic' : 'manual', ac: automatic ? $character.ac : ac, initiativeBonus, speed: feet })
+    updateCharacter({ acMode: automatic ? 'automatic' : 'manual', ac: automatic ? $character.ac : ac, initiativeBonus, initiativeAddDex, speed: feet })
     close()
   }
 </script>
@@ -33,7 +36,8 @@
       {/if}
     </label>
     <Toggle bind:checked={automatic}>{$t('combat.acAutomatic')}</Toggle>
-    <label>{$t('combat.initiative')}<input type="number" required bind:value={initiativeBonus} /></label>
+    <label>{$t(initiativeAddDex ? 'combat.initiativeExtra' : 'combat.initiative')}<input type="number" required bind:value={initiativeBonus} /></label>
+    <Toggle bind:checked={initiativeAddDex}>{$t('combat.initiativeDex')} · {formatMod(initiative)}</Toggle>
     <label>{$t('combat.speed')} ({$distanceUnit})<input type="number" min="0" step="any" required bind:value={speed} /></label>
     <div class="modal-actions">
       <button type="button" class="btn" on:click={close}>{$t('common.cancel')}</button>

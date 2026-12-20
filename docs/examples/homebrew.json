@@ -1,0 +1,25 @@
+{
+  "manifest": { "id": "homebrew", "schemaVersion": 1 },
+  "data": {
+    "feats": [
+      {
+        "id": "persona_di_mondo",
+        "name": "Persona di mondo",
+        "category": "origin",
+        "description": "Una volta per riposo lungo puoi chiedere al DM informazioni pratiche su un bioma o una regione.",
+        "benefits": {
+          "skills": ["nature", "survival", "animal_handling"],
+          "uses": 1,
+          "recharge": "long"
+        },
+        "choices": [
+          {
+            "type": "language",
+            "count": 1,
+            "options": "any"
+          }
+        ]
+      }
+    ]
+  }
+}

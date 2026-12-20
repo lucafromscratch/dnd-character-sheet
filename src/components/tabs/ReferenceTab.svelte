@@ -28,7 +28,7 @@
   let page = manualPage(manualCatalog($t).index, initial)
   let history = []
   $: catalog = manualCatalog($t, $customLibrary)
-  $: selected = page && catalog.index.get(page.key)
+  $: selected = page && (page.article ?? catalog.index.get(page.key))
   $: results = filterReference(catalog.entries, { query, type, source })
   $: visible = results.slice(0, limit)
   $: overview = type !== 'all' && REFERENCE_OVERVIEWS[type]

@@ -4,6 +4,7 @@
   import { theme, THEMES } from '../../stores/theme.js'
   import { distanceUnit } from '../../stores/distance.js'
   import Modal from './Modal.svelte'
+  import RuleIcon from './RuleIcon.svelte'
   import DataPackages from './DataPackages.svelte'
   import CustomLibrary from './CustomLibrary.svelte'
 
@@ -21,10 +22,7 @@
 
 <div class="settings-control no-print">
   <button class="settings-trigger" class:labelled type="button" aria-label={$t('appSettings.title')} title={$t('appSettings.title')} aria-haspopup="dialog" aria-expanded={open} on:click={() => open = true}>
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M10.5 2.75a.75.75 0 0 1 .75-.75h1.5a.75.75 0 0 1 .75.75v1.08a6.95 6.95 0 0 1 1.48.57l.77-.77a.75.75 0 0 1 1.06 0l1.06 1.06a.75.75 0 0 1 0 1.06l-.77.77c.25.46.45.96.57 1.48h1.08a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-.75.75h-1.08a6.95 6.95 0 0 1-.57 1.48l.77.77a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 0 1-1.06 0l-.77-.77c-.46.25-.96.45-1.48.57v1.08a.75.75 0 0 1-.75.75h-1.5a.75.75 0 0 1-.75-.75v-1.08a6.95 6.95 0 0 1-1.48-.57l-.77.77a.75.75 0 0 1-1.06 0L6.38 18.8a.75.75 0 0 1 0-1.06l.77-.77c-.25-.46-.45-.96-.57-1.48H5.5a.75.75 0 0 1-.75-.75v-1.5a.75.75 0 0 1 .75-.75h1.08c.12-.52.32-1.02.57-1.48l-.77-.77a.75.75 0 0 1 0-1.06l1.06-1.06a.75.75 0 0 1 1.06 0l.77.77c.46-.25.96-.45 1.48-.57V2.75Z"/>
-      <circle cx="12" cy="12" r="3.5"/>
-    </svg>
+    <RuleIcon type="settings" size={20} />
     <span>{$t('appSettings.title')}</span>
   </button>
 </div>

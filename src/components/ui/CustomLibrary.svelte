@@ -2,8 +2,10 @@
   import { t, format } from '../../i18n/index.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { customLibrary, customUnavailable, replaceLibrary, writeModel, libraryError } from '../../stores/customLibrary.js'
-  import { customSchema, customGroups, editorKinds, customCount } from '../../lib/customContent.js'
+  import { customSchema, customGroups, editorKinds, customCount, mergeCustom } from '../../lib/customContent.js'
   import { normalizeSearch } from './selection.js'
+  import { customReference } from '../../lib/catalogChoices.js'
+  import ManualInfoButton from './ManualInfoButton.svelte'
   import EntryEditor from './EntryEditor.svelte'
   import Modal from './Modal.svelte'
   import RemoveButton from './RemoveButton.svelte'
@@ -15,6 +17,7 @@
   let picker
   let failure = ''
   let busy = false
+  let merge = false
   $: count = customCount($customLibrary)
   $: rows = $customLibrary.data[group].filter(row => normalizeSearch(row.name).includes(normalizeSearch(query)))
 
@@ -22,7 +25,7 @@
     const file = new Blob([JSON.stringify($customLibrary, null, 2)], { type: 'application/json' })
     const link = document.createElement('a')
     link.href = URL.createObjectURL(file)
-    link.download = 'custom.json'
+    link.download = 'homebrew.json'
     document.body.append(link)
     link.click()
     link.remove()
@@ -37,8 +40,15 @@
     failure = ''
     try {
       const library = customSchema.parse(JSON.parse(await file.text()))
-      const message = format($t('custom.confirm'), { count: customCount(library), old: count })
-      if (await askConfirm(message, { danger: !!count, confirmLabel: $t('custom.import') })) await replaceLibrary(library)
+      const current = $customLibrary
+      const next = merge ? mergeCustom(current, library) : library
+      const message = format($t(merge ? 'custom.confirmMerge' : 'custom.confirm'), {
+        count: customCount(library), old: count, replaced: count + customCount(library) - customCount(next),
+      })
+      if (await askConfirm(message, { danger: !merge && !!count, confirmLabel: $t(merge ? 'custom.merge' : 'custom.import') })) {
+        if (current !== $customLibrary) throw new Error('Library changed')
+        await replaceLibrary(next)
+      }
     } catch (error) {
       failure = libraryError(error, $t)
     } finally {
@@ -65,7 +75,8 @@
     <div class="actions">
       <button type="button" class="btn btn-accent" on:click={() => open = true}>{$t('custom.manage')}</button>
       <input type="file" hidden accept=".json,application/json" bind:this={picker} on:change={upload} />
-      <button type="button" class="btn" disabled={busy} on:click={() => picker.click()}>{$t('custom.import')}</button>
+      <button type="button" class="btn" disabled={busy} on:click={() => { merge = true; picker.click() }}>{$t('custom.merge')}</button>
+      <button type="button" class="btn" disabled={busy} on:click={() => { merge = false; picker.click() }}>{$t('custom.import')}</button>
       <button type="button" class="btn" on:click={download}>{$t('custom.export')}</button>
     </div>
     {#if failure && !open}<p role="alert">{failure}</p>{/if}
@@ -89,6 +100,7 @@
         <div><strong>{row.name}</strong>
           <p>{row.damageDice || row.school || row.description || ''}</p>
         </div>
+        <ManualInfoButton reference={customReference(group, row)} name={row.name} />
         <button type="button" class="btn" on:click={() => editor = { entry: row }}>{$t('common.edit')}</button>
         <RemoveButton label={$t('common.delete') + ' · ' + row.name} on:click={() => remove(row)} />
       </div>
@@ -111,6 +123,10 @@
   .library-tools { margin-bottom: 12px; }
   .btn, select, input { min-height: 44px; font-size: 14px; }
   select, input { min-width: 0; flex: 1 1 180px; }
-  .library-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .library-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+  @media (max-width: 480px) {
+    .library-item { grid-template-columns: 1fr auto auto; }
+    .library-item > div { grid-column: 1 / -1; }
+  }
   .library-item p { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 </style>

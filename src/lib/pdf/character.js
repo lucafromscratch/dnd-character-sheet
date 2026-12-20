@@ -1,6 +1,6 @@
 import { ABILITIES, SKILLS } from '../dataAccess.js'
 import { abilityMod, formatMod, getSavingThrowMod, getSkillMod, getSkillProfLevel, getPassiveScore,
-  getAttackBonus, getDamageBonus, proficiencyBonus, totalLevel } from '../dndCalc.js'
+  getAttackBonus, getDamageBonus, getInitiative, proficiencyBonus, totalLevel } from '../dndCalc.js'
 import { characterLabel } from '../characterCatalog.js'
 import { attackDetails, attackMastery } from '../attackDetails.js'
 import { formatDistance } from '../distance.js'
@@ -256,7 +256,7 @@ export function characterPage(book, c, tr, unit, summary) {
   abilities(book, p, c, tr)
   const stats = [
     [tr('combat.speed'), formatDistance(c.speed, unit)], [tr('combat.ac'), c.ac],
-    [tr('combat.initiative'), formatMod(c.initiativeBonus)], [tr('abilities.passivePerception'), getPassiveScore(getSkillMod('perception', 'wis', c))],
+    [tr('combat.initiative'), formatMod(getInitiative(c))], [tr('abilities.passivePerception'), getPassiveScore(getSkillMod('perception', 'wis', c))],
   ]
   stats.forEach(([label, value], i) => p.stat(label, value, 222 + 90 * i, 142, 83))
   attacks(book, p, c, tr, unit, 0, 5)

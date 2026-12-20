@@ -2,8 +2,18 @@
 // and pickers also have a source-qualified address for every edition, even if
 // a later import changes which record the old bare ID would resolve to.
 export const bundledSource = { id: '#srd', name: 'SRD 5.2.1', label: 'SRD' }
-export const customSource = { id: '#custom', name: 'custom.json', label: 'CUSTOM' }
+export const customSource = { id: '#homebrew', name: 'Homebrew', label: 'HOMEBREW' }
 export const baseId = id => id?.split('@')[0]
+const sourceLabel = id => id.replace(/-it$/, '').toUpperCase()
+
+// Keep the source visible on a transferred sheet even before the corresponding
+// book is installed. This label does not make an unavailable rule clickable.
+export function savedSources(record) {
+  const id = record?.packageId
+  if (!id) return []
+  if (id === bundledSource.id) return [bundledSource]
+  return [{ id, name: record.packageName || id, label: sourceLabel(id) }]
+}
 
 function fingerprint(value) {
   return JSON.stringify(value, (_, v) => {
@@ -22,7 +32,7 @@ export function buildSourceIndex(sources, indexes) {
   for (const { manifest, data } of sources) {
     const source = manifest ? {
       id: manifest.id, name: manifest.name, supplement: manifest.supplement,
-      label: manifest.shortName || manifest.id.replace(/-it$/, '').toUpperCase(),
+      label: manifest.shortName || sourceLabel(manifest.id),
     } : bundledSource
     books.push(source)
     for (const [group, rows] of Object.entries({ ...data, ...data.equipment })) {

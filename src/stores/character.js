@@ -7,8 +7,9 @@ import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
 import { defaultCharacter, normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
 
-import { customLibrary } from './customLibrary.js'
+import { customLibrary, replaceLibrary } from './customLibrary.js'
 import { syncCustomCharacter } from '../lib/customContent.js'
+import { exportSheet, importSheet } from '../lib/characterTransfer.js'
 
 const CHARACTER_STORAGE_KEY = 'dnd-character-sheet.character.v1'
 const RECENT_CHARACTERS_KEY = 'dnd-character-sheet.recent-characters.v1'
@@ -227,8 +228,7 @@ export function updateArrayItem(field, id, updates) {
 }
 
 export function exportCharacterJson(char) {
-  const sheet = withCatalogReferences(char)
-  const output = { ...sheet, meta: { ...sheet.meta, srdAttribution: srdAttribution.trim() } }
+  const output = exportSheet(char, get(customLibrary), srdAttribution)
   const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -238,15 +238,12 @@ export function exportCharacterJson(char) {
   URL.revokeObjectURL(url)
 }
 
-export function importCharacterJson(jsonString) {
-  try {
-    const normalized = normalizeCharacter(JSON.parse(jsonString))
-    if (!normalized) return false
-    const merged = { ...normalized, meta: { ...normalized.meta, updatedAt: Date.now() } }
-    character.set(merged)
-    return true
-  } catch (e) {
-    console.error('Failed to import character JSON:', e)
-    return false
-  }
+export async function importCharacterJson(jsonString) {
+  const current = get(customLibrary)
+  const result = importSheet(JSON.parse(jsonString), current)
+  if (!result) return null
+  const next = applyLibrary(result.sheet, result.library)
+  if (result.library !== current) await replaceLibrary(result.library)
+  character.set({ ...next, meta: { ...next.meta, updatedAt: Date.now() } })
+  return { conflicts: result.conflicts }
 }

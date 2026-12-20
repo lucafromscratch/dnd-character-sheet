@@ -1,4 +1,8 @@
 <script>
+  import SourceBadges from '../ui/SourceBadges.svelte'
+  import ResourcePips from '../ui/ResourcePips.svelte'
+  import LibraryFeat from '../popups/LibraryFeat.svelte'
+  import { revokeFeat } from '../../lib/libraryFeats.js'
   import CustomLabel from '../ui/CustomLabel.svelte'
   import { customLibrary } from '../../stores/customLibrary.js'
   import { customChoices } from '../../lib/catalogChoices.js'
@@ -19,7 +23,7 @@
   import EntryEditor from '../ui/EntryEditor.svelte'
   import { character, updateCharacter, addArrayItem, removeArrayItem, updateArrayItem } from '../../stores/character.js'
   import { t, format, gameDataText, locale } from '../../i18n/index.js'
-  import { getCharacterResourcePools, getSpent, getResourceFeatureRecord, getFeatureClassLevel } from '../../lib/resources.js'
+  import { getCharacterResourcePools, getResourceFeatureRecord, getFeatureClassLevel } from '../../lib/resources.js'
   import { FIGHTING_STYLES, MANEUVERS, SPELLS } from '../../lib/dataAccess.js'
   import { characterLabel } from '../../lib/characterCatalog.js'
   import { customFeatSummary } from '../../lib/customFeat.js'
@@ -29,6 +33,7 @@
   $: c = $character
   let editing = false
   let editor = null
+  let learning = null
   let groupsRoot
   let picker = false
   let query = ''
@@ -36,11 +41,25 @@
   $: results = custom.filter(row => normalizeSearch(row.name).includes(normalizeSearch(query)))
   function addModel(row) {
     picker = false
+    if (row.customGroup === 'feats') {
+      learning = { model: row.model }
+      return
+    }
     const entry = fromCustomModel(row.customGroup, row.model)
     addArrayItem('features', entry)
     revealEntry(groupsRoot, entry.id)
   }
-  $: groups = featureGroups(c, manualCatalog($t).index, $t)
+  function editFeature(entry) {
+    if (entry.acquired) {
+      const { name, description, choices, category, acquired, customRef } = entry
+      learning = { entry, model: { name, description, choices, category, id: customRef.id, benefits: acquired.template } }
+    } else editor = { entry }
+  }
+  function removeFeature(entry) {
+    if (entry.acquired) updateCharacter(revokeFeat(c, entry))
+    else removeArrayItem('features', entry.id)
+  }
+  $: groups = featureGroups(c, manualCatalog($t, $customLibrary).index, $t)
   $: classGroups = groups.filter(group => ['class', 'subclass'].includes(group.kind))
   $: otherGroups = groups.filter(group => !classGroups.includes(group))
   $: columns = [classGroups, otherGroups].filter(column => column.length)
@@ -60,14 +79,6 @@
 
   $: pools = getCharacterResourcePools(c)
   $: poolById = Object.fromEntries(pools.map(pool => [pool.id, pool]))
-
-  const spendPoint = (pool, index) => {
-    const spent = getSpent(c, pool.id)
-    const remaining = pool.total - spent
-    // Tapping a filled pip spends one use, tapping a spent pip gives one back.
-    const used = index < remaining ? Math.min(pool.total, spent + 1) : Math.max(0, spent - 1)
-    updateCharacter({ resources: { ...c.resources, [pool.id]: { ...(c.resources?.[pool.id] || {}), used } } })
-  }
 
   // Le scelte puntano a un catalogo indicato dal privilegio (stili di combattimento, manovre…).
 
@@ -137,47 +148,27 @@
           <section class="card feature-group" tabindex="-1" data-group={group.id}>
             <header>
               <RuleIcon type={group.kind === 'personal' ? 'feat' : group.kind} />
-              <h3>{group.name}</h3>
+              <h3>{group.name} <SourceBadges reference={group.reference} saved={group.saved} /></h3>
               <span class="count">{group.items.length === 1 ? $t('sheet.oneEntry') : format($t('sheet.entries'), { count: group.items.length })}</span>
               {#if group.reference}<ManualInfoButton reference={group.reference} name={group.name} />{/if}
             </header>
             {#each group.items as item}
               {@const feat = item.feature}
               {@const pool = poolById[feat.id]}
-              {@const remaining = pool ? pool.total - getSpent(c, pool.id) : 0}
               {@const chosen = c.featureChoices[feat.id] ?? []}
               {@const limit = choiceTotal(c, feat)}
               <article class="feature-card" data-id={feat.id}>
                 <Benefit title={item.title} icon={item.icon} description={item.description}
-                  summary={item.summary} reference={item.reference} level={feat.level}>
-                  {#if feat.customRef}<CustomLabel entry={feat} />{/if}
+                  summary={item.summary} reference={item.reference} saved={c.meta?.catalogRefs?.['feature/' + feat.id]} level={feat.level}>
+                  {#if feat.customRef}<CustomLabel entry={feat} showSource={!item.reference} />{/if}
                   {#if item.picks.length}<p class="selection">{item.picks.join(' · ')}</p>{/if}
                   {#if feat.customFeat}
-                    <small>{$t('customFeat.defaultName')}</small>
                     {#each customFeatSummary(feat.benefits, SPELLS, $locale) as line}<p class="selection">{line}</p>{/each}
                   {/if}
                 </Benefit>
                 {#if item.grants.length}<GrantTable grants={item.grants} currentLevel={totalLevel(c)} />{/if}
                 {#if pool}
-                  <div class="resource-row">
-                    <div class="resource-pool-label">
-                      {pool.kind === 'dice' ? $t('features.dicePool') : $t('features.usesPool')} · {remaining}/{pool.total} {pool.die ?? ''}
-                    </div>
-                    <div class="resource-pips" role="group" aria-label={item.title}>
-                      {#each Array(pool.total) as _, i}
-                        <button type="button" class="resource-pip" class:available={i < remaining} class:spent={i >= remaining}
-                          aria-pressed={i >= remaining} aria-label={format($t('features.pipLabel'), { index: i + 1, total: pool.total })}
-                          on:click={() => spendPoint(pool, i)}>{pool.kind === 'dice' ? pool.die?.replace('d', '') : i + 1}</button>
-                      {/each}
-                    </div>
-                    <span class="resource-recharge">
-                      {#if pool.shortRestRegain && pool.shortRestRegain < pool.total}
-                        {format($t('sheet.regainSome'), { count: pool.shortRestRegain })}
-                      {:else}
-                        {$t('features.rechargeOn')} {$t('features.recharge_' + pool.recharge)}
-                      {/if}
-                    </span>
-                  </div>
+                  <ResourcePips {pool} title={item.title} usable={feat.customFeat && !feat.benefits?.combat} />
                 {/if}
                 {#if editing && limit}
                   {#if limit === 1}
@@ -199,9 +190,9 @@
                 {/if}
                 {#if editing}
                   <EntryActions official={item.official} name={item.title} removable={!item.official}
-                    on:edit={() => editor = { entry: feat }}
+                    on:edit={() => editFeature(feat)}
                     on:copy={() => editor = { entry: { ...feat, name: item.title, description: item.description }, copy: true }}
-                    on:remove={() => removeArrayItem('features', feat.id)} />
+                    on:remove={() => removeFeature(feat)} />
                 {/if}
               </article>
             {/each}
@@ -219,6 +210,10 @@
 {/if}
 {#if editor}
   <EntryEditor kind="feature" {...editor} on:save={event => save(event.detail)} on:close={() => editor = null} />
+{/if}
+{#if learning}
+  <LibraryFeat {...learning} on:close={() => learning = null}
+    on:save={e => { learning = null; revealEntry(groupsRoot, e.detail) }} />
 {/if}
 
 <style>
@@ -240,7 +235,6 @@
   .count { flex: none; margin-right: auto; font-size: 13px; color: var(--text-muted); }
   article { gap: 8px; border-top: 1px solid var(--border); padding-block: 16px; scroll-margin-block: 60px 100px; }
   .selection { margin: 6px 0; font-size: 14px; font-weight: 600; }
-  small { color: var(--text-muted); }
   @container (max-width: 809px) {
     .feature-group, article { scroll-margin-block-start: calc(106px + env(safe-area-inset-top, 0px)); }
   }
@@ -248,42 +242,5 @@
     .split { grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); }
     .feature-group { padding: 0 20px; }
     nav { display: none; }
-  }
-  .resource-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 10px; background: var(--surface-2); border-radius: var(--radius);
-  }
-  .resource-pool-label {
-    font-family: var(--font-heading);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-  }
-  .resource-pips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .resource-pip {
-    min-width: max(36px, var(--pip));
-    min-height: max(36px, var(--pip));
-    padding: 0;
-    border-radius: 50%;
-    border: 2px solid var(--border-strong);
-    background: transparent;
-    color: var(--text-muted);
-    font: 700 12px var(--font-body);
-    cursor: pointer;
-  }
-  .resource-pip.available { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-  .resource-pip.spent { border-style: dashed; opacity: 0.65; }
-  .resource-recharge { font-size: 13px; color: var(--text-muted); }
-  @media (pointer: coarse) {
-    .resource-pip { min-width: var(--pip-touch); min-height: var(--pip-touch); font-size: 14px; }
-  }
-  @media (max-width:600px) {
-    .resource-row { align-items:flex-start; gap:8px; }
-    .resource-pool-label { flex:1 1 100%; }
   }
 </style>

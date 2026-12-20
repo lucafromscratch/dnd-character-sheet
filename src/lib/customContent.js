@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { v4 as uuid } from 'uuid'
 
-// Only transferable fields belong in custom.json. Character state (including notes,
+// Only transferable fields belong in homebrew.json. Character state (including notes,
 // training, preparation, quantity and equipment links) stays on the sheet.
 const id = z.string().regex(/^[a-zA-Z0-9_.-]+$/)
 const text = z.string().default('')
@@ -9,10 +9,22 @@ const weight = z.number().nonnegative().default(0)
 const named = { id, name: z.string().trim().min(1), description: text }
 const ids = z.array(z.string()).default([])
 const benefits = z.strictObject({
+  uses: z.int().min(0).max(99).optional(), recharge: z.enum(['short', 'long']).optional(),
+  combat: z.enum(['', 'action', 'bonus', 'reaction']).optional(),
   ability: text, abilityAmount: z.int().min(1).max(2).default(1),
   skills: ids, expertise: ids, tools: ids, languages: ids, weapons: ids, armor: ids,
   spellList: text, spellAbility: text, cantrips: ids, spells: ids, other: text,
 })
+const options = z.array(z.string().trim().min(1)).min(1).refine(values => new Set(values).size === values.length)
+const featChoice = z.strictObject({
+  type: z.enum(['skill', 'language', 'expertise', 'tool', 'ability', 'weapon', 'armor', 'cantrip', 'spell']),
+  count: z.int().min(1).max(99).default(1),
+  options: z.union([z.literal('any'), options]).default('any'),
+  suggested: options.optional(), // Legacy files only. A character choice is not a template default.
+}).refine(row => (row.type !== 'ability' || row.count === 1) &&
+  (row.suggested?.length ?? 0) <= row.count && (row.options === 'any' ||
+    (row.count <= row.options.length && (row.suggested ?? []).every(id => row.options.includes(id)))))
+  .transform(({ suggested, ...choice }) => choice)
 const armor = z.strictObject({
   category: z.enum(['light', 'medium', 'heavy', 'shields']),
   ac: z.strictObject({
@@ -32,7 +44,13 @@ const definitions = {
     duration: text, components: text, ritual: z.boolean().default(false), concentration: z.boolean().default(false),
   }),
   traits: z.strictObject(named),
-  feats: z.strictObject({ ...named, benefits }),
+  feats: z.strictObject({
+    ...named, benefits, category: z.enum(['origin', 'general']).optional(),
+    choices: z.array(featChoice).optional(),
+  }).refine(row => {
+    const types = (row.choices ?? []).map(c => c.type)
+    return new Set(types).size === types.length && !(row.benefits.ability && types.includes('ability'))
+  }),
 }
 export const customGroups = Object.keys(definitions)
 export const editorKinds = { weapons: 'attack', items: 'item', spells: 'spell', traits: 'feature', feats: 'feature' }
@@ -46,10 +64,19 @@ const collection = schema => z.array(schema).superRefine((rows, ctx) => {
 }).default([])
 
 export const customSchema = z.strictObject({
-  manifest: z.strictObject({ id: z.literal('custom'), schemaVersion: z.literal(1) }),
+  manifest: z.strictObject({ id: z.enum(['homebrew', 'custom']).transform(() => 'homebrew'), schemaVersion: z.literal(1) }),
   data: z.strictObject(Object.fromEntries(customGroups.map(group => [group, collection(definitions[group])]))),
 })
-export const emptyCustom = () => customSchema.parse({ manifest: { id: 'custom', schemaVersion: 1 }, data: {} })
+export const emptyCustom = () => customSchema.parse({ manifest: { id: 'homebrew', schemaVersion: 1 }, data: {} })
+export function mergeCustom(current, incoming) {
+  const data = {}
+  for (const group of customGroups) {
+    const rows = new Map(current.data[group].map(row => [row.id, row]))
+    for (const row of incoming.data[group]) rows.set(row.id, row)
+    data[group] = [...rows.values()]
+  }
+  return customSchema.parse({ manifest: current.manifest, data })
+}
 export const customCount = library => customGroups.reduce((n, key) => n + library.data[key].length, 0)
 export const customModel = (library, ref) => ref && customGroups.includes(ref.group)
   ? library.data[ref.group].find(row => row.id === ref.id) : undefined
@@ -73,9 +100,24 @@ export function resolveCustom(entry, library, reset = false) {
   const overrides = !reset && Array.isArray(entry.customOverrides) ? entry.customOverrides : []
   const result = { ...entry, customOverrides: overrides }
   for (const key of fields[ref.group]) {
+    // Acquired benefits are already applied to the character. Changing a
+    // template must not replace the character's choices on the next load.
+    if (entry.acquired && ['benefits', 'choices', 'category'].includes(key)) continue
     if (overrides.includes(key)) continue
     if (model[key] === undefined) delete result[key]
     else result[key] = structuredClone(model[key])
+  }
+  // A revised template can make previous skill picks fixed. Update the editor
+  // only when the character already has exactly those grants from this feat.
+  const fixed = model.benefits?.skills
+  const granted = entry.benefits?.skills
+  if (entry.acquired?.selections?.skill && fixed?.length && !model.choices?.some(c => c.type === 'skill') &&
+      granted?.length === fixed.length && fixed.every(id => granted.includes(id))) {
+    const acquired = structuredClone(entry.acquired)
+    acquired.template.skills = [...fixed]
+    delete acquired.selections.skill
+    result.acquired = acquired
+    result.choices = entry.choices.filter(c => c.type !== 'skill')
   }
   if (ref.group === 'spells' && !result.level) result.prepared = true
   return result

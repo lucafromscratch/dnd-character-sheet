@@ -1,6 +1,7 @@
 <script>
   import { createEventDispatcher } from 'svelte'
   import { t, format } from '../../i18n/index.js'
+  import { hpIssue } from '../../lib/creationHp.js'
   import { getSpecies, getClass, getBackground, getSubclass } from '../../lib/dataAccess.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { speciesBenefits } from '../../lib/speciesGrants.js'
@@ -47,7 +48,7 @@
   </dl>
   {#if state.steps[state.index] !== 'review'}
     <div class="vitals">
-      <div><b>{preview?.hp.max ?? '—'}</b><span>{$t('combat.hp')}</span></div>
+      <div><b>{hpIssue(draft) ? '—' : preview?.hp.max ?? '—'}</b><span>{$t('combat.hp')}</span></div>
       <div><b>{preview?.ac ?? '—'}</b><span>{$t('combat.ac')}</span></div>
       <div><b>{species ? formatDistance(speed, $distanceUnit) : '—'}</b><span>{$t('combat.speed')}</span></div>
     </div>

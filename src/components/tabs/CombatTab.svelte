@@ -1,10 +1,12 @@
 <script>
+  import SourceBadges from '../ui/SourceBadges.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import ManualInfoButton from '../ui/ManualInfoButton.svelte'
   import { character, updateField, updateCharacter } from '../../stores/character.js'
   import { characterLabel } from '../../lib/characterCatalog.js'
   import { CONDITIONS } from '../../lib/dataAccess.js'
   import { t, format, gameDataText, locale } from '../../i18n/index.js'
+  import CombatTurn from './CombatTurn.svelte'
   import AttacksPanel from './AttacksPanel.svelte'
 
   $: c = $character
@@ -57,7 +59,7 @@
             on:click={() => toggleCondition(cond.id)}
             aria-label={format($t('combat.removeCondition'), { condition: label })}
           >
-            {label}<span aria-hidden="true"> ×</span>
+            {label} <SourceBadges reference={{ type: 'condition', id: cond.id }} /><span aria-hidden="true"> ×</span>
           </button>
           <ManualInfoButton name={label} reference={{ type: 'condition', id: cond.id }} />
           </div>
@@ -108,6 +110,7 @@
         aria-pressed={active}
       >
         {gameDataText('conditions', cond.id, 'name', $locale)}
+        <SourceBadges reference={{ type: 'condition', id: cond.id }} />
       </button>
       <ManualInfoButton name={cond.name} reference={{ type: 'condition', id: cond.id }} />
       </div>
@@ -115,6 +118,7 @@
   </div>
 {/if}
 
+<CombatTurn />
 <AttacksPanel />
 
 <style>

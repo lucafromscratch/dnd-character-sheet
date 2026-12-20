@@ -1,4 +1,5 @@
 <script>
+  import SourceBadges from './SourceBadges.svelte'
   import { createEventDispatcher, tick } from 'svelte'
   import { t } from '../../i18n/index.js'
   import { CATALOG_THRESHOLD, INLINE_OPTIONS, toggleValue } from './selection.js'
@@ -11,6 +12,7 @@
   export let value = ''
   export let label = ''
   export let compact = false
+  export let swap = false
   export let heading = ''
   export let issue = ''
   export let multiple = false
@@ -24,8 +26,9 @@
   let root
   let dialog
   $: selected = multiple ? null : options.find(option => option.value === value)
+  $: choices = swap ? options.filter(option => option.value !== value) : options
   $: complete = multiple ? max > 0 && value.length >= max : Boolean(selected)
-  $: collapsible = !persistent && (heading || multiple || options.length > INLINE_OPTIONS)
+  $: collapsible = !persistent && (swap || heading || multiple || options.length > INLINE_OPTIONS)
   $: catalog = !multiple && !heading && options.length > CATALOG_THRESHOLD
   $: folded = collapsible && complete && (!expanded || catalog)
 
@@ -77,10 +80,15 @@
         <span class="copy">
           {#if showLabel}<small>{label}</small>{/if}
           <strong>{multiple ? label : selected.label}</strong>
+          {#if selected?.reference}<span><SourceBadges reference={selected.reference} /></span>{/if}
           {#if selected?.hint}<small>{selected.hint}</small>{/if}
         </span>
         <span class="action">{$t(multiple ? 'common.edit' : 'wizard.change')}
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>
+          {#if swap}
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/></svg>
+          {:else}
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"/></svg>
+          {/if}
         </span>
       </button>
       {#if selected?.reference}
@@ -102,7 +110,7 @@
         {/if}
       </div>
     {/if}
-    <OptionPicker {options} {value} {compact} {label} {multiple} {complete} {searchPlaceholder}
+    <OptionPicker options={choices} {value} {compact} {label} {multiple} {complete} {searchPlaceholder}
       primary={Boolean(heading)} immediate={!multiple && !collapsible}
       on:choose={event => choose(event.detail)} on:cancel={event => cancel(event.detail)} />
   {/if}
@@ -111,7 +119,7 @@
 {#if catalog && expanded}
   <Modal wide catalog title={label} overlayLevel={1400} on:close={() => toggle(false)}>
     <div class="catalog-options" bind:this={dialog}>
-      <OptionPicker {options} {value} {label} {searchPlaceholder} on:choose={event => choose(event.detail)} />
+      <OptionPicker options={choices} {value} {label} {searchPlaceholder} on:choose={event => choose(event.detail)} />
     </div>
   </Modal>
 {/if}

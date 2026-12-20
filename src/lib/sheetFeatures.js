@@ -2,13 +2,13 @@ import { abilityName, gameDataSourceName, skillName, format } from '../i18n/inde
 import { getSpecies, findFeat, findTrait, findFeature, findSubclassFeature } from './dataAccess.js'
 import { featureRecord, pickLabel } from './featureRecord.js'
 import { speciesBenefits, optionGrants } from './speciesGrants.js'
-import { traitSection } from './reference.js'
+import { traitSection, localFeatReference } from './reference.js'
+import { customReference, referenceKey, sourceAddress } from './catalogChoices.js'
 import { characterLabel } from './characterCatalog.js'
 import { totalLevel } from './dndCalc.js'
 import { getDataRegistry } from './data/dataRegistry.js'
 
-// I suggerimenti specifici valgono solo per le regole del catalogo integrato.
-// Per i pacchetti si usa l'estratto della descrizione fornita dal pacchetto.
+// Per i pacchetti con regole sconosciute si usa l'estratto del manuale.
 const { provider } = getDataRegistry()
 export function masteryHint(id, translate) {
   const key = 'sheet.mastery.' + id
@@ -17,9 +17,13 @@ export function masteryHint(id, translate) {
 }
 
 function classHint(character, owner, id, translate) {
-  if (provider('features', id) || character.meta?.catalogRefs?.['feature/' + id]?.packageId) return ''
+  const packageId = provider('features', id)?.packageId ?? character.meta?.catalogRefs?.['feature/' + id]?.packageId
+  if (packageId && packageId !== 'phb-2024-it') return ''
   const level = character.classes.find(cl => cl.classId === owner)?.level
   if (!level) return ''
+  if (id === 'weapon_mastery' && character.weaponMasteries?.length) {
+    return character.weaponMasteries.map(key => characterLabel(character, 'weapons', key)).join(' · ')
+  }
   if (owner === 'wizard') {
     const levels = Math.ceil(level / 2)
     if (id === 'arcane_recovery') return levels === 1
@@ -32,6 +36,15 @@ function classHint(character, owner, id, translate) {
     if (id === 'tactical_mind') return translate('sheet.tacticalMind')
   }
   return ''
+}
+
+export function sheetFeatReference(feature, index, translate) {
+  if (!feature.customFeat) return { type: 'feat', id: feature.id }
+  if (feature.customRef?.group === 'feats') {
+    const ref = customReference('feats', feature.customRef)
+    if (index.has(referenceKey(ref.type, ref.id))) return ref
+  }
+  return localFeatReference(feature, translate)
 }
 
 // Una scelta effettuata al momento della creazione non è una regola generica.
@@ -52,6 +65,7 @@ export function featureGroups(character, index, translate) {
       groups.set(groupId, {
         id: groupId, kind: typed ? kind : 'personal',
         name: typed ? gameDataSourceName(source, null, character) : translate('sheet.personal'),
+        saved: typed ? character.meta?.catalogRefs?.[sourceAddress(kind, owner).join('/')] : null,
         reference: index.has(source) ? { type: kind, id: owner, choices } : null,
         items: [],
       })
@@ -68,9 +82,9 @@ export function featureGroups(character, index, translate) {
     let grants = []
     const picks = (feature.picks ?? []).flatMap(pick => (pick.values ?? []).map(value => pickLabel(character, pick.type, value)))
 
-    if (official && findFeat(id)) {
-      reference = { type: 'feat', id }
-      description = index.get('feat:' + id)?.description || description
+    if (feature.customFeat || (official && findFeat(id))) {
+      reference = sheetFeatReference(feature, index, translate)
+      if (official) description = index.get(referenceKey('feat', id))?.description || description
     } else if (official && findTrait(id)) {
       const trait = benefits.traits.find(tr => tr.id === id)
       icon = id
@@ -107,7 +121,8 @@ export function featureGroups(character, index, translate) {
       if (section?.featureIds?.includes(id)) reference = { type: kind, id: owner, anchor, feature: id }
       else if (findFeature(id) || findSubclassFeature(id)) reference = { type: findFeature(id) ? 'classFeature' : 'subclassFeature', id }
     }
-    if (reference && !index.has(reference.type + ':' + reference.id)) reference = null
+    if (feature.customRef && !feature.customFeat) reference = customReference(feature.customRef.group, feature.customRef)
+    if (reference && !reference.article && !index.has(referenceKey(reference.type, reference.id))) reference = null
     const chosen = character.featureChoices[id] ?? []
     const choicesList = chosen.map(value => {
       const type = record?.choice?.catalog === 'maneuvers' ? 'rule' : 'feat'

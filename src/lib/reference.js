@@ -1,13 +1,13 @@
 // Voci del Manuale consultabile: una lista piatta e cercabile costruita dai cataloghi in src/data.
 import {
   REFERENCE_SECTIONS as referenceSections, variants, origins, relatedId, SPELLS,
-  MASTERY_RULES, getSkill, getTool, findFeature, findSubclassFeature, getTrait,
+  MASTERY_RULES, getSkill, getTool, findFeat, findFeature, findSubclassFeature, getTrait,
 } from './dataAccess.js'
-import { gameDataText, format, t, locale } from '../i18n/index.js'
-import { baseId } from './data/sourceIndex.js'
-import { customChoices, sourceAddress } from './catalogChoices.js'
+import { gameDataText, format, t, locale, toolName } from '../i18n/index.js'
+import { baseId, customSource } from './data/sourceIndex.js'
+import { customChoices, customReference, sourceAddress } from './catalogChoices.js'
 import { customGroups } from './customContent.js'
-import { customFeatSummary } from './customFeat.js'
+import { customFeatFields } from './customFeat.js'
 import { get } from 'svelte/store'
 
 export const REFERENCE_TYPES = ['class', 'subclass', 'classFeature', 'subclassFeature', 'species', 'trait', 'traitOption', 'background', 'feat', 'spell', 'weapon', 'armor', 'tool', 'gear', 'condition', 'rule']
@@ -71,7 +71,10 @@ function backgroundProfile(record) {
 export function traitSection(trait) {
   const choices = trait.choice?.type === 'option' ? trait.choice.options : []
   const text = trait.description || trait.summary || ''
-  const parts = choices.map(option => ({ option, start: text.indexOf(option.name + '. ') }))
+  const parts = choices.map(option => {
+    const start = text.indexOf(option.name + '. ')
+    return { option, start: start >= 0 ? start : text.indexOf(option.name + ': ') }
+  })
   const separate = parts.length && parts.every((part, i) => part.start >= 0 && (!i || part.start > parts[i - 1].start))
   const options = parts.map(({ option, start }, i) => ({
     ...option,
@@ -178,13 +181,19 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
     const { values, description } = backgroundProfile(b)
     const toolId = relatedId('backgrounds', b.id, 'tools', b.toolProficiency?.id)
     const featId = relatedId('backgrounds', b.id, 'feats', b.feat)
-    const feat = values.talento?.replace(/\s*\(vedi [^)]*\)$/i, '') || gameDataText('feats', featId)
+    const variant = findFeat(featId)?.variants?.find(v => v.id === b.featChoice)
+    const gear = Object.entries(b.equipment ?? {}).map(([key, option]) => {
+      const items = (option.items ?? []).map(item => (item.quantity > 1 ? item.quantity + ' ' : '') + item.name)
+      if (option.gold) items.push(coin({ amount: option.gold, coin: 'gp' }, translate))
+      return key.toUpperCase() + ' · ' + join(items)
+    }).join(' / ')
+    const feat = values.talento?.replace(/\s*\(vedi [^)]*\)$/i, '') || gameDataText('feats', featId) + (variant ? ' (' + variant.name + ')' : '')
     out.push(entry('background', b, translate('biography.background'), [
       { label: translate('reference.scores'), value: abil(b.abilityScoreOptions) },
       { label: translate('reference.feat'), value: feat, link: 'feat:' + featId },
       { label: translate('wizard.skills'), value: b.skillProficiencies.map(id => getSkill(id)?.name).join(', ') },
       { label: translate('wizard.tool'), value: values['competenza negli strumenti'] || getTool(toolId)?.name, link: toolId && 'tool:' + toolId },
-      { label: translate('wizard.backgroundEquipment'), value: values.equipaggiamento },
+      { label: translate('wizard.backgroundEquipment'), value: values.equipaggiamento || gear },
     ], { description }))
   }
   for (const f of variants('feats')) {
@@ -239,8 +248,46 @@ export function buildReferenceEntries(spells = [], translate = get(t)) {
   return out
 }
 
-export function customReferenceEntries(library, translate) {
+const choiceLabels = {
+  skill: 'skills', expertise: 'expertise', language: 'languages', tool: 'tools', ability: 'abilityBonus',
+  weapon: 'weapons', armor: 'armor', cantrip: 'cantrips', spell: 'levelOneSpells',
+}
+
+function optionName(type, id, translate) {
+  if (type === 'language') return id
+  if (type === 'tool') return toolName(id)
+  if (type === 'weapon' || type === 'armor') return translate('customFeat.' + type + 'Types.' + id)
+  const group = type === 'ability' ? 'abilities' : ['spell', 'cantrip'].includes(type) ? 'spells' : 'skills'
+  return gameDataText(group, id) || id
+}
+
+function homebrewFeatEntry(model, translate) {
+  const benefits = model.benefits ?? {}
+  const fields = customFeatFields(benefits, SPELLS, translate)
+  for (const { type, count, options } of model.choices ?? []) {
+    const limit = format(translate('custom.choiceCount'), { count: count ?? 1 })
+    const allowed = Array.isArray(options) ? options.map(id => optionName(type, id, translate)).join(', ') : ''
+    fields.push({ label: translate('customFeat.' + choiceLabels[type]), value: [limit, allowed].filter(Boolean).join(' · ') })
+  }
+  if (benefits.uses) {
+    fields.push({ label: translate('features.usesPool'), value: benefits.uses })
+    fields.push({ label: translate('custom.recharge'), value: translate('features.recharge_' + (benefits.recharge ?? 'long')) })
+  }
+  if (benefits.combat) fields.push({ label: translate('nav.combat'), value: translate('turn.' + benefits.combat) })
+  const subtitle = translate(model.category === 'general' ? 'reference.featTypes.general' : 'wizard.originFeat')
+  return entry('feat', { ...model, id: customReference('feats', model).id }, subtitle, fields, { page: null, sources: [customSource] })
+}
+
+// Local feats and missing templates can be read without publishing them to
+// the shared manual. Keep the one-off article in the open panel only.
+export function localFeatReference(feature, translate) {
+  const model = { ...feature, benefits: feature.acquired?.template ?? feature.benefits }
+  return { ...customReference('feats', model), article: homebrewFeatEntry(model, translate) }
+}
+
+export function customReferenceEntries(library, translate = get(t)) {
   return customChoices(library, customGroups).map(row => {
+    if (row.customGroup === 'feats') return homebrewFeatEntry(row.model, translate)
     const fields = []
     const add = (label, value) => fields.push({ label: translate(label), value })
     const summary = []
@@ -263,7 +310,6 @@ export function customReferenceEntries(library, translate) {
     }
     if (row.armor) add('combat.ac', row.armor.ac.base ?? '+' + row.armor.ac.bonus)
     if (row.weight != null) add('inventory.weightTitle', kg(row.weight))
-    if (row.benefits) add('custom.feats', customFeatSummary(row.benefits, SPELLS).join(' · '))
     return entry(row.kind, row, summary.filter(Boolean).join(' ') || translate('custom.' + row.customGroup),
       fields, { page: null, sources: row.sources })
   })

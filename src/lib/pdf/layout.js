@@ -19,7 +19,9 @@ export const clean = value => String(value ?? '').trim()
 export function createBook(name, tr) {
   const pages = []
   const continuations = []
-  const printable = value => clean(value).normalize('NFC').replace(/\s+/gu, ' ').replace(/−/g, '-')
+  // A corrupt source may already contain the Unicode replacement character.
+  // Keep the gap visible without requiring a system font for that placeholder.
+  const printable = value => clean(value).normalize('NFC').replace(/\s+/gu, ' ').replace(/−/g, '-').replace(/\uFFFD/g, '?')
   const metrics = Object.fromEntries(Object.entries(fonts).map(([key, face]) => [key, Font.load(face)]))
 
   // PDF standard fonts use advance widths without pair kerning in drawText.

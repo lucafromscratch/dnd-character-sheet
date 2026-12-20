@@ -45,12 +45,12 @@
           <dd>
             {#if field.link && index.has(field.link)}
               <button type="button" data-ref={field.link} on:click={() => dispatch('navigate', field.link)}>
-                {field.value} <RuleIcon type="arrow" size={14} />
+                {field.value} <SourceBadges sources={index.get(field.link).sources} /> <RuleIcon type="arrow" size={14} />
               </button>
             {:else if field.links?.length && field.links.every(key => index.has(key))}
               {#each field.links as key}
                 <button type="button" data-ref={key} on:click={() => dispatch('navigate', key)}>
-                  {index.get(key).name} <RuleIcon type="arrow" size={14} />
+                  {index.get(key).name} <SourceBadges sources={index.get(key).sources} /> <RuleIcon type="arrow" size={14} />
                 </button>
               {/each}
             {:else}
@@ -89,7 +89,7 @@
         {#each section.children as child, i}
           {@const target = active && section.featureIds[i] === page.feature}
           <section class:highlight={target} data-target={target ? 'feature' : undefined} tabindex="-1">
-            <h4>{child.title}</h4>
+            <h4>{child.title} <SourceBadges reference={{ type: entry.type, id: entry.id.slice(entry.type.length + 1), feature: section.featureIds[i] }} /></h4>
             <p>{formatDistance(child.description, $distanceUnit)}</p>
           </section>
         {/each}
@@ -106,6 +106,7 @@
           <h4>
             {#if entry.species}<RuleIcon type={section.id} size={18} />{/if}
             {section.title}
+            {#if entry.species}<SourceBadges reference={{ type: 'species', id: entry.species.id, anchor: section.id }} />{/if}
             {#if section.level > 1}<small>{format($t('reference.level'), { level: section.level })}</small>{/if}
           </h4>
         {/if}

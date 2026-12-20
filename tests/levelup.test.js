@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { SPELLS as spells, CLASSES, SKILLS, findFeature, getClass } from '../src/lib/dataAccess.js'
 import { createDraft, autofillDraft, buildCharacter } from '../src/lib/characterBuilder.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
+import { getInitiative } from '../src/lib/dndCalc.js'
 import { firstClassDraft, levelUpDraft, multiclassDraft, applyLevelUp, validateLevelUp, hpGain, multiclassOptions, totalLevel, removeClassPatch } from '../src/lib/levelUp.js'
 import { getSpellSlotTotals } from '../src/lib/spellcasting.js'
 import { toCharacterSpell } from '../src/lib/spellCatalog.js'
@@ -54,6 +55,23 @@ describe('avanzamento di livello: dal 1 al 20 per ogni classe', () => {
 })
 
 describe('statistiche permanenti al level-up', () => {
+  it('conserva il totale delle vecchie schede con iniziativa modificata e lo zero esplicito', () => {
+    const saved = { abilities: { dex: 16 }, initiativeBonus: 4 }
+    expect(getInitiative(normalizeCharacter(saved))).toBe(4)
+    expect(getInitiative(normalizeCharacter({ ...saved, initiativeBonus: 0 }))).toBe(3)
+    expect(getInitiative(normalizeCharacter({ ...saved, initiativeAddDex: false, initiativeBonus: 0 }))).toBe(0)
+    expect(getInitiative(normalizeCharacter({ ...saved, initiativeAddDex: true }))).toBe(7)
+  })
+
+  it('aggiunge all’iniziativa solo la variazione del modificatore di Destrezza', () => {
+    const base = start('fighter', 3)
+    const character = { ...base, abilities: { ...base.abilities, dex: 15 }, initiativeBonus: 5 }
+    const draft = draftWithAsi(character, { choice: 'asi', mode: 'plus2', a: 'dex' })
+    const patch = applyLevelUp(character, draft, hpGain(character, 'fighter'))
+    expect(patch.abilities.dex).toBe(17)
+    expect(patch.initiativeBonus).toBe(5)
+    expect(getInitiative({ ...character, ...patch }) - getInitiative(character)).toBe(1)
+  })
 
   it('aggiorna il bonus di iniziativa di Allerta quando cambia il bonus di competenza', () => {
     const base = start('fighter', 4)

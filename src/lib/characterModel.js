@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid'
 import { migrateLegacyCharacter } from './legacyMigration.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
 import { withCatalogReferences } from './characterCatalog.js'
+import { normalizeCombat } from './combatState.js'
 import { isPortrait } from './portrait.js'
 
 export const defaultCharacter = () => ({
@@ -35,11 +36,13 @@ export const defaultCharacter = () => ({
   acMode: 'manual',
   speed: 30, // in piedi (1,5 m = 5 ft); la distanza si mostra in metri o piedi secondo le preferenze
   initiativeBonus: 0,
+  initiativeAddDex: true,
   hitDice: [], // [{ classId, die, total, current }] — one entry per class taken
   deathSaves: { successes: 0, failures: 0 },
   inspiration: false,
   exhaustion: 0,
   conditions: [],
+  combat: null,
 
   // { id, name, ability, proficient, extraBonus, damageDice, extraDamageBonus, damageType, range, properties, mastery, notes }
   attacks: [],
@@ -85,6 +88,8 @@ export function normalizeCharacter(value) {
 
   merged.meta = { ...defaults.meta, ...(value.meta || {}) }
   merged.abilities = { ...defaults.abilities, ...(value.abilities || {}) }
+  // Old sheets offered one editable total. Avoid adding Dexterity twice to a saved adjustment.
+  merged.initiativeAddDex = value.initiativeAddDex ?? (Number(merged.initiativeBonus) === 0)
   merged.hp = { ...defaults.hp, ...(value.hp || {}) }
   merged.currency = { ...defaults.currency, ...(value.currency || {}) }
   merged.deathSaves = { ...defaults.deathSaves, ...(value.deathSaves || {}) }
@@ -93,6 +98,7 @@ export function normalizeCharacter(value) {
   merged.savingThrowProfs = { ...defaults.savingThrowProfs, ...(value.savingThrowProfs || {}) }
   merged.skillProfSources = { ...(value.skillProfSources || {}) }
   merged.skillOverrides = { ...(value.skillOverrides || {}) }
+  merged.combat = normalizeCombat(value.combat)
   merged.resources = { ...(value.resources || {}) }
   merged.speciesChoices = { ...value.speciesChoices }
   merged.speciesSpellChoices = { ...value.speciesSpellChoices }

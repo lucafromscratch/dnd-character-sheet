@@ -1,7 +1,8 @@
 <script>
+  import { combatArmorClass } from '../lib/combatState.js'
   import { character, updateCharacter, exportCharacterJson } from '../stores/character.js'
   import { characterLabel } from '../lib/characterCatalog.js'
-  import { proficiencyBonus, totalLevel, formatMod, getSkillMod, getPassiveScore } from '../lib/dndCalc.js'
+  import { proficiencyBonus, totalLevel, formatMod, getInitiative, getSkillMod, getPassiveScore } from '../lib/dndCalc.js'
   import { t } from '../i18n/index.js'
   import { distanceUnit } from '../stores/distance.js'
   import { formatDistance } from '../lib/distance.js'
@@ -116,11 +117,11 @@
         </button>
       </div>
       <button type="button" class="stat" aria-haspopup="dialog" on:click={() => editingStats = true}>
-        <span class="stat-value">{c.ac} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.ac')}</span>
+        <span class="stat-value">{combatArmorClass(c)} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.ac')}</span>
       </button>
       <div class="stat"><span class="stat-value">+{pb}</span><span class="stat-label">{$t('header.proficiencyBonus')}</span></div>
       <button type="button" class="stat" aria-haspopup="dialog" on:click={() => editingStats = true}>
-        <span class="stat-value">{formatMod(c.initiativeBonus)} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.initiative')}</span>
+        <span class="stat-value">{formatMod(getInitiative(c))} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.initiative')}</span>
       </button>
       <div class="stat"><span class="stat-value">{passivePerception}</span><span class="stat-label">{$t('abilities.passivePerception')}</span></div>
       <button type="button" class="stat" aria-haspopup="dialog" on:click={() => editingStats = true}>
@@ -149,7 +150,7 @@
       <span class="mini-name">{c.name || $t('common.unnamed')}</span>
       <span class="mini-hp"><HpBar hp={c.hp} mini />
         <b>{stateLabel || hpText}</b></span>
-      <span class="mini-ac"><b>{c.ac}</b> {$t('combat.ac')}</span>
+      <span class="mini-ac"><b>{combatArmorClass(c)}</b> {$t('combat.ac')}</span>
     </button>
   {/if}
 {/if}

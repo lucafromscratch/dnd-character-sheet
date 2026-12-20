@@ -1,4 +1,5 @@
 <script>
+  import SourceBadges from './SourceBadges.svelte'
   import { createEventDispatcher, tick } from 'svelte'
   import { t } from '../../i18n/index.js'
   import ManualInfoButton from './ManualInfoButton.svelte'
@@ -25,7 +26,7 @@
     {@const name = option?.label ?? id}
     <div class="chip" class:split-option={option?.reference}>
       <button type="button" class="remove" aria-label={$t('common.remove') + ' ' + name} on:click={() => remove(id, index)}>
-        {name} <span aria-hidden="true">×</span>
+        <span>{name} <SourceBadges reference={option?.reference} /></span> <span aria-hidden="true">×</span>
       </button>
       {#if option?.reference}<ManualInfoButton reference={option.reference} {name} />{/if}
     </div>
@@ -37,5 +38,5 @@
   :global(.multi-picker-dialog) .chips { max-height: 22dvh; overflow: auto; }
   .chip { display: flex; align-items: stretch; background: var(--selected-bg); border: 1px solid var(--accent); border-radius: var(--radius); max-width: 100%; }
   .remove { display: flex; align-items: center; gap: 10px; padding: 6px 12px; min-height: 44px; color: var(--text); font: 600 13px var(--font-body); border: 0; background: transparent; cursor: pointer; overflow-wrap: anywhere; }
-  .remove span { color: var(--accent); font-size: 18px; }
+  .remove span[aria-hidden] { color: var(--accent); font-size: 18px; }
 </style>

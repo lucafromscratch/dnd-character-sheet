@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -12,7 +12,10 @@ export const manifest = {
   ruleset: '2024',
   attribution: readFileSync(resolve(root, 'public/ATTRIBUTION.txt'), 'utf8').trim(),
 }
-export const privatePath = resolve(root, '../dnd-private-data/packages/phb-2024-it-v2.dndpack.json')
+const manual = 'dnd-private-data/packages/phb-2024-it-v2.dndpack.json'
+const local = resolve(root, '..', manual)
+const archived = resolve(root, '../dnd-character-sheet-archive', manual)
+export const privatePath = !existsSync(local) && existsSync(archived) ? archived : local
 export const defaultPath = resolve(root, '../dnd-private-data/packages', manifest.id + '-v2.dndpack.json')
 
 export function readJson(path) {

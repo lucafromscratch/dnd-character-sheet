@@ -1,4 +1,5 @@
 <script>
+  import SourceBadges from '../ui/SourceBadges.svelte'
   import { createEventDispatcher, tick } from 'svelte'
   import { t } from '../../i18n/index.js'
   import Section from './Section.svelte'
@@ -57,7 +58,7 @@
         <div class="result split-option">
           <button type="button" class="pick" class:selected={chosen} aria-pressed={chosen}
             disabled={!chosen && value.length >= max} on:click={() => toggle(spell.id)}>
-            <strong>{spell.name}</strong>
+            <strong>{spell.name} <SourceBadges reference={{ type: 'spell', id: spell.id }} /></strong>
             <small>{[spell.level ? spell.level + '°' : '', spell.school, spell.concentration ? $t('wizard.concentration') : '', spell.ritual ? $t('wizard.ritual') : ''].filter(Boolean).join(' · ')}</small>
           </button>
           <ManualInfoButton reference={{ type: 'spell', id: spell.id }}

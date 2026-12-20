@@ -1,9 +1,14 @@
 <script>
-  export let sources = []
+  import { customSource, savedSources } from '../../lib/data/sourceIndex.js'
+  import { referenceSources } from '../../lib/catalogChoices.js'
+  export let sources = null
+  export let reference = null
+  export let saved = null
+  $: badges = sources ?? referenceSources(reference)
 </script>
 
-{#each sources as source}
-  <span class="source" class:custom={source.id === '#custom'} title={source.name}>{source.label}</span>
+{#each badges.length ? badges : savedSources(saved) as source}
+  <span class="source" class:custom={source.id === customSource.id} title={source.name}>{source.label}</span>
 {/each}
 
 <style>

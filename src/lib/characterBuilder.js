@@ -6,6 +6,9 @@ import {
   SKILLS, WEAPONS, TOOLS, FIGHTING_STYLES, EPIC_BOONS, MANEUVERS, ORIGIN_FEATS, FEATS, getClass, getSpecies, getBackground, getSubclass,
   getSubclassesForClass, getTrait, getFeat, findFeature, findSubclassFeature, findItem, getSubclassSpellEntry, getWeapon,
 } from './dataAccess.js'
+import { acquireFeat, draftFeat, isLibraryFeat, libraryOptions } from './libraryFeats.js'
+import { hpMethod, hpIssue, startingHp } from './creationHp.js'
+import { createCustomFeat } from './customFeat.js'
 import { fromCustomModel } from './sheetEntries.js'
 import { speciesBenefits, lineageSpellChoice } from './speciesGrants.js'
 import { buildClassProgression } from './characterProgression.js'
@@ -37,13 +40,14 @@ export const LANGUAGE_COUNT = 2
 
 const emptyScores = (value) => Object.fromEntries(ABILITY_IDS.map((id) => [id, value]))
 
-export const createDraft = () => ({
+export const createDraft = (libraryFeats = []) => ({
+  libraryFeats, backgroundFeatId: '',
   name: '', alignment: '', languages: [],
   speciesId: '', speciesChoices: {}, speciesSpellChoices: {}, speciesSpellcastingAbility: '',
   classId: '', level: 1, subclassId: '',
   classSkills: [], expertise: [], masteries: [], toolChoices: [], styles: {}, maneuvers: [], profChoices: {},
   featChoices: {},
-  asi: {}, boon: '', equipment: 'a',
+  asi: {}, boon: '', equipment: 'a', hpRolls: null, hpTotal: null,
   backgroundId: '', bgAbility: { mode: 'plus2plus1', plus2: '', plus1: '' }, bgTool: '', bgEquipment: 'a',
   bgSpells: { cantrips: [], spell: '', ability: '' },
   customFeat: null, useCustomFeat: false,
@@ -167,7 +171,10 @@ export const takenSkills = (draft, { exceptClass = false } = {}) => {
   for (const trait of speciesTraits(draft)) {
     if (trait.choice?.type === 'skill' && draft.speciesChoices[trait.id]) taken.add(draft.speciesChoices[trait.id])
   }
-  for (const pick of Object.values(draft.profChoices)) if (pick?.skill) taken.add(pick.skill)
+  for (const pick of Object.values(draft.profChoices)) {
+    if (pick?.skill) taken.add(pick.skill)
+    for (const id of pick?.skills ?? []) taken.add(id)
+  }
   ;(draft.knownSkills ?? []).forEach((s) => taken.add(s))
   if (!exceptClass) draft.classSkills.forEach((s) => taken.add(s))
   return taken
@@ -181,7 +188,7 @@ export const featChoiceState = (draft) => ({
 
 export const featChoiceSelections = (draft, feat, key) => {
   const saved = draft.featChoices?.[key] ?? draft.featChoices?.[feat.id] ?? {}
-  if (feat.id !== 'magic_initiate' || key !== `background:${draft.backgroundId}` || draft.useCustomFeat) {
+  if (feat.id !== 'magic_initiate' || key !== `background:${draft.backgroundId}` || draft.backgroundFeatId || draft.useCustomFeat) {
     return saved
   }
   return {
@@ -216,6 +223,13 @@ export function abilityChoices(draft, levels) {
 }
 
 export const hasValidFeatChoices = (draft, feat, key) => {
+  if (key.startsWith('background:') && !feat.model &&
+      (feat.category !== 'origin' || (!feat.repeatable && Object.values(draft.speciesChoices).includes(feat.id)))) return false
+  if (feat?.model) {
+    const chosen = selectedFeatChoiceEntries(draft).filter(e => e.feat.id === feat.id)
+    if (chosen.length > 1 || draft.knownBenefits?.feats?.includes(feat.id)) return false
+    if (feat.category === 'general' && !key.startsWith('asi:')) return false
+  }
   if (!Array.isArray(feat?.choices) || !feat.choices.length) return true
   try {
     resolveFeatBenefits(feat, {
@@ -234,18 +248,18 @@ const selectedFeatChoiceEntries = (draft) => {
   for (const trait of speciesTraits(draft)) {
     if (trait.choice?.type !== 'feat') continue
     const featId = draft.speciesChoices[trait.id]
-    if (featId) entries.push({ feat: getFeat(featId), key: `species:${trait.id}`, phase: 'species' })
+    if (featId) entries.push({ feat: draftFeat(draft, featId), key: `species:${trait.id}`, phase: 'species' })
   }
 
   const background = getBackground(draft.backgroundId)
-  if (!draft.useCustomFeat && background?.feat) {
-    const feat = getFeat(background.feat)
+  if (background && (draft.backgroundFeatId || !draft.useCustomFeat)) {
+    const feat = draftFeat(draft, draft.backgroundFeatId || background.feat)
     entries.push({ feat, key: `background:${background.id}`, phase: 'background' })
   }
 
   for (const [level, pick] of Object.entries(draft.asi ?? {})) {
     if (pick?.choice !== 'feat' || !pick.feat) continue
-    const feat = getFeat(pick.feat)
+    const feat = draftFeat(draft, pick.feat)
     entries.push({ feat, key: `asi:${level}:${feat.id}`, phase: 'class' })
   }
   if (draft.boon) {
@@ -253,6 +267,24 @@ const selectedFeatChoiceEntries = (draft) => {
     entries.push({ feat, key: `boon:${feat.id}`, phase: 'class' })
   }
   return entries
+}
+
+export function applyLibraryFeats(character, draft, strict = true) {
+  if (!draft.libraryFeats?.length) return character
+  let result = character
+  for (const { feat, key, phase } of selectedFeatChoiceEntries(draft)) {
+    if (!feat.model) continue
+    const source = phase === 'species' ? 'species:' + draft.speciesId
+      : phase === 'background' ? 'background:' + draft.backgroundId : 'class:' + draft.classId
+    const level = phase === 'class' ? draft.knownCharacterLevel ?? Number(key.split(':')[1]) : 1
+    try {
+      if (!hasValidFeatChoices(draft, feat, key)) throw new FeatChoiceError('Scelte non valide per ' + feat.name)
+      result = acquireFeat(result, feat.model, featChoiceSelections(draft, feat, key), source, level)
+    } catch (error) {
+      if (strict || !(error instanceof FeatChoiceError)) throw error
+    }
+  }
+  return result
 }
 
 const missingFeatChoiceErrors = (draft, phases) => selectedFeatChoiceEntries(draft)
@@ -344,7 +376,7 @@ export const eligibleGeneralFeats = (draft, scores = draft.knownAbilities ?? fin
     return armor.has(requirement)
   }
   return true
-})
+}).concat(libraryOptions(draft))
 
 // ---------------------------------------------------------------- incantesimi
 /** Quanti trucchetti e incantesimi scegliere, da quale lista e fino a che livello. */
@@ -375,8 +407,46 @@ export const spellOptions = (draft, spells) => {
   return { cantrips: list.filter((s) => s.level === 0), leveled: list.filter((s) => s.level >= 1 && s.level <= req.maxLevel) }
 }
 
+export function backgroundAlternatives(draft) {
+  const original = getBackground(draft.backgroundId)?.feat
+  const taken = Object.values(draft.speciesChoices)
+  return [
+    ...ORIGIN_FEATS.filter(f => f.id !== original && (f.repeatable || !taken.includes(f.id))),
+    ...libraryOptions(draft, true).filter(f => !f.assigned || f.id === draft.backgroundFeatId),
+  ]
+}
+
+// A language already chosen for a feat belongs to that feat. Filling the
+// two starting languages must not silently move it and replace the choice.
+export function startingLanguages(draft) {
+  const taken = new Set([rules.languages.common])
+  for (const { feat, key } of selectedFeatChoiceEntries(draft)) {
+    for (const language of feat.model?.benefits.languages ?? []) taken.add(language)
+    for (const choice of feat.choices ?? []) {
+      if (choice.type !== 'language') continue
+      const selected = featChoiceSelections(draft, feat, key)[choice.id]
+      for (const language of [selected].flat()) taken.add(language)
+    }
+  }
+  if (draft.useCustomFeat && !draft.backgroundFeatId) {
+    for (const language of draft.customFeat?.benefits?.languages ?? []) taken.add(language)
+  }
+  return rules.languages.standard.filter(language => !taken.has(language))
+}
+
+export function chooseBackgroundFeat(draft, value) {
+  const inline = value === 'custom'
+  return {
+    ...draft,
+    useCustomFeat: inline || isLibraryFeat(value),
+    backgroundFeatId: inline || value === 'background' ? '' : value,
+    customFeat: inline ? draft.customFeat ?? createCustomFeat() : draft.customFeat,
+    featChoices: { ...draft.featChoices, ['background:' + draft.backgroundId]: {} },
+  }
+}
+
 export const getBackgroundSpellRequirements = (draft) => {
-  if (draft.useCustomFeat) return null
+  if (draft.useCustomFeat || draft.backgroundFeatId) return null
   const bg = getBackground(draft.backgroundId)
   const feat = bg ? getFeat(bg.feat) : null
   const variant = feat?.variants?.find((item) => item.id === bg?.featChoice)
@@ -399,7 +469,7 @@ export const skillConflicts = (draft) => {
 
 /** Cambia classe azzerando le scelte che dipendevano dalla classe precedente. */
 export const resetClassChoices = (draft, classId) => ({
-  ...draft, classId, subclassId: '', classSkills: [], expertise: [], masteries: [], toolChoices: [], styles: {}, maneuvers: [],
+  ...draft, classId, hpMethod: 'average', hpRolls: null, hpTotal: null, subclassId: '', classSkills: [], expertise: [], masteries: [], toolChoices: [], styles: {}, maneuvers: [],
   profChoices: {}, asi: {}, boon: '', equipment: 'a', standard: suggestedScores(classId), spells: { cantrips: [], prepared: [] },
 })
 
@@ -408,6 +478,8 @@ export const pruneDraft = (draft) => {
   const d = { ...draft }
   const req = getRequirements(d)
   if (!req) return d
+  if (d.hpRolls) d.hpRolls = Array.from({ length: d.level - 1 }, (_, i) => d.hpRolls[i] ?? null)
+  if (d.level === 1 && hpMethod(d) === 'roll') d.hpMethod = 'average'
   if (!req.needsSubclass) d.subclassId = ''
   const next = getRequirements(d)
   d.classSkills = d.classSkills.slice(0, next.skills)
@@ -475,7 +547,7 @@ export const validateStep = (draft, step) => {
     for (const trait of speciesTraits(draft)) {
       if (trait.choice && !draft.speciesChoices[trait.id]) errors.push(`trait:${trait.id}`)
       if (trait.choice?.type === 'feat' && draft.speciesChoices[trait.id]) {
-        const feat = getFeat(draft.speciesChoices[trait.id])
+        const feat = draftFeat(draft, draft.speciesChoices[trait.id])
         if (!hasValidFeatChoices(draft, feat, `species:${trait.id}`)) errors.push(`featChoices:${feat.id}`)
       }
     }
@@ -518,6 +590,10 @@ export const validateStep = (draft, step) => {
       if (draft.spells.cantrips.length !== req.cantrips) errors.push('cantrips')
       if (draft.spells.prepared.length !== req.prepared) errors.push('prepared')
     }
+  }
+  if (step === 'class' || step === 'review') {
+    const issue = hpIssue(draft)
+    if (issue) errors.push(issue)
   }
   if (step === 'review') {
     if (!draft.name.trim()) errors.push('name')
@@ -692,7 +768,12 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
         level,
       }))
     } else if (trait.choice?.type === 'feat') {
-      const feat = getFeat(pick)
+      const feat = draftFeat(draft, pick)
+      if (feat.model) {
+        feature.name = trait.name + ' (' + feat.name + ')'
+        features.push(feature)
+        continue
+      }
       addSpellGrants(feat.grants, speciesSource)
       const selections = featChoiceSelections(draft, feat, `species:${trait.id}`)
       featBenefitEffects.push(...resolvedFeatBenefitEffects(feat, selections, {
@@ -724,9 +805,9 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     source: bgSource,
     level,
   })
-  const bgFeat = getFeat(bg.feat)
-  const variant = bgFeat.variants?.find((v) => v.id === bg.featChoice)
-  if (!draft.useCustomFeat) {
+  if (!draft.useCustomFeat && !isLibraryFeat(draft.backgroundFeatId)) {
+    const bgFeat = getFeat(draft.backgroundFeatId || bg.feat)
+    const variant = !draft.backgroundFeatId && bgFeat.variants?.find((v) => v.id === bg.featChoice)
     const selections = featChoiceSelections(draft, bgFeat, `background:${bg.id}`)
     const chosen = selectedFeat(bgFeat, bgSource, selections)
     if (variant) chosen.name += ` (${variant.name})`
@@ -738,7 +819,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
       choiceId: bgFeat.id,
     }, featChoiceState(draft), strictFeatChoices, onDiagnostic))
   }
-  if (draft.useCustomFeat && draft.customFeat) {
+  if (draft.useCustomFeat && !draft.backgroundFeatId && draft.customFeat) {
     const benefits = draft.customFeat.benefits ?? {}
     features.push({
       id: draft.customFeat.id,
@@ -884,6 +965,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   for (const level of progression.asiLevels) {
     const pick = draft.asi[level]
     if (pick?.choice !== 'feat' || !pick.feat) continue
+    if (isLibraryFeat(pick.feat)) continue
     const feat = getFeat(pick.feat)
     addSpellGrants(feat.grants, classSource)
     const selections = featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`)
@@ -918,10 +1000,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   ).armorProficiencies
 
   // PF e dadi vita
-  const con = abilityMod(scores.con)
-  const die = Number(cls.hitDie.slice(1))
-  const perLevel = Math.floor(die / 2) + 1 + con + hpBonusPerLevel(draft)
-  const baseMaxHp = Math.max(level, die + con + hpBonusPerLevel(draft) + (level - 1) * Math.max(1, perLevel))
+  const baseMaxHp = startingHp(draft, abilityMod(scores.con) + hpBonusPerLevel(draft))
 
   // equipaggiamento
   const equipment = startingEquipment(draft)
@@ -955,9 +1034,9 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
 
   // incantesimi
   const spellReq = getSpellRequirements(draft)
-  const backgroundSpells = draft.useCustomFeat
-    ? []
-    : [...(draft.bgSpells?.cantrips ?? []), ...(draft.bgSpells?.spell ? [draft.bgSpells.spell] : [])]
+  const backgroundSpells = getBackgroundSpellRequirements(draft)
+    ? [...(draft.bgSpells?.cantrips ?? []), ...(draft.bgSpells?.spell ? [draft.bgSpells.spell] : [])]
+    : []
   const chosen = [...draft.spells.cantrips, ...draft.spells.prepared, ...backgroundSpells]
   const backgroundSpellSet = new Set(backgroundSpells)
   const lineageTrait = speciesTraits(draft).find((trait) => ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(trait.id))
@@ -993,7 +1072,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     languages = applyLanguageEffects(languages, customFeatEffectResult.patch.languages, onDiagnostic)
   }
 
-  return {
+  const character = applyLibraryFeats({
     name: draft.name.trim(),
     alignment: rules.alignments.find((a) => a.id === draft.alignment)?.name ?? '',
     speciesChoices: { ...draft.speciesChoices },
@@ -1007,7 +1086,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     hp: { current: statisticCharacter.hp.max, max: statisticCharacter.hp.max, temp: 0 },
     ac: statisticCharacter.ac, acMode: 'automatic',
     speed: statisticCharacter.speed,
-    initiativeBonus: statisticCharacter.initiativeBonus,
+    initiativeBonus: statisticCharacter.initiativeBonus, initiativeAddDex: true,
     hitDice: [{ classId: cls.id, die: cls.hitDie, total: level, current: level }],
     attacks, equipment: inventory,
     currency: { cp: 0, sp: 0, ep: 0, gp: equipment.gold, pp: 0 },
@@ -1015,7 +1094,12 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     features, featureChoices, abilityChoices: abilityChoices(draft, progression.asiLevels),
     armorProficiencies, weaponProficiencies,
     toolProficiencies, weaponMasteries: [...draft.masteries], languages,
+  }, draft, strictFeatChoices)
+  // Manual HP is the final total, including Constitution and all feat bonuses.
+  if (hpMethod(draft) === 'manual' && !hpIssue(draft)) {
+    character.hp = { current: draft.hpTotal, max: draft.hpTotal, temp: 0 }
   }
+  return character
 }
 
 
@@ -1105,6 +1189,7 @@ const autofillFeatChoices = (draft, feat, key, spells) => {
       next.push(value)
     }
     selections[choice.id] = count === 1 ? next[0] : next
+    if (choice.type === 'skill') for (const skill of next) grantedSkills.add(skill)
     for (const benefit of benefits) {
       if (benefit.type !== 'skillProficiencyOrExpertise' || benefit.choice !== choice.id) continue
       for (const skill of next) grantedSkills.add(skill)
@@ -1216,8 +1301,10 @@ export function autofillDraft(input, spells = []) {
     if ((tp.variant || tp.choice) && !d.bgTool) {
       d.bgTool = toolChoiceOptions(tp.choice ? ['artisan'] : [tp.id])[0].value
     }
-    const std = rules.languages.standard.filter((l) => l !== rules.languages.common)
-    while (d.languages.length < LANGUAGE_COUNT) d.languages.push(firstFree(std, d.languages))
+    for (const language of startingLanguages(d)) {
+      if (d.languages.length >= LANGUAGE_COUNT) break
+      if (!d.languages.includes(language)) d.languages.push(language)
+    }
   }
   const bgSpellReq = getBackgroundSpellRequirements(d)
   d.bgSpells ??= { cantrips: [], spell: '', ability: '' }
@@ -1251,7 +1338,8 @@ export function autofillDraft(input, spells = []) {
   d.featChoices ??= {}
   for (const { feat, key } of selectedFeatChoiceEntries(d)) {
     if (!Array.isArray(feat.choices) || !feat.choices.length) continue
-    d.featChoices[key] = autofillFeatChoices(d, feat, key, spells)
+    const current = feat.model ? draftFeat(d, feat.id) : feat
+    d.featChoices[key] = autofillFeatChoices(d, current, key, spells)
   }
   if (!d.name.trim()) d.name = 'Eroe senza nome'
   return d

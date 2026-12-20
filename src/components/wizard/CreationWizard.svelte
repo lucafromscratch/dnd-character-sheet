@@ -1,9 +1,11 @@
 <script>
+  import { customLibrary } from '../../stores/customLibrary.js'
+  import { draftFeat } from '../../lib/libraryFeats.js'
   import { createEventDispatcher, onMount, tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { character } from '../../stores/character.js'
   import { normalizeCharacter } from '../../lib/characterModel.js'
-  import { getTrait, getFeat, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
+  import { getTrait, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
   import { createDraft, buildCharacter, autofillDraft } from '../../lib/characterBuilder.js'
   import { wizardState } from './wizardState.js'
   import Modal from '../ui/Modal.svelte'
@@ -18,7 +20,7 @@
   import StepReview from './StepReview.svelte'
 
   const dispatch = createEventDispatcher()
-  let draft = createDraft()
+  let draft = createDraft($customLibrary.data.feats)
   let step = 'species'
   let visited = [step]
   let spells = []
@@ -33,7 +35,7 @@
     if (type === 'asi') return format(translate('wizard.asiAtLevel'), { level: id })
     if (type === 'trait') return getTrait(id).name
     if (type === 'style') return (findFeature(id) ?? findSubclassFeature(id))?.name ?? translate('wizard.missing.style')
-    const name = type === 'featChoices' ? getFeat(id)?.name
+    const name = type === 'featChoices' ? draftFeat(draft, id)?.name
       : type === 'prof' ? (findFeature(id) ?? findSubclassFeature(id))?.name : ''
     return [name, translate(`wizard.missing.${type}`)].filter(Boolean).join(' · ')
   }
@@ -125,7 +127,7 @@
       {#if step === 'species'}<StepSpecies bind:draft {spells} />
       {:else if step === 'class'}<StepClass bind:draft {spells} />
       {:else if step === 'background'}<StepBackground bind:draft {spells} />
-      {:else if step === 'abilities'}<StepAbilities bind:draft />
+      {:else if step === 'abilities'}<StepAbilities bind:draft {preview} />
       {:else if step === 'spells'}<StepSpells bind:draft {spells} />
       {:else if preview}<StepReview bind:draft {preview} {steps} on:navigate={(event) => goTo(event.detail)} />
       {/if}

@@ -1,4 +1,7 @@
 <script>
+  import ResourcePips from '../ui/ResourcePips.svelte'
+  import { getCharacterResourcePools } from '../../lib/resources.js'
+  import { baseId } from '../../lib/data/sourceIndex.js'
   import SourceBadges from '../ui/SourceBadges.svelte'
   import { selectedSources } from '../../lib/catalogChoices.js'
   import CustomLabel from '../ui/CustomLabel.svelte'
@@ -23,6 +26,7 @@
   import { formatDistance } from '../../lib/distance.js'
 
   $: c = $character
+  $: freeCasts = getCharacterResourcePools(c).filter(pool => pool.spell)
   $: dc = getSpellSaveDC(c)
   $: atkBonus = getSpellAttackBonus(c)
   // Gli slot totali si ricavano dalla classe e dal livello; sulla scheda si salva solo quanti ne sono stati usati.
@@ -157,6 +161,7 @@
 
     <div class="stack gap-xs">
       {#each c.spellcasting.spells as spell (spell.id)}
+        {@const pool = freeCasts.find(p => p.spell === baseId(spell.catalogId))}
         {@const name = spell.name || $t('common.unnamed')}
         <article class="spell-row" data-id={spell.id}>
           <button type="button" class="spell-name" aria-haspopup="dialog" on:click={event => inspect(spell, event.currentTarget)}>
@@ -164,14 +169,16 @@
             <span>
               <strong>{name}</strong>
               {#if !spell.catalogId}<CustomLabel entry={spell} />
-              {:else if spell.catalogId.includes('@')}<SourceBadges sources={selectedSources('spell', spell.catalogId)} />{/if}
+              {:else}<SourceBadges sources={selectedSources('spell', spell.catalogId)} saved={c.meta?.catalogRefs?.['spells/' + spell.catalogId]} />{/if}
               <small>{[LEVEL_LABELS[spell.level], spell.school].filter(Boolean).join(' · ')}</small>
               {#if spell.concentration || spell.ritual}
                 <small class="flags">{[spell.concentration && $t('spells.concentrationLabel'), spell.ritual && $t('spells.ritualLabel')].filter(Boolean).join(' · ')}</small>
               {/if}
             </span>
           </button>
-          {#if spell.level > 0}
+          {#if pool}
+            <ResourcePips {pool} title={name} />
+          {:else if spell.level > 0}
             <Toggle class="spell-prepared" checked={spell.prepared} title={$t('spells.preparedTitle')}
               on:change={(e) => updateSpell(spell.id, { prepared: e.detail })}>{$t('spells.preparedTitle')}</Toggle>
           {/if}

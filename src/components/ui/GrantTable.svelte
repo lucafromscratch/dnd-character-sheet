@@ -1,4 +1,5 @@
 <script>
+  import SourceBadges from './SourceBadges.svelte'
   import { createEventDispatcher } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
@@ -28,7 +29,7 @@
               {#if grant.spell && index.has(key)}
                 <button type="button" aria-haspopup={inManual ? undefined : 'dialog'} data-ref={key}
                   on:click={event => inManual ? dispatch('navigate', key) : openManual(key, event.currentTarget)}>
-                  <RuleIcon type={inManual ? 'arrow' : 'book'} size={16} /> {index.get(key).name}
+                  <RuleIcon type={inManual ? 'arrow' : 'book'} size={16} /> <span>{index.get(key).name} <SourceBadges sources={index.get(key).sources} /></span>
                 </button>
               {:else if grant.speedChange}
                 <span>{$t('reference.movement')} {grant.speedChange > 0 ? '+' : ''}{formatDistance(grant.speedChange, $distanceUnit)}</span>

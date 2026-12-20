@@ -17,7 +17,16 @@ function withWeapon(model) {
   return { ...c, ...personalWeaponPatch(c, draft) }
 }
 
-describe('custom.json', () => {
+describe('homebrew.json', () => {
+  it('accepts custom.json and always exports a homebrew manifest', () => {
+    const old = { manifest: { id: 'custom', schemaVersion: 1 }, data: { weapons: [weapon()] } }
+    const library = customSchema.parse(old)
+    expect(library.manifest).toEqual({ id: 'homebrew', schemaVersion: 1 })
+    expect(emptyCustom().manifest).toEqual(library.manifest)
+    expect(library.data.weapons).toEqual(old.data.weapons)
+    expect(customSchema.parse(library)).toEqual(library)
+  })
+
   afterEach(() => vi.unstubAllGlobals())
 
   it('updates two characters and both ends of a weapon link without sharing local edits', () => {

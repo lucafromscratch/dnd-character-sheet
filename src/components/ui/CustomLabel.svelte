@@ -6,10 +6,11 @@
   import SourceBadges from './SourceBadges.svelte'
 
   export let entry
+  export let showSource = true
 </script>
 
 {#if entry.customRef}
-  <SourceBadges sources={[customSource]} />
+  {#if showSource}<SourceBadges sources={[customSource]} />{/if}
   {#if !customModel($customLibrary, entry.customRef)}
     <small>{$t('custom.missingLabel')}</small>
   {:else if entry.customOverrides?.length}

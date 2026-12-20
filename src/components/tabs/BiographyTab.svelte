@@ -3,6 +3,8 @@
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import RuleLink from '../ui/RuleLink.svelte'
   import { manualCatalog } from '../ui/manual.js'
+  import { customLibrary } from '../../stores/customLibrary.js'
+  import { sheetFeatReference } from '../../lib/sheetFeatures.js'
   import Choice from '../ui/Choice.svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { characterLabel } from '../../lib/characterCatalog.js'
@@ -12,7 +14,9 @@
   $: c = $character
   $: background = c?.backgroundId ? getBackground(c.backgroundId) : null
   let editingBackground = false
-  $: entry = background && manualCatalog($t).index.get('background:' + background.id)
+  $: index = manualCatalog($t, $customLibrary).index
+  $: entry = background && index.get('background:' + background.id)
+  $: assigned = c.features.find(f => f.source === 'background:' + c.backgroundId)
 
   // Preserve the ID of an unavailable tool if a different proficiency is edited.
   $: tools = c.toolProficiencies.map(id => ({
@@ -66,7 +70,15 @@
         {#each entry.fields.filter(field => field.label !== $t('wizard.backgroundEquipment')) as field}
           <div>
             <dt>{field.label}</dt>
-            <dd>{#if field.link}<RuleLink reference={field.link} name={field.value} />{:else}{field.value}{/if}</dd>
+            <dd>
+              {#if field.link?.startsWith('feat:') && assigned}
+                <RuleLink reference={sheetFeatReference(assigned, index, $t)} name={assigned.name} />
+              {:else if field.link}
+                <RuleLink reference={field.link} name={field.value} />
+              {:else}
+                {field.value}
+              {/if}
+            </dd>
           </div>
         {/each}
       </dl>

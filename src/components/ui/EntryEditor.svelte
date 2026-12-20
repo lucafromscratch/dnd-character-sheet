@@ -105,7 +105,7 @@
   {#if copy}<p class="copy-hint">{$t(kind === 'feature' ? 'sheet.featureCopyHint' : 'sheet.copyHint')}</p>{/if}
   <form class="entry-editor" on:submit|preventDefault={save}>
     {#if draft.customFeat}
-      <CustomFeatEditor value={draft} spells={SPELLS} on:change={e => draft = e.detail} />
+      <CustomFeatEditor value={draft} spells={SPELLS} template={shared} on:change={e => draft = e.detail} />
     {:else}
       <label>{$t('features.nameLabel')}<input required bind:value={draft.name} /></label>
       {#if kind === 'item'}

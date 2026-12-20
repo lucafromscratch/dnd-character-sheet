@@ -8,6 +8,8 @@
   import { abilityMod } from '../../lib/dndCalc.js'
   import { ABILITY_IDS } from '../../lib/characterBuilder.js'
   import Section from './Section.svelte'
+  import CreationHp from './CreationHp.svelte'
+  import { hpIssue } from '../../lib/creationHp.js'
 
   export let draft
   export let steps
@@ -34,11 +36,13 @@
     </div>
   </Section>
 
+  <CreationHp bind:draft {preview} />
+
   <section class="sheet card" aria-label={$t('wizard.preview')}>
     <h3 class="font-heading">{draft.name || $t('wizard.unnamed')}</h3>
     <p class="line">{className(draft.classId)}{subclass ? ` (${subclass})` : ''} {draft.level} · {speciesName(draft.speciesId)} · {backgroundName(draft.backgroundId)}</p>
     <div class="vitals">
-      <div><b>{preview.hp.max}</b><span>{$t('combat.hp')}</span></div>
+      <div><b>{hpIssue(draft) ? '—' : preview.hp.max}</b><span>{$t('combat.hp')}</span></div>
       <div><b>{preview.ac}</b><span>{$t('combat.ac')}</span></div>
       <div><b>{formatDistance(preview.speed, $distanceUnit)}</b><span>{$t('combat.speed')}</span></div>
     </div>

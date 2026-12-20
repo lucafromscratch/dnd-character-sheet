@@ -1,11 +1,12 @@
 // Avanzamento di livello e multiclasse: dalla scheda e dalle scelte dell'utente a una modifica (patch) della scheda.
 import { getSpecies, getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELLS } from './dataAccess.js'
 import { speciesBenefits } from './speciesGrants.js'
+import { isLibraryFeat, sheetKnowledge } from './libraryFeats.js'
 import { abilityMod } from './dndCalc.js'
 import { meetsMulticlassPrerequisites } from './multiclass.js'
 import {
   abilityChoices, createDraft, featChoiceSelections, featChoiceState, getRequirements, getProgression, getSpellRequirements,
-  selectedFeat, validateClassSelections,
+  selectedFeat, validateClassSelections, applyLibraryFeats,
 } from './characterBuilder.js'
 import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
 import {
@@ -60,14 +61,14 @@ const hpStatisticBonusPerLevel = (features) =>
       : bonus, 0)
 
 /** Bozza per prendere un livello in più in una classe che il personaggio ha già. */
-export const levelUpDraft = (character, classId) => {
+export const levelUpDraft = (character, classId, libraryFeats = []) => {
   const entry = character.classes.find((c) => c.classId === classId)
   if (!entry || !getClass(classId) || invalidSubclass(entry)) return null
   const level = entry.level + 1
   const choices = Object.values(character.featureChoices ?? {}).flat()
   const maneuverFeature = Object.keys(character.featureChoices ?? {}).find((id) => findSubclassFeature(id)?.choice?.catalog === 'maneuvers')
   return {
-    ...createDraft(), classId, level, fromLevel: level, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), subclassId: entry.subclassId || '', knownSubclass: entry.subclassId || '', backgroundId: '',
+    ...createDraft(libraryFeats), knownBenefits: sheetKnowledge(character), classId, level, fromLevel: level, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), subclassId: entry.subclassId || '', knownSubclass: entry.subclassId || '', backgroundId: '',
     knownSkills: Object.keys(character.skillProfSources ?? {}),
     knownExpertise: Object.entries(character.skillProfSources ?? {}).filter(([, list]) => list.some((s) => s.level >= 2)).map(([skill]) => skill),
     knownSavingThrows: Object.entries(character.savingThrowProfs ?? {}).filter(([, proficient]) => proficient).map(([ability]) => ability),
@@ -167,6 +168,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   for (const level of req.asiLevels) {
     const pick = draft.asi[level]
     if (pick?.choice !== 'feat' || !pick.feat) continue
+    if (isLibraryFeat(pick.feat)) continue
     const feat = getFeat(pick.feat)
     const selections = featChoiceSelections(draft, feat, `asi:${level}:${feat.id}`)
     features.push(selectedFeat(feat, classSource, selections, characterLevelAfter))
@@ -466,7 +468,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   }
   const ac = calculateCharacterArmorClass(updatedCharacterForArmor)
 
-  return {
+  const result = {
     classes, hitDice, features, abilities,
     abilityChoices: [...(character.abilityChoices ?? []), ...abilityChoices(draft, req.asiLevels)],
     hp: { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
@@ -480,6 +482,8 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
     languages: gainedLanguages,
     weaponMasteries: [...character.weaponMasteries, ...draft.masteries], featureChoices, spellcasting,
   }
+  const updated = applyLibraryFeats({ ...character, ...result }, draft)
+  return Object.fromEntries(Object.keys(result).map(key => [key, updated[key]]))
 }
 
 /** Rimuove una classe con i suoi dadi vita e privilegi. I PF massimi restano invariati: si correggono a mano. */

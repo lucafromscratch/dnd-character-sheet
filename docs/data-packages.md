@@ -3,14 +3,15 @@
 La build contiene la [base SRD italiana](srd.md). Gli altri pacchetti sono locali e facoltativi.
 Per distribuirli occorrono i diritti sui rispettivi contenuti.
 
-## custom.json
+## homebrew.json
 
-La libreria personale ha un formato proprio. La trovi in **Preferenze → Contenuti personali**.
-Usa il [JSON di esempio](examples/custom.json) oppure esporta la libreria, anche vuota.
-Il file contiene un oggetto `manifest` con `id` uguale a `custom` e `schemaVersion` uguale
+La libreria personale ha un formato proprio. La trovi in **Preferenze → Homebrew**.
+Usa il [JSON di esempio](examples/lama-delle-stelle.json) oppure esporta la libreria, anche vuota.
+Il file contiene un oggetto `manifest` con `id` uguale a `homebrew` e `schemaVersion` uguale
 a `1`. Le liste in `data` sono facoltative. Le liste omesse diventano vuote quando si
 sostituisce la libreria. L’app controlla il file prima di salvare in IndexedDB, in una
-voce indipendente dai pacchetti dei manuali.
+voce indipendente dai pacchetti dei manuali. L’app accetta anche i vecchi file
+`custom.json` con ID `custom` e li esporta nel nuovo formato `homebrew.json`.
 
 | Lista | Contenuto | Campi specifici |
 | --- | --- | --- |
@@ -18,15 +19,91 @@ voce indipendente dai pacchetti dei manuali.
 | `items` | Oggetti, armature e scudi | `weight`, eventuale `armor` con `category` e `ac` |
 | `spells` | Incantesimi | `level` obbligatorio da 0 a 9, `school`, `castingTime`, `components`, `range`, `duration`, `ritual`, `concentration` |
 | `traits` | Tratti descrittivi | Campi comuni |
-| `feats` | Talenti personali | Oggetto `benefits` dell’editor dei talenti |
+| `feats` | Talenti personali | Oggetto `benefits`, campi facoltativi `category` e `choices` |
 
 Ogni modello richiede `id` e `name`. Puoi aggiungere una `description`. Il peso è in kg.
 Per `id` usa lettere inglesi, cifre, punti, trattini e trattini bassi. Mantieni lo stesso
 ID nella stessa lista per aggiornare un modello anche quando ne cambi il nome.
+
+Per un talento, `benefits.uses` è un numero intero facoltativo da 0 a 99. Se è
+positivo compare un contatore con ricarica `benefits.recharge` al riposo lungo
+(`long`, predefinito) o breve (`short`). Per mostrare il talento in combattimento
+imposta `benefits.combat` su `action`, `bonus` o `reaction`. Ometti il campo o usa
+una stringa vuota per tenerlo solo in Capacità.
 La [validazione](../src/lib/customContent.js) rifiuta ID ripetuti nella stessa lista e campi
-estranei. I talenti inseriti dalla scheda mantengono il comportamento dell’editor personale.
-Aggiornare un modello modifica le informazioni visualizzate e lascia invariati i benefici
-già applicati durante la creazione guidata.
+estranei. **Unisci da file** mantiene le voci assenti dal file. Aggiorna quelle
+con la stessa coppia lista e ID dopo aver indicato il numero di sostituzioni.
+
+### Modelli di talento
+
+Il [file importabile di Persona di mondo](examples/homebrew.json) assegna
+Natura, Sopravvivenza e Addestrare Animali tramite `benefits.skills`. L’unica
+scelta in `choices` è la lingua.
+Ogni personaggio conserva le proprie selezioni e i propri usi.
+Le scelte aggiungono benefici a quelli fissi definiti in `benefits`.
+
+La categoria `origin` è predefinita e rende il modello disponibile al posto del
+talento di background e nelle scelte di specie che concedono un talento di origine.
+Entrambe le categorie `origin` e `general` sono disponibili quando si sceglie un
+talento al posto di un aumento dei punteggi. Dalla scheda si usa **Da Homebrew**.
+
+Per ogni gruppo in `choices` indica un `type` distinto e un `count` intero positivo
+(predefinito 1). `options` accetta `"any"` oppure una lista di valori ammessi.
+Il campo `suggested` dei vecchi modelli viene ignorato all’importazione e
+rimosso all’esportazione. Le selezioni salvate sulla scheda restano invariate.
+Per le lingue usa i nomi del catalogo, per le altre scelte gli identificativi.
+
+| Tipo di scelta | Campo fisso in `benefits` | Esempi di valori |
+| --- | --- | --- |
+| `skill` | `skills` | `nature`, `survival`, `animal_handling` |
+| `expertise` | `expertise` | Un'abilità in cui si è competenti, anche grazie allo stesso talento |
+| `language` | `languages` | `Elfico`, `Nanico` |
+| `tool` | `tools` | `smiths_tools`, `tinkers_tools` |
+| `weapon` | `weapons` | `simple`, `martial`, `improvised` |
+| `armor` | `armor` | `light`, `medium`, `heavy`, `shields` |
+| `ability` | `ability` | Una sola tra `str`, `dex`, `con`, `int`, `wis`, `cha`. `abilityAmount` vale 1 o 2 |
+| `cantrip` | `cantrips` | Un trucchetto del catalogo |
+| `spell` | `spells` | Un incantesimo di livello 1 |
+
+I campi fissi della tabella sono liste, tranne `ability`, che è una stringa e
+si può impostare solo in assenza della relativa scelta. Per gli incantesimi sono
+facoltativi `spellList` e `spellAbility`. Questo secondo esempio di voce in
+`data.feats` concede uno strumento fisso, un'abilità a scelta e una lingua.
+
+```json
+{
+  "id": "interprete_di_bottega",
+  "name": "Interprete di bottega",
+  "category": "general",
+  "benefits": { "tools": ["tinkers_tools"] },
+  "choices": [
+    { "type": "skill", "options": ["insight", "persuasion"] },
+    { "type": "language", "options": "any" }
+  ]
+}
+```
+
+Le revisioni della libreria aggiornano nome e descrizione. I benefici, le opzioni e
+la ricarica dei talenti già acquisiti rimangono quelli salvati sul personaggio.
+Se il modello rende fisse esattamente le abilità già ottenute dal talento, la
+scheda rimuove il selettore delle abilità. Le altre scelte rimangono invariate.
+Cambiare le scelte dalla scheda conserva gli utilizzi spesi. Per i vecchi talenti
+di background con lo stesso nome e concessioni compatibili di abilità e lingue,
+l'app propone di collegare la voce esistente al modello prima del salvataggio.
+
+### Homebrew incluso nella scheda
+
+**Esporta JSON** aggiunge alla scheda il campo facoltativo `homebrew`, con lo
+stesso formato di `homebrew.json`. Include una sola definizione per ogni coppia
+lista e ID collegata ad attacchi, oggetti, incantesimi, tratti e talenti. Se un
+modello manca, l’app prova a ricostruirlo dai campi condivisibili della scheda.
+Le voci personali senza collegamento restano sulla scheda.
+
+**Importa scheda** verifica la libreria inclusa e importa soltanto le definizioni
+collegate. Se la stessa coppia lista e ID ha un contenuto diverso sul dispositivo,
+l’app assegna un ID distinto alla copia importata e aggiorna i riferimenti del
+personaggio, comprese le fonti delle competenze e i contatori. Le definizioni
+locali rimangono invariate. I pacchetti dei manuali vanno installati separatamente.
 
 La scheda esportata conserva i valori effettivi, il riferimento `customRef` e l’elenco
 `customOverrides` dei campi modificati localmente. I campi strutturati come `armor` e
@@ -51,7 +128,7 @@ il giocatore sceglie di condividerle.
    Le schede che usano voci esclusive di un pacchetto potrebbero perdere l'accesso a quei contenuti.
 5. Dopo l'importazione puoi scegliere **Disattiva** accanto a **SRD 5.2.1** per usare solo
    i pacchetti attivi. Puoi riattivarlo con **Attiva**. La scelta vale per tutti i personaggi
-   in questo browser e lascia invariata la libreria `custom.json`.
+   in questo browser e lascia invariata la libreria `homebrew.json`.
    I manuali attivi devono fornire insieme tutte le collezioni e le regole richieste.
    Se hai solo supplementi, l'app ti avvisa e mantiene attivo l'SRD.
    Se disattivi o rimuovi l'ultimo pacchetto attivo, la conferma include la riattivazione dell'SRD.
@@ -159,7 +236,8 @@ ID riservati e riferimenti tra record.
 | `npm run test:all` | Esegue prima la suite pubblica e poi quella del pacchetto in processi separati. |
 
 La suite del pacchetto legge `../dnd-private-data/packages/phb-2024-it-v2.dndpack.json`.
-Se il file manca, stampa un avviso e salta la suite. Un file presente ma corrotto o un catalogo
+Se manca, cerca lo stesso file in `../dnd-character-sheet-archive/dnd-private-data/packages/`.
+Se mancano entrambi, stampa un avviso e salta la suite. Un file presente ma corrotto o un catalogo
 diverso da quello atteso causa un errore. L’importazione nell’app avviene separatamente.
 Vitest usa un database IndexedDB in memoria e non legge i dati del browser.
 

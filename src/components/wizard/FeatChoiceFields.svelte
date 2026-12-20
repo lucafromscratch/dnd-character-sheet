@@ -5,6 +5,7 @@
   import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import { featChoiceCount } from '../../lib/effectAdapter.js'
+  import { customFeatSummary } from '../../lib/customFeat.js'
 
   export let feat
   export let selectionKey
@@ -37,16 +38,19 @@
     spellList: 'wizard.featChoiceSpellList',
     savingThrow: 'wizard.featChoiceSavingThrow',
     language: 'wizard.featChoiceLanguage',
+    armor: 'customFeat.armor',
+    weapon: 'customFeat.weapons',
   }
   const benefitSelections = (benefit) => {
     if (!benefit?.choice) return []
     const value = selections[benefit.choice]
     return Array.isArray(value) ? value : value == null ? [] : [value]
   }
-  const featProficientSkills = () => {
+  const featProficientSkills = (except) => {
     const selected = []
     for (const benefit of feat?.benefits ?? []) {
       if (benefit.type !== 'skillProficiency' && benefit.type !== 'skillProficiencyOrExpertise') continue
+      if (except && benefit.choice === except) continue
       if (benefit.choice) selected.push(...benefitSelections(benefit))
       else if (Array.isArray(benefit.values)) selected.push(...benefit.values)
       else if (typeof benefit.skill === 'string' || typeof benefit.target === 'string') {
@@ -85,7 +89,7 @@
     }
     if (choice.type === 'spell' && choice.options === 'any') return spellOptions(choice)
     if (choice.type === 'skill' || choice.type === 'expertise') {
-      const proficiencies = new Set([...skillProficiencies, ...featProficientSkills()])
+      const proficiencies = new Set([...skillProficiencies, ...featProficientSkills(choice.id)])
       const allowed = Array.isArray(choice.options) ? new Set(choice.options) : null
       return SKILLS.filter((skill) => !allowed || allowed.has(skill.id)).map((skill) => ({
         value: skill.id,
@@ -97,7 +101,7 @@
     }
     if (choice.type === 'tool' && choice.options === 'any') return toolOptions
     if (choice.type === 'ability' || choice.type === 'savingThrow') {
-      return ABILITIES.map((ability) => ({
+      return ABILITIES.filter(a => !Array.isArray(choice.options) || choice.options.includes(a.id)).map((ability) => ({
         value: ability.id,
         label: abilityName(ability.id),
         disabled: providesSavingThrow(choice) && savingThrowProficiencies.includes(ability.id),
@@ -105,6 +109,10 @@
     }
     if (!Array.isArray(choice.options)) return []
     return choice.options.map((value) => {
+      if (choice.type === 'language') return { value, label: value }
+      if (choice.type === 'armor' || choice.type === 'weapon') {
+        return { value, label: $t('customFeat.' + choice.type + 'Types.' + value) }
+      }
       const spell = choice.type === 'spell' ? findSpell(value) : null
       const spellList = choice.type === 'spellList' ? getClass(value) : null
       const skill = skillById.get(value)
@@ -134,13 +142,24 @@
   }
 </script>
 
-{#if feat?.choices?.length}
+{#if feat?.model || feat?.choices?.length}
   <div class="feat-choice-fields" data-issue={`featChoices:${feat.id}`}>
-    <p>{feat.name}: {$t('wizard.featChoicePrompt')}</p>
+    {#if feat.model}
+      <p>{feat.description}</p>
+      {#each customFeatSummary(feat.model.benefits, SPELLS) as line}<p>{line}</p>{/each}
+    {:else}
+      <p>{feat.name}: {$t('wizard.featChoicePrompt')}</p>
+    {/if}
     {#each feat.choices as choice (choice.id)}
       {@const count = featChoiceCount(choice, level)}
-      {@const options = baseOptions(choice)}
-      {@const label = $t(choiceLabels[choice.type] ?? 'wizard.featChoiceGeneric')}
+      {@const options = baseOptions(choice, selections, skillProficiencies, skillExpertise, $t)}
+      {@const label = $t(choice.level === 0 ? 'customFeat.cantrips' : choiceLabels[choice.type] ?? 'wizard.featChoiceGeneric')}
+      {#if feat.model}
+        <strong>{label} · {[selections[choice.id]].flat().filter(Boolean).length}/{count}</strong>
+        {#if options.filter(o => !o.disabled).length < count}
+          <p role="alert">{$t('custom.unavailableChoice')}</p>
+        {/if}
+      {/if}
       {#if choice.allowDuplicates === true}
         {#each Array.from({ length: count }, (_, index) => index) as index}
           <Choice compact label={`${label} ${index + 1}`}
@@ -164,4 +183,6 @@
 <style>
   .feat-choice-fields { display: grid; gap: 8px; }
   .feat-choice-fields p { margin: 0; color: var(--text-muted); font-size: 13px; }
+  strong { font-size: 14px; margin-top: 6px; }
+  p[role="alert"] { color: var(--danger); }
 </style>

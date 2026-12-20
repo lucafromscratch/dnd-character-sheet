@@ -23,11 +23,10 @@ export const createCustomFeat = () => ({
   },
 })
 
-export const customFeatSummary = (benefits = {}, spellCatalog = [], _locale) => {
-  const translate = get(t)
-  const lines = []
+export const customFeatFields = (benefits = {}, spellCatalog = [], translate = get(t)) => {
+  const fields = []
   const add = (key, values) => {
-    if (values.length) lines.push(`${translate(`customFeat.${key}`)}: ${values.join(', ')}`)
+    if (values.length) fields.push({ label: translate('customFeat.' + key), value: values.join(', ') })
   }
 
   if (benefits.ability) add('abilityBonus', [`${abilityName(benefits.ability)} +${benefits.abilityAmount || 1}`])
@@ -50,5 +49,8 @@ export const customFeatSummary = (benefits = {}, spellCatalog = [], _locale) => 
   }
   if (benefits.other?.trim()) add('other', [benefits.other.trim()])
 
-  return lines
+  return fields
 }
+
+export const customFeatSummary = (benefits, spellCatalog, _locale) =>
+  customFeatFields(benefits, spellCatalog).map(({ label, value }) => label + ': ' + value)

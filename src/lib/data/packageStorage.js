@@ -67,6 +67,7 @@ export function savePackages(revision, packages, disabled = []) {
 }
 
 // Separate key and revision. A custom edit never writes the installed manuals.
+// Keep the original IndexedDB key so existing homebrew libraries remain available.
 const CUSTOM = 'custom'
 export function readCustom() {
   return transaction('readonly', ({ revision, library }) => ({ revision, library }), CUSTOM)

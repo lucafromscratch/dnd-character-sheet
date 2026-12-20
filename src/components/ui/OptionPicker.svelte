@@ -1,4 +1,5 @@
 <script>
+  import SourceBadges from './SourceBadges.svelte'
   import { createEventDispatcher } from 'svelte'
   import { t } from '../../i18n/index.js'
   import { SEARCH_THRESHOLD, filterOptions } from './selection.js'
@@ -57,6 +58,7 @@
         disabled={multiple ? !active && (option.disabled || complete) : option.disabled}
         on:keydown={move} on:click={() => dispatch('choose', option.value)}>
         <span class="tile-label">{#if active}<span class="tick" aria-hidden="true">✓ </span>{/if}{option.label}</span>
+        {#if option.reference}<span><SourceBadges reference={option.reference} /></span>{/if}
         {#if option.detail}<small>{option.detail}</small>{/if}
         {#if option.hint}<small>{option.hint}</small>{/if}
       </button>
@@ -71,7 +73,7 @@
 
 <style>
   .choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(158px,100%), 1fr)); gap: 8px; }
-  .choice.compact:not(:has(.split-option)) { grid-template-columns: repeat(auto-fit, minmax(min(114px,100%), 1fr)); }
+  .choice.compact:not(:has(.split-option)) { grid-template-columns: repeat(auto-fit, minmax(min(var(--compact-width, 114px),100%), 1fr)); }
   .choice.long { max-height: min(45dvh, 410px); overflow: auto; padding: 3px; margin: -3px; }
   :global(.catalog) .choice.long { max-height: none; align-content: start; min-height: 0; }
   .choice-option { min-width: 0; }

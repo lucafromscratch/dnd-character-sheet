@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
-import { lifeState, resolveDeathSave, restPatch, setHitPoints, spendHitDie, stabilize, takeDamage } from '../src/lib/health.js'
+import { lifeState, resolveDeathSave, restPatch, setHitPoints, setMaxHitPoints, spendHitDie, stabilize, takeDamage } from '../src/lib/health.js'
 
 const down = () => ({ ...defaultCharacter(), hp: { current: 0, temp: 0, max: 10 } })
 const roll = (c, n) => ({ ...c, ...resolveDeathSave(c, n) })
 const damage = (c, n, critical) => ({ ...c, ...takeDamage(c, n, critical) })
 
 describe('Punti ferita e tiri contro morte', () => {
+  it('corregge il massimo mantenendo i danni e i PF temporanei', () => {
+    const c = { ...defaultCharacter(), hp: { current: 30, max: 36, temp: 4 } }
+    expect(setMaxHitPoints(c, 40).hp).toEqual({ current: 34, max: 40, temp: 4 })
+    expect(setMaxHitPoints(c, 3).hp.current).toBe(1)
+    expect(setMaxHitPoints(down(), 40).hp.current).toBe(0)
+    expect(setMaxHitPoints(c, 0)).toEqual({})
+  })
+
   it('assorbe prima i danni temporanei e non conta un fallimento quando si scende a zero', () => {
     const c = { ...defaultCharacter(), hp: { current: 4, temp: 6, max: 10 } }
     const hurt = damage(c, 9)

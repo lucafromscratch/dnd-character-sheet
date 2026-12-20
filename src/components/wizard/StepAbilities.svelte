@@ -2,19 +2,21 @@
   import { t, format, abilityName, className } from '../../i18n/index.js'
   import { abilityMod } from '../../lib/dndCalc.js'
   import {
-    ABILITY_IDS, POINT_BUY, baseScores, backgroundBonuses, asiBonuses, finalScores, pointBuyCost,
-    suggestedScores, getProgression,
+    ABILITY_IDS, POINT_BUY, baseScores, backgroundBonuses, finalScores, pointBuyCost,
+    suggestedScores,
   } from '../../lib/characterBuilder.js'
   import Choice from '../ui/Choice.svelte'
   import StandardScores from './StandardScores.svelte'
   import Section from './Section.svelte'
 
   export let draft
+  export let preview
 
   $: base = baseScores(draft)
   $: bonus = backgroundBonuses(draft)
-  $: levelBonus = asiBonuses(draft, getProgression(draft)?.asiLevels ?? [])
-  $: total = finalScores(draft)
+  // The full preview also resolves ability increases from selected feats.
+  $: total = preview?.abilities ?? finalScores(draft)
+  $: levelBonus = Object.fromEntries(ABILITY_IDS.map(id => [id, total[id] - base[id] - bonus[id]]))
   $: spent = pointBuyCost(draft.pointBuy)
   const sign = (n) => (n >= 0 ? `+${n}` : `${n}`)
 

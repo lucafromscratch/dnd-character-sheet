@@ -73,6 +73,8 @@ export const gameDataTextById = (id, field = 'name', _locale, fallback = '') => 
 const SOURCE_GROUPS = { class: 'classes', background: 'backgrounds', species: 'species', subclass: 'subclasses', feat: 'feats' }
 export const gameDataSourceName = (source, _locale, character) => {
   if (!source) return ''
+  const personal = character?.features?.find(f => f.customFeat && f.id === source)
+  if (personal) return personal.name
   const separator = source.indexOf(':')
   if (separator > 0) {
     const category = SOURCE_GROUPS[source.slice(0, separator)]

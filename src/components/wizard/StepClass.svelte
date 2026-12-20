@@ -1,10 +1,12 @@
 <script>
+  import { draftFeat, featOption } from '../../lib/libraryFeats.js'
   import { t, format, abilityName, skillName } from '../../i18n/index.js'
   import { CLASSES, EPIC_BOONS, FIGHTING_STYLES, MANEUVERS, SKILLS, getClass, getFeat, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import { hasValidFeatChoices, resetClassChoices, getRequirements, masteryOptions, classSkillOptions, takenSkills, toolChoiceOptions, eligibleGeneralFeats } from '../../lib/characterBuilder.js'
   import { updateProgression } from './wizardState.js'
   import Choice from '../ui/Choice.svelte'
   import Section from './Section.svelte'
+  import CreationHp from './CreationHp.svelte'
   import NumberStepper from './NumberStepper.svelte'
   import Benefit from '../ui/Benefit.svelte'
   import { featureReference } from '../ui/manual.js'
@@ -26,7 +28,7 @@
   }) : []
   $: skillChoices = requirements?.skills ? classSkillOptions(draft).map((id) => ({ value: id, label: skillName(id) })) : []
   $: toolChoices = requirements?.toolChoice ? withToolReferences(toolChoiceOptions(requirements.toolChoice.groups)) : []
-  $: availableFeats = eligibleGeneralFeats(draft).map((feat) => ({ ...feat, reference: { type: 'feat', id: feat.id } }))
+  $: availableFeats = eligibleGeneralFeats(draft).map(featOption)
   $: abilityChoices = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((id) => ({ value: id, label: abilityName(id) }))
   $: knownSkills = [...takenSkills(draft)]
   $: knownStyles = [...Object.values(draft.styles), ...(draft.knownStyles ?? [])]
@@ -42,7 +44,7 @@
       if (feature.id === 'asi') {
         const pick = draft.asi[feature.level]
         if (pick?.choice === 'feat' && pick.feat) {
-          selectedFeat = getFeat(pick.feat)
+          selectedFeat = draftFeat(draft, pick.feat)
         }
         const currentPick = pick ?? { mode: 'plus2', choice: 'asi' }
         asi = {
@@ -51,7 +53,7 @@
           selectedFeat,
           selectionKey: selectedFeat ? `asi:${feature.level}:${selectedFeat.id}` : '',
           value: currentPick.choice === 'feat' ? (currentPick.feat ?? '') : 'asi',
-          options: [{ value: 'asi', label: $t('wizard.asi') }, ...availableFeats.map((feat) => ({ value: feat.id, label: feat.name, reference: feat.reference }))],
+          options: [{ value: 'asi', label: $t('wizard.asi') }, ...availableFeats],
           abilityOptions: abilityChoices,
         }
       }
@@ -197,6 +199,8 @@
       <NumberStepper label={$t('wizard.level')} value={draft.level} on:change={(e) => setLevel(e.detail)} />
     </div>
 
+    <CreationHp bind:draft />
+
     {#if decisions.length}
       <Section title={$t('reference.classChoices')}>
         <div class="level-gains">
@@ -213,7 +217,7 @@
               <InfoList items={choices}
                 on:selectionChange={updateSelection} />
               {#each choices as item (item.uid)}
-                {#if item.featChoice?.feat?.choices?.length}
+                {#if item.featChoice?.feat?.choices?.length || item.featChoice?.feat?.model}
                   <FeatChoiceFields
                     feat={item.featChoice.feat}
                     level={draft.knownCharacterLevel ?? draft.level}

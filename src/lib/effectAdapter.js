@@ -397,7 +397,7 @@ export function normalizeCustomFeatBenefits(benefits, context = {}, onDiagnostic
     } else {
       reportUnconverted(null, onDiagnostic, 'benefits.abilityAmount', benefits.abilityAmount, ctx, 'invalid_value')
     }
-  } else if (benefits.ability != null) {
+  } else if (benefits.ability != null && benefits.ability !== '') {
     reportUnconverted(null, onDiagnostic, 'benefits.ability', benefits.ability, ctx, 'invalid_value')
   }
 

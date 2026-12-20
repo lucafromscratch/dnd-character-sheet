@@ -3,6 +3,7 @@ import { STEPS, getSpellRequirements, pruneDraft, spellOptions, validateStep } f
 // Conserva le scelte ancora disponibili quando si torna indietro a modificare il livello.
 export function updateProgression(draft, changes, spells) {
   const next = pruneDraft({ ...draft, ...changes })
+  if (next.level !== draft.level) next.hpTotal = null
   const req = getSpellRequirements(next)
   if (req && (draft.spells.cantrips.length || draft.spells.prepared.length)) {
     const pool = spellOptions(next, spells)
@@ -30,7 +31,9 @@ export function wizardState(draft, current, visited) {
   const issues = steps.slice(0, index + 1).flatMap(step => errors[step]
     .filter(code => step === current || !errors[current].includes(code))
     .map(code => ({ step, code })))
-  const canPreview = ['species', 'class', 'background', 'abilities'].every(step => !errors[step].length)
+  // HP can be edited on the review step itself. Keep that step mounted while typing.
+  const canPreview = ['species', 'class', 'background', 'abilities'].every(step =>
+    errors[step].every(issue => issue === 'hpRolls' || issue === 'hpTotal'))
   return { steps, index, reachable, errors, issues, canPreview }
 }
 

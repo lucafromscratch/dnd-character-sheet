@@ -11,7 +11,7 @@ import {
   getPsionicDice,
   getClassLevelValue,
 } from './dataAccess.js'
-import { abilityMod } from './dndCalc.js'
+import { abilityMod, proficiencyBonus, totalLevel } from './dndCalc.js'
 import { normalizeEffectsInput } from './effectAdapter.js'
 import { normalizeUses } from './resourceDefinitions.js'
 import { applyEffects } from './effects.js'
@@ -120,6 +120,19 @@ export const getCharacterResourcePools = (char) => {
   const pools = []
 
   for (const stored of char.features || []) {
+    if (stored.customFeat) {
+      const total = stored.benefits?.uses
+      if (Number.isInteger(total) && total > 0 && total <= 99) {
+        pools.push({ id: stored.id, kind: 'uses', total, source: stored.source,
+          recharge: stored.benefits.recharge === 'short' ? 'short' : 'long' })
+      }
+      continue
+    }
+    if (stored.id === 'gnome__gnomish_lineage' && char.speciesChoices?.[stored.id] === 'forest_gnome') {
+      pools.push({ id: stored.id, kind: 'uses', total: proficiencyBonus(totalLevel(char)),
+        recharge: 'long', spell: 'speak_with_animals', source: stored.source })
+      continue
+    }
     const record = getResourceFeatureRecord(stored.id)
     if (!record) continue
     const owner = classFeatureOwners.get(stored.id) || subclassFeatureOwners.get(stored.id)
@@ -163,8 +176,11 @@ export const getCharacterResourcePools = (char) => {
   return pools
 }
 
-/** Spent amount stored for a pool, clamped to its current size. */
-export const getSpent = (char, poolId) => Math.max(0, Math.min(char?.resources?.[poolId]?.used ?? 0, 99))
+/** A level 20 paladin can spend 100 points. Clamp to pool size in the view. */
+export const getSpent = (char, poolId) => {
+  const used = Number(char?.resources?.[poolId]?.used)
+  return Number.isFinite(used) ? Math.max(0, Math.trunc(used)) : 0
+}
 
 /** How many attacks the Attack action grants (Extra Attack family), default 1. */
 export const getAttacksPerAttackAction = (char) => {
