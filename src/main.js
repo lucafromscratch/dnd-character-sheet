@@ -1,5 +1,6 @@
 import './styles/themes.css'
 import './styles/components.css'
+import { enableOffline } from './stores/offline.js'
 import { mount } from 'svelte'
 import { initializePackageManager } from './lib/data/packageManager.js'
 import { loadCustomLibrary } from './stores/customLibrary.js'
@@ -26,5 +27,11 @@ const app = mount(App, {
   target: document.getElementById('app'),
   props: { packageManager },
 })
+
+// Let the first screen load before downloading the remaining offline assets.
+if (import.meta.env.PROD) {
+  if (document.readyState === 'complete') enableOffline()
+  else window.addEventListener('load', enableOffline, { once: true })
+}
 
 export default app

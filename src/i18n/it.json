@@ -10,6 +10,14 @@
     "notes": "Diario",
     "more": "Altro"
   },
+  "offline": {
+    "title": "Uso offline",
+    "preparing": "Download in corso. Mantieni la connessione fino al completamento.",
+    "ready": "App pronta per l’uso offline su questo dispositivo.",
+    "update": "Aggiornamento pronto. Chiudi tutte le finestre dell’app e riaprila per applicarlo.",
+    "failed": "Download incompleto. Controlla la connessione e lo spazio disponibile.",
+    "unsupported": "Uso offline non disponibile. Serve un browser compatibile su HTTPS o localhost."
+  },
   "appSettings": {
     "attribution": "SRD 5.2.1 · Fonte e licenza CC BY 4.0",
     "title": "Preferenze",
@@ -191,6 +199,8 @@
   "home": {
     "create": "Scheda vuota",
     "guidedCreation": "Creazione guidata",
+    "sheetLoading": "Apertura della scheda…",
+    "sheetLoadError": "Impossibile aprire la scheda. Controlla la connessione e riprova.",
     "wizardLoading": "Caricamento della creazione personaggio…",
     "wizardLoadError": "Impossibile caricare la creazione personaggio.",
     "homebrewConflict": "Modelli homebrew con lo stesso ID e contenuti diversi · {count}. La scheda usa le copie importate. Le versioni locali sono rimaste invariate.",

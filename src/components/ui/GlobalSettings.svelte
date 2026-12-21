@@ -1,6 +1,7 @@
 <script>
   import Choice from './Choice.svelte'
   import { locale, availableLocales, t } from '../../i18n/index.js'
+  import { offlineStatus, enableOffline } from '../../stores/offline.js'
   import { theme, THEMES } from '../../stores/theme.js'
   import { distanceUnit } from '../../stores/distance.js'
   import Modal from './Modal.svelte'
@@ -41,6 +42,15 @@
             on:change={event => group.store.set(event.detail)} />
         </section>
       {/each}
+      {#if $offlineStatus}
+        <section class="settings-group">
+          <h3>{$t('offline.title')}</h3>
+          <div role="status">{$t('offline.' + $offlineStatus)}</div>
+          {#if $offlineStatus === 'failed'}
+            <button type="button" class="btn" on:click={enableOffline}>{$t('common.retry')}</button>
+          {/if}
+        </section>
+      {/if}
       <CustomLibrary />
       <DataPackages />
       <a class="attribution" href="./ATTRIBUTION.txt" target="_blank" rel="noopener noreferrer">{$t('appSettings.attribution')}</a>

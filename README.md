@@ -18,6 +18,51 @@ npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
 ```
 
+## Uso offline
+
+Apri la versione pubblicata su HTTPS con la connessione attiva. In **Preferenze → Uso offline**
+attendi **App pronta per l’uso offline su questo dispositivo**. Puoi poi riaprire lo stesso
+indirizzo nello stesso profilo del browser anche in modalità aereo. Sono disponibili il catalogo
+SRD, la creazione guidata, la scheda, il combattimento, il Diario e la generazione del PDF.
+Se il download è incompleto, controlla spazio e connessione e premi **Riprova**.
+
+La Home carica la scheda e il motore di stampa solo all’apertura di un personaggio.
+Dopo l’avvio il service worker prepara in background i file della versione pubblicata,
+compresi i moduli che non hai ancora aperto. La cache contiene solo file statici dell’app.
+Personaggi, ritratti, campagne e pacchetti importati restano negli archivi locali del browser.
+Conserva i [backup](#salvataggio) anche fuori dal dispositivo.
+
+Quando **Preferenze** segnala un aggiornamento pronto, attendi il salvataggio, chiudi tutte
+le schede e le finestre dell’app e riaprila. Le sessioni aperte mantengono la versione in uso.
+Se il download di un aggiornamento fallisce, rimane disponibile la versione precedente.
+
+## Verifica del rilascio
+
+Da una copia pulita del repository esegui questi comandi.
+
+```bash
+npm ci
+npm test
+npm run build
+npx playwright install --only-shell chromium
+npm run test:e2e
+```
+
+I test Playwright servono la build presente in `dist/` su un indirizzo locale temporaneo,
+sotto un percorso come quello di GitHub Pages. Usano profili isolati e dati fittizi.
+Ripeti la build dopo ogni modifica. Per una verifica manuale usa `npm run preview` su
+localhost. Il server di sviluppo `npm run dev` lascia disattivata la cache offline.
+
+La suite verifica l’archivio oltre gli otto recenti, le collisioni di ID, due finestre
+concorrenti, il ripristino del Diario, la CA dopo l’avanzamento e la stampa da tastiera.
+Controlla anche il budget iniziale di 1,4 MB di JavaScript senza compressione sulla Home
+con SRD. Le prove offline coprono la riapertura a freddo, il turno compatto su telefono,
+il PDF, il recupero da un download incompleto e il passaggio a una nuova versione.
+
+GitHub Actions esegue i test pubblici, la build e le prove Chromium sulle pull request
+verso `main` e prima della pubblicazione. Solo `main` può pubblicare la build verificata.
+I controlli con il catalogo completo restano locali tramite `npm run test:all`.
+
 ## Trasferire una scheda
 
 Usa **Esporta JSON** nella testata. Sull’altro dispositivo scegli **Importa scheda**
@@ -368,6 +413,9 @@ Senza ritratto il riquadro resta libero.
 
 ```
 src/
+├── App.svelte              Home e caricamento della scheda e del wizard
+├── CharacterWorkspace.svelte  sezioni della scheda e sessione di combattimento
+├── service-worker.js       cache dei file statici della versione pubblicata
 ├── data/            Dati di gioco in italiano (solo JSON, nessuna logica)
 │   ├── classes.json, features.json            classi (tabelle a 20 livelli) e privilegi, collegati per id
 │   ├── subclasses.json, subclassFeatures.json
@@ -381,7 +429,10 @@ src/
 ├── lib/
 │   ├── data/               catalogo incluso, registro, schema, composizione e archivio IndexedDB dei pacchetti
 │   ├── dataAccess.js       unico punto da cui i componenti leggono i dati
-│   ├── characterBuilder.js dalla bozza del wizard alla scheda (logica pura, testata)
+│   ├── characterBuilder.js creazione della scheda e interfaccia comune
+│   ├── creationDraft.js    modello della bozza e regole condivise
+│   ├── creationAutofill.js compilazione automatica delle scelte
+│   ├── creationValidation.js validazione in creazione e avanzamento
 │   ├── characterCatalog.js riferimenti ai dati di gioco, provenienza e controlli sulle schede
 │   ├── pdf/                impaginazione condivisa da anteprima, stampa e PDF
 │   ├── printCharacterPdf.js esportazione del PDF vettoriale
@@ -399,7 +450,8 @@ src/
 │   └── AppNav.svelte    barra in basso (telefono) / barra laterale (desktop)
 └── i18n/            testi dell'interfaccia (it, en)
 tests/               vitest: dati, creazione di ogni classe a più livelli, avanzamento 1→20, traduzioni
-scripts/             esportazione e verifica dei pacchetti
+e2e/                 prove della build in Chromium con Playwright
+scripts/             esportazione e verifica dei pacchetti, generazione della cache offline
 ```
 
 ## Confini del sistema effects

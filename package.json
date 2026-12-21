@@ -9,6 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "node --test e2e/release.test.mjs",
     "pack:build": "node scripts/data-pack.mjs build",
     "pack:validate": "node scripts/data-pack.mjs validate",
     "pack:schema": "node scripts/data-pack.mjs schema",
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "fake-indexeddb": "^6.2.9",
+    "playwright": "1.62.1",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   }

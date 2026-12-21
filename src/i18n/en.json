@@ -10,6 +10,14 @@
     "notes": "Journal",
     "more": "More"
   },
+  "offline": {
+    "title": "Offline use",
+    "preparing": "Downloading the app. Stay connected until the download finishes.",
+    "ready": "Ready for offline use on this device.",
+    "update": "Update ready. Close all app windows and reopen the app to apply it.",
+    "failed": "Download incomplete. Check your connection and available storage.",
+    "unsupported": "Offline use requires a compatible browser on HTTPS or localhost."
+  },
   "appSettings": {
     "attribution": "SRD 5.2.1 · Source and CC BY 4.0 license",
     "title": "Preferences",
@@ -191,6 +199,8 @@
   "home": {
     "create": "Blank sheet",
     "guidedCreation": "Guided creation",
+    "sheetLoading": "Opening character sheet…",
+    "sheetLoadError": "Could not open the sheet. Check your connection and try again.",
     "wizardLoading": "Loading character creation…",
     "wizardLoadError": "Character creation could not be loaded.",
     "homebrewConflict": "Local versions were preserved and this sheet was linked to separate copies. Homebrew entries with conflicting IDs · {count}.",

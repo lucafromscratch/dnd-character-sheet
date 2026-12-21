@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { SPELLS as spells, CLASSES, SKILLS, findFeature, getClass } from '../src/lib/dataAccess.js'
-import { createDraft, autofillDraft, buildCharacter } from '../src/lib/characterBuilder.js'
+import { createDraft, autofillDraft, buildCharacter, validateStep, isDraftComplete } from '../src/lib/characterBuilder.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
 import { getInitiative } from '../src/lib/dndCalc.js'
 import { firstClassDraft, levelUpDraft, multiclassDraft, applyLevelUp, validateLevelUp, hpGain, multiclassOptions, totalLevel, removeClassPatch } from '../src/lib/levelUp.js'
@@ -23,6 +23,37 @@ const draftWithAsi = (character, selection) => {
   expect(validateLevelUp(draft)).toEqual([])
   return draft
 }
+
+describe('scelte condivise tra creazione e avanzamento', () => {
+  it('richiede le competenze in entrambi i percorsi e l’equipaggiamento solo in creazione', () => {
+    const draft = autofillDraft({
+      ...createDraft(), speciesId: 'human', classId: 'fighter', backgroundId: 'soldier',
+    }, spells)
+    const first = autofillDraft(firstClassDraft(defaultCharacter(), 'fighter'), spells)
+    expect(validateStep({ ...draft, classSkills: [] }, 'class')).toContain('skills')
+    expect(validateLevelUp({ ...first, classSkills: [] })).toContain('skills')
+    expect(validateStep({ ...draft, equipment: '' }, 'class')).toContain('equipment')
+    expect(validateLevelUp({ ...first, equipment: '' })).toEqual([])
+  })
+
+  it('mantiene i valori manuali e la provenienza dei privilegi quando si aggiunge una classe', () => {
+    const manual = { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }
+    const draft = autofillDraft({
+      ...createDraft(), name: 'Aria', speciesId: 'human', classId: 'fighter', backgroundId: 'soldier',
+      abilityMethod: 'manual', manual, hpMethod: 'manual', hpTotal: 31,
+    }, spells)
+    expect(isDraftComplete(draft)).toBe(true)
+    expect(draft.manual).toEqual(manual)
+    const c = { ...normalizeCharacter(buildCharacter(draft, spells)), acMode: 'manual', ac: 19 }
+    expect(c.hp.max).toBe(31)
+    const next = autofillDraft(multiclassDraft(c, 'rogue'), spells)
+    expect(validateLevelUp(next)).toEqual([])
+    const gain = hpGain(c, 'rogue')
+    const result = { ...c, ...applyLevelUp(c, next, gain) }
+    expect(result).toMatchObject({ ac: 19, acMode: 'manual', hp: { max: 31 + gain }, abilities: c.abilities })
+    expect(result.features.map(feature => feature.source)).toEqual(expect.arrayContaining(['class:fighter', 'class:rogue']))
+  })
+})
 
 describe('privilegi statici al level-up', () => {
 

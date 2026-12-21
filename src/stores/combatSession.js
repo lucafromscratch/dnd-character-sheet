@@ -22,7 +22,7 @@ function restore(c) {
   } catch { return defaults }
 }
 
-// Owned by App, so changing tabs never destroys undo. Only view preferences
+// Owned by CharacterWorkspace, so changing tabs never destroys undo. Only view preferences
 // belong in sessionStorage. Opening a menu must not write a character revision.
 export function createCombatSession(character, updateCharacter) {
   const ui = writable()

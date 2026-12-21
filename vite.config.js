@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { offlineBuild } from './scripts/offline.mjs'
 import { privateFileGuard, privateFiles } from './scripts/private-files.mjs'
 
 export default defineConfig({
@@ -8,6 +9,7 @@ export default defineConfig({
   plugins: [
     privateFileGuard(),
     svelte(),
+    offlineBuild(),
     {
       name: 'application-license',
       apply: 'build',
