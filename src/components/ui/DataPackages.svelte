@@ -1,7 +1,8 @@
 <script>
   import { getContext, tick } from 'svelte'
   import { format, t } from '../../i18n/index.js'
-  import { askConfirm } from '../../stores/dialog.js'
+  import { flushCharacterSave } from '../../stores/character.js'
+  import { askConfirm, showNotice } from '../../stores/dialog.js'
   import { PackageConflictError } from '../../lib/data/packageStorage.js'
   import { bundledSource, phbId } from '../../lib/data/sourceIndex.js'
 
@@ -27,6 +28,7 @@
 
   async function saveAndReload(save) {
     try {
+      if (!await flushCharacterSave()) return showNotice($t('archive.failed'))
       await save()
       window.location.reload()
     } catch (error) {
@@ -185,7 +187,7 @@
     {/if}
   {/if}
   {#if problem === 'storageUnavailable' || failure?.key === 'conflict'}
-    <button type="button" class="btn" on:click={() => window.location.reload()}>{$t('dataPackages.reload')}</button>
+    <button type="button" class="btn" on:click={() => saveAndReload(() => {})}>{$t('dataPackages.reload')}</button>
   {/if}
 </section>
 

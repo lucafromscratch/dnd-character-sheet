@@ -1,7 +1,7 @@
 <script>
   import { tick } from 'svelte'
   import { t, locale } from '../../i18n/index.js'
-  import { journals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
+  import { journals, saveJournals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
   import { askConfirm } from '../../stores/dialog.js'
   import {
     journalIndex, searchJournal, keyFor, sections, excerpt, fold, newItem,
@@ -142,7 +142,14 @@
       <button class="tool" aria-label={$t('notes.print')} title={$t('notes.print')} on:click={() => window.print()}><Icon name="print" /></button>
     </div>
   </header>
-  {#if $notesProblem}<p class="problem" role="alert">{$t('notes.' + $notesProblem)}</p>{/if}
+  {#if $notesProblem}
+    <p class="problem" role="alert">
+      {$t('notes.' + $notesProblem)}
+      {#if $notesProblem === 'saveError'}
+        <button class="btn" on:click={() => saveJournals($journals)}>{$t('common.retry')}</button>
+      {/if}
+    </p>
+  {/if}
   <div class="bar">
     <div class="tabs" role="group" aria-label={$t(searching ? 'notes.filter' : 'notes.sections')}>
       {#each (searching ? ['all', ...tabs] : tabs) as tab}

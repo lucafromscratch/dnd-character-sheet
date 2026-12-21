@@ -18,12 +18,23 @@ export async function loadCustomLibrary() {
   }
 }
 
-export async function replaceLibrary(input) {
+// A sheet import can commit this change together with the new character.
+export function prepareLibrary(input) {
   const library = customSchema.parse(input)
   const expected = revision
-  await saveCustom(expected, library)
-  revision = expected + 1
-  customLibrary.set(library)
+  return {
+    revision: expected, library,
+    publish() {
+      revision = expected + 1
+      customLibrary.set(library)
+    },
+  }
+}
+
+export async function replaceLibrary(input) {
+  const change = prepareLibrary(input)
+  await saveCustom(change.revision, change.library)
+  change.publish()
 }
 
 export function writeModel(group, model, remove = false) {

@@ -19,7 +19,7 @@ export function normalizeCampaign(saved = {}, importedTitle = '') {
       links: array(item.links), clues: array(item.clues), references: array(item.references),
     }
   })
-  if (!entries.length && legacyText?.trim()) {
+  if (!entries.length && typeof legacyText === 'string' && legacyText.trim()) {
     entries.push({ id: uuid(), type: 'day', title: importedTitle, body: legacyText, number: '', date: '',
       tags: [], links: [], clues: [], references: [] })
   }
@@ -27,6 +27,44 @@ export function normalizeCampaign(saved = {}, importedTitle = '') {
   const campaign = { ...data, id: data.id || uuid(), name: data.name || '', entries,
     npcs: profiles(data.npcs), places: profiles(data.places) }
   return resolveReferences(campaign)
+}
+
+// Keep IDs inside the campaign so links, clues and references survive. Only
+// the campaign itself receives a fresh ID, even when reimporting its own file.
+export function importCampaign(input, campaigns, fallback, importedTitle) {
+  const data = input?.notes
+  if (input?.format !== 'dnd-campaign-notes' || ![1, 2].includes(input.version) ||
+      !data || !sections.some(key => Array.isArray(data[key])) ||
+      (data.name != null && typeof data.name !== 'string')) return null
+  const clues = new Set()
+  for (const section of sections) {
+    if (data[section] !== undefined && !Array.isArray(data[section])) return null
+    const ids = new Set()
+    for (const item of data[section] ?? []) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return null
+      if (item.id != null) {
+        if (!['string', 'number'].includes(typeof item.id) || ids.has(String(item.id))) return null
+        ids.add(String(item.id))
+      }
+      for (const key of ['name', 'location', 'role', 'description', 'notes', 'body', 'title', 'date']) {
+        if (item[key] != null && typeof item[key] !== 'string') return null
+      }
+      for (const key of ['tags', 'links', 'clues', 'references']) {
+        if (item[key] != null && !Array.isArray(item[key])) return null
+      }
+      if (item.tags?.some(tag => typeof tag !== 'string' && typeof tag?.name !== 'string') ||
+          item.references?.some(ref => !ref?.id || typeof ref.label !== 'string')) return null
+      for (const clue of item.clues ?? []) {
+        if (!clue?.id || clues.has(clue.id) || typeof clue.text !== 'string') return null
+        clues.add(clue.id)
+      }
+    }
+  }
+  const base = data.name?.trim() || fallback
+  const names = new Set(campaigns.map(c => fold(c.name || fallback)))
+  let name = base
+  for (let n = 2; names.has(fold(name)); n++) name = base + ' (' + n + ')'
+  return normalizeCampaign({ ...data, id: uuid(), name }, importedTitle)
 }
 
 export function newItem(kind, campaign, name = '', today = new Date()) {

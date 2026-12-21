@@ -103,7 +103,7 @@
               on:change={e => updateArrayItem('attacks', attack.id, { ability: e.detail })} />
             <Toggle checked={attack.proficient} on:change={e => updateArrayItem('attacks', attack.id, { proficient: e.detail })}>{$t('attacks.proficientCheckbox')}</Toggle>
             <label>{$t('sheet.notes')}
-              <textarea rows="2" value={attack.notes} on:change={e => updateArrayItem('attacks', attack.id, { notes: e.currentTarget.value })}></textarea>
+              <textarea rows="2" value={attack.notes} on:input={e => updateArrayItem('attacks', attack.id, { notes: e.currentTarget.value })}></textarea>
             </label>
           </details>
         {/if}

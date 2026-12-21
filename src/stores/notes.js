@@ -7,6 +7,13 @@ const STORAGE_KEY = 'dnd-character-sheet.notes.v2'
 const LEGACY_KEY = 'dnd-character-sheet.notes.v1'
 export const notesProblem = writable('')
 let lastSaved
+let dirty = false
+if (typeof window !== 'undefined') window.addEventListener('beforeunload', event => {
+  if (dirty) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+})
 
 function load() {
   const title = get(t)('notes.importedTitle')
@@ -37,21 +44,30 @@ function load() {
 
 export const journals = writable(load())
 
-export function saveJournals(next) {
-  journals.set(next)
-  if (lastSaved === undefined) return
+export function saveJournals(next, { importing = false } = {}) {
+  // Edits must remain exportable on failure. An imported file is already a
+  // backup, so publish it only if the entire archive was written.
+  if (!importing) {
+    dirty = true
+    journals.set(next)
+  }
+  if (lastSaved === undefined) return false
   try {
     if (localStorage.getItem(STORAGE_KEY) !== lastSaved) {
       notesProblem.set('conflict')
-      return
+      return false
     }
     const value = JSON.stringify(next)
     localStorage.setItem(STORAGE_KEY, value)
     lastSaved = value
+    dirty = false
+    if (importing) journals.set(next)
     notesProblem.set('')
+    return true
   } catch (error) {
     console.warn('Could not save campaign journals.', error)
     notesProblem.set('saveError')
+    return false
   }
 }
 

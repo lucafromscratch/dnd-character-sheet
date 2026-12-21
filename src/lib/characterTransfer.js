@@ -65,7 +65,22 @@ function destinationId(model, existing, reserved) {
   }
 }
 
+// Check the document before filling defaults. Older exports can be partial.
+export function isSheet(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      input.format || input.campaigns || input.entries || (input.manifest && input.data)) return false
+  if (!['name', 'classes', 'abilities', 'hp', 'speciesId', 'features', 'spellcasting', 'portrait', 'meta']
+    .some(field => Object.hasOwn(input, field))) return false
+  if (input.name != null && typeof input.name !== 'string') return false
+  if (input.notes != null && typeof input.notes !== 'string') return false
+  for (const list of [input.classes, input.attacks, input.equipment, input.features, input.spellcasting?.spells]) {
+    if (list != null && (!Array.isArray(list) || list.some(item => !item || typeof item !== 'object' || Array.isArray(item)))) return false
+  }
+  return true
+}
+
 export function importSheet(input, current) {
+  if (!isSheet(input)) return null
   const sheet = normalizeCharacter(input)
   if (!sheet) return null
   const bundle = sheet.homebrew

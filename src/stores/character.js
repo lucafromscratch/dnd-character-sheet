@@ -1,80 +1,23 @@
-import srdAttribution from '../../public/ATTRIBUTION.txt?raw'
-import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
+import { v4 as uuid } from 'uuid'
 import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
 import { armorRecord } from '../lib/sheetEntries.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
-import { defaultCharacter, normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
+import { defaultCharacter } from '../lib/characterModel.js'
+import { importSheet } from '../lib/characterTransfer.js'
+import { customLibrary } from './customLibrary.js'
+import {
+  applyLibrary, archiveProblem, archiveRows, changeArchive, commitImports, copySheet, exportCharacterJson,
+  normalizeCharacter, publish, recentCharacters, refreshArchive, requireArchive, restoreCharacter, startArchive, watchArchive,
+} from './archive.js'
+import {
+  CharacterConflict, clearPending, fetchCharacter, idOf, keepPending, leaveCharacter, recordFor, saveRecords,
+} from '../lib/characterArchive.js'
 
-import { customLibrary, replaceLibrary } from './customLibrary.js'
-import { syncCustomCharacter } from '../lib/customContent.js'
-import { exportSheet, importSheet } from '../lib/characterTransfer.js'
-import { storeOriginal, readOriginal, discardOriginal } from '../lib/portraitStorage.js'
-
-const CHARACTER_STORAGE_KEY = 'dnd-character-sheet.character.v1'
-const RECENT_CHARACTERS_KEY = 'dnd-character-sheet.recent-characters.v1'
-
-function applyLibrary(value, library) {
-  if (!value) return null
-  const next = syncCustomCharacter(value, library)
-  if (next.acMode === 'automatic' && next.equipment.some(item => item?.customRef && item.equipped)) {
-    next.ac = calculateCharacterArmorClass(next)
-  }
-  return next
-}
-
-function normalizeCharacter(value) {
-  return applyLibrary(normalizeSheet(value), get(customLibrary))
-}
-
-async function restoreCharacter(saved) {
-  if (!saved?.portraitKey) return normalizeCharacter(saved)
-  let portraitOriginal
-  try {
-    portraitOriginal = await readOriginal(saved.portraitKey)
-  } catch (error) {
-    console.warn('Could not restore the full portrait. Using the profile crop.', error)
-  }
-  const restored = normalizeCharacter({ ...saved, portraitOriginal })
-  return restored && { ...restored, portraitKey: saved.portraitKey }
-}
-
-async function loadSavedCharacter() {
-  try {
-    const saved = localStorage.getItem(CHARACTER_STORAGE_KEY)
-    if (!saved) return null
-    return await restoreCharacter(JSON.parse(saved))
-  } catch (error) {
-    console.warn('Could not restore the saved character from this browser.', error)
-    return null
-  }
-}
-
-// Browser printing is synchronous, so restore the full image before opening a sheet.
-export const character = writable(await loadSavedCharacter())
-
-export async function openRecentCharacter(item) {
-  const restored = await restoreCharacter(item)
-  if (restored && !get(character)) character.set(restored)
-}
-
-function loadRecentCharacters() {
-  try {
-    const saved = localStorage.getItem(RECENT_CHARACTERS_KEY)
-    if (!saved) return []
-    const parsed = JSON.parse(saved)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter(item => item && typeof item === 'object' && !Array.isArray(item))
-  } catch (error) {
-    console.warn('Could not restore recent characters from this browser.', error)
-    return []
-  }
-}
-
-// Keep inactive saves untouched on disk. Resolve their display IDs in memory.
-const recentForDisplay = list => list.map(migrateLegacyCharacter)
-export const recentCharacters = writable(recentForDisplay(loadRecentCharacters()))
+export { defaultCharacter, normalizeCharacter, exportCharacterJson, recentCharacters }
+export const character = writable(null)
+export const saveStatus = writable('saved')
 
 const withAutomaticArmorClass = value => value?.acMode === 'automatic'
   ? { ...value, ac: calculateCharacterArmorClass(value) }
@@ -86,121 +29,170 @@ const armorSlot = item => {
   return record.category === 'shields' ? 'shield' : 'body'
 }
 
-// Inactive sheets resolve the current definitions on opening, without rewriting
-// their save time, ordering, or campaign state when the library changes.
-customLibrary.subscribe(library => {
-  character.update(value => applyLibrary(value, library))
-})
+let revision = null
+let loading = false
+let pending
+let writing
+let running
+let failed = false
+let recoveryWritten = false
 
-async function saveRecentCharacters(list, previous) {
+function display(value, version) {
+  loading = true
+  revision = version
+  character.set(value)
+  loading = false
+}
+
+const initial = await startArchive()
+if (initial) {
   try {
-    localStorage.setItem(RECENT_CHARACTERS_KEY, JSON.stringify(list))
-    // Drop originals only after the new list is durable, including evicted sheets.
-    const retained = new Set([get(character)?.portraitKey, ...list.map(c => c.portraitKey)])
-    const unused = previous.map(c => c.portraitKey).filter(key => key && !retained.has(key))
-    await Promise.all(unused.map(discardOriginal))
+    display(await restoreCharacter(initial.sheet), initial.revision)
+  } catch {
+    archiveProblem.set('legacyWarning')
+  }
+}
+
+function rememberPending() {
+  if (!pending) return true
+  try {
+    keepPending(pending, revision, writing?.revision)
+    recoveryWritten = true
+    return true
+  } catch { return false }
+}
+
+// One writer per tab. Edits arriving during a commit are coalesced and always
+// compare against the revision that actually committed, never a UI timestamp.
+async function drain() {
+  try {
+    requireArchive()
+    while (pending) {
+      writing = pending
+      const id = idOf(writing)
+      const [row] = await saveRecords([{ record: writing, expected: revision }], { active: id })
+      revision = row.revision
+      publish([row])
+      if (pending === writing) {
+        pending = null
+        if (writing.image) display({ ...get(character), portraitKey: row.sheet.portraitKey }, revision)
+      }
+    }
+    if (recoveryWritten) clearPending()
+    recoveryWritten = false
+    saveStatus.set('saved')
     return true
   } catch (error) {
-    console.warn('Could not save recent characters in this browser.', error)
+    failed = true
+    saveStatus.set(error instanceof CharacterConflict ? 'conflict'
+      : error?.name === 'QuotaExceededError' ? 'quota' : 'failed')
     return false
+  } finally {
+    writing = null
   }
 }
 
-function addRecentCharacter(char) {
-  if (!char || typeof char !== 'object') return
-  const fresh = structuredClone(char)
-  const id = fresh.meta?.id ?? fresh.id ?? `char-${Date.now()}`
-  if (!Array.isArray(fresh.classes)) fresh.classes = []
-  if (!Array.isArray(fresh.features)) fresh.features = []
-  if (!fresh.meta) fresh.meta = {}
-  fresh.meta.id = id
-  fresh.meta.updatedAt = fresh.meta.updatedAt ?? Date.now()
-
-  const previous = loadRecentCharacters()
-  const next = [fresh, ...previous.filter(item => (item.meta?.id ?? item.id) !== id)]
-    .sort((a, b) => (b.meta?.updatedAt ?? 0) - (a.meta?.updatedAt ?? 0))
-    .slice(0, 8)
-
-  recentCharacters.set(recentForDisplay(next))
-  return saveRecentCharacters(next, previous)
+export function flushCharacterSave() {
+  if (running) return running
+  if (!pending || failed) return Promise.resolve(!failed)
+  saveStatus.set('saving')
+  running = drain().finally(() => { running = null })
+  return running
 }
 
-export function removeRecentCharacter(id) {
-  const previous = loadRecentCharacters()
-  const next = previous.filter(item => (item.meta?.id ?? item.id) !== id)
-  recentCharacters.set(recentForDisplay(next))
-  return saveRecentCharacters(next, previous)
+export function retrySave() {
+  failed = false
+  return flushCharacterSave()
 }
 
-let pendingCharacterSave
-let characterSaveTimer
-
-const persistCharacter = value => {
-  try {
-    if (value) {
-      const { portraitOriginal, ...saved } = withCatalogReferences(value)
-      localStorage.setItem(CHARACTER_STORAGE_KEY, JSON.stringify(saved))
-      return addRecentCharacter(saved)
-    } else {
-      localStorage.removeItem(CHARACTER_STORAGE_KEY)
-    }
-  } catch (error) {
-    console.warn('Could not save the character in this browser.', error)
-    return false
-  }
+export async function saveAsCopy(name) {
+  const current = get(character)
+  if (!current || running || !failed) return false
+  // A concurrent replacement could have removed the former original.
+  const copy = copySheet(current, name)
+  if (copy.portraitOriginal) delete copy.portraitKey
+  revision = null
+  failed = false
+  character.set(copy)
+  return flushCharacterSave()
 }
 
-const flushCharacterSave = () => {
-  if (characterSaveTimer === undefined) return
-  clearTimeout(characterSaveTimer)
-  characterSaveTimer = undefined
-  const value = pendingCharacterSave
-  pendingCharacterSave = undefined
-  return persistCharacter(value)
-}
-
-// Coalesce rapid edits into one storage write and always flush before navigation.
+let first = true
 character.subscribe(value => {
-  // A fast switch to another character must not discard the previous edit.
-  if (pendingCharacterSave && pendingCharacterSave.meta?.id !== value?.meta?.id) flushCharacterSave()
-  pendingCharacterSave = value
-  clearTimeout(characterSaveTimer)
-  characterSaveTimer = setTimeout(flushCharacterSave, 250)
+  if (first) { first = false; return }
+  if (loading) return
+  if (!value) {
+    revision = null
+    return
+  }
+  pending = recordFor(withCatalogReferences(value))
+  if (!failed) void flushCharacterSave()
 })
-window.addEventListener('pagehide', flushCharacterSave)
 
-export { defaultCharacter, normalizeCharacter }
+let library = get(customLibrary)
+customLibrary.subscribe(next => {
+  if (library === next) return
+  library = next
+  const current = get(character)
+  if (current) character.set(applyLibrary(current, next))
+})
+
+watchArchive(() => {
+  if (!get(character)) void refreshArchive()
+})
+window.addEventListener('pagehide', rememberPending)
+window.addEventListener('beforeunload', event => {
+  if (pending && (failed || !rememberPending())) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+})
+
+export async function openRecentCharacter(item) {
+  if (get(character)) return
+  const row = get(archiveRows).find(entry => idOf(entry) === item.meta.id)
+  if (!row || row.trashedAt) throw new CharacterConflict()
+  const restored = await restoreCharacter(row.sheet)
+  if (get(character)) return
+  const opened = await changeArchive(row, 'open')
+  if (!get(character)) display(restored, opened.revision)
+}
+
+// The caller must explicitly confirm discarding a failed edit.
+export async function closeCharacter(discard = false) {
+  const current = get(character)
+  if (!current) return true
+  if (!await flushCharacterSave() && !discard) return false
+  try {
+    await leaveCharacter(current.meta.id)
+  } catch {
+    if (!discard) return false
+  }
+  if (current.meta.id !== get(character)?.meta.id || (pending && !discard)) return false
+  pending = null
+  failed = false
+  if (recoveryWritten) clearPending()
+  recoveryWritten = false
+  display(null, null)
+  saveStatus.set('saved')
+  await refreshArchive()
+  return true
+}
 
 export function createBlankCharacter() {
-  const next = defaultCharacter()
-  character.set(next)
+  if (!get(character)) character.set(defaultCharacter())
 }
 
 export function updateCharacter(updates) {
   character.update(c => c ? withAutomaticArmorClass({ ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }) : c)
 }
 
-// Check both copies immediately so a full storage quota is visible in the editor.
 export async function savePortrait(portrait, portraitOriginal = '', portraitFrame = null) {
   const previous = get(character)
   if (!previous) return false
-  let newKey
-  try {
-    if (portraitOriginal && (!previous.portraitKey || portraitOriginal !== previous.portraitOriginal)) {
-      newKey = await storeOriginal(portraitOriginal)
-    }
-    if (get(character) === previous) {
-      const portraitKey = portraitOriginal ? newKey ?? previous.portraitKey : undefined
-      updateCharacter({ portrait, portraitOriginal, portraitFrame, portraitKey })
-      if (await flushCharacterSave()) return true
-      character.set(previous)
-      flushCharacterSave()
-    }
-  } catch (error) {
-    console.warn('Could not save the full portrait.', error)
-  }
-  if (newKey) await discardOriginal(newKey)
-  return false
+  const portraitKey = portraitOriginal && portraitOriginal === previous.portraitOriginal ? previous.portraitKey : undefined
+  updateCharacter({ portrait, portraitOriginal, portraitFrame, portraitKey })
+  return retrySave()
 }
 
 /** Update a nested field by dot-path, e.g. 'hp.current' or 'abilities.str'. */
@@ -266,36 +258,36 @@ export function updateArrayItem(field, id, updates) {
   })
 }
 
-export function exportCharacterJson(char) {
-  const output = exportSheet(char, get(customLibrary), srdAttribution)
-  const blob = new Blob([JSON.stringify(output, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `${(char.name || 'character').replace(/\s+/g, '_')}.json`
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export async function importCharacterJson(jsonString) {
+export async function importCharacterJson(json, choose, copyName = name => name) {
+  const input = typeof json === 'string' ? JSON.parse(json) : json
   const current = get(customLibrary)
-  const result = importSheet(JSON.parse(jsonString), current)
+  const result = importSheet(input, current)
   if (!result) return null
-  const next = applyLibrary(result.sheet, result.library)
-  if (next.portraitOriginal) next.portraitKey = await storeOriginal(next.portraitOriginal)
-  try {
-    if (result.library !== current) await replaceLibrary(result.library)
-  } catch (error) {
-    if (next.portraitKey) await discardOriginal(next.portraitKey)
-    throw error
+  if (!await flushCharacterSave()) throw new CharacterConflict()
+  let next = applyLibrary(result.sheet, result.library)
+  const existing = await fetchCharacter(next.meta.id)
+  let expected = null
+  if (existing) {
+    const decision = choose ? await choose(existing, next) : 'copy'
+    if (decision === 'replace') expected = existing.revision
+    else if (decision === 'copy') next = copySheet(next, copyName(next.name))
+    else return { cancelled: true }
   }
-  const previous = get(character)
-  character.set({ ...next, meta: { ...next.meta, updatedAt: Date.now() } })
-  if (next.portraitKey && !(await flushCharacterSave())) {
-    character.set(previous)
-    flushCharacterSave()
-    await discardOriginal(next.portraitKey)
-    throw new DOMException('Could not save the imported portrait', 'QuotaExceededError')
+  if (current !== get(customLibrary)) throw new CharacterConflict()
+  next = { ...next, meta: { ...next.meta, updatedAt: Date.now() } }
+  const record = recordFor(next)
+  const changes = []
+  if (expected !== null) {
+    // Keep the previous version recoverable. Both writes and the revision
+    // check share one transaction, including references to the original photo.
+    const previous = recordFor(copySheet(existing.sheet, existing.sheet.name))
+    previous.trashedAt = Date.now()
+    changes.push({ record: previous, expected: null })
   }
+  changes.push({ record, expected })
+  const rows = await commitImports(changes, result.library, next.meta.id)
+  const row = rows.at(-1)
+  if (record.image) next.portraitKey = row.sheet.portraitKey
+  display(next, row.revision)
   return { conflicts: result.conflicts }
 }

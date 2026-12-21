@@ -1,4 +1,4 @@
-// Only the profile crop is duplicated in localStorage for the eight recent sheets.
+// Keep the profile crop small for archive lists. The original is stored separately.
 const MAX_LENGTH = 96 * 1024
 export const PORTRAIT_SIZE = 768
 export const MAX_ORIGINAL_BYTES = 12 * 1024 * 1024

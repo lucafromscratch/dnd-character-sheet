@@ -83,7 +83,8 @@ export function normalizeCharacter(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   // A package selected in the character picker must never become a blank sheet
   // with an entire private catalog attached to its next export.
-  if (value.manifest?.schemaVersion != null && value.data) return null
+  if ((value.manifest?.schemaVersion != null && value.data) ||
+      value.format === 'dnd-campaign-notes' || value.format === 'dnd-character-archive') return null
   const defaults = defaultCharacter()
   value = migrateLegacyCharacter(value)
   const merged = { ...defaults, ...value }
@@ -94,6 +95,8 @@ export function normalizeCharacter(value) {
   delete merged.portraitKey
 
   merged.meta = { ...defaults.meta, ...(value.meta || {}) }
+  const id = value.meta?.id ?? value.id
+  merged.meta.id = typeof id === 'string' && id.trim() ? id : Number.isSafeInteger(id) ? String(id) : defaults.meta.id
   merged.abilities = { ...defaults.abilities, ...(value.abilities || {}) }
   // Old sheets offered one editable total. Avoid adding Dexterity twice to a saved adjustment.
   merged.initiativeAddDex = value.initiativeAddDex ?? (Number(merged.initiativeBonus) === 0)

@@ -1,12 +1,32 @@
 <script>
   import Modal from '../ui/Modal.svelte'
   import { t, format } from '../../i18n/index.js'
-  import { askConfirm } from '../../stores/dialog.js'
+  import { askConfirm, showNotice } from '../../stores/dialog.js'
   import { journals, saveJournals } from '../../stores/notes.js'
-  import { normalizeCampaign, fold } from '../../lib/journal.js'
+  import { importCampaign, normalizeCampaign, fold } from '../../lib/journal.js'
   import Icon from './JournalIcon.svelte'
 
   export let close
+  let picker
+  async function importFile() {
+    const file = picker.files[0]
+    picker.value = ''
+    if (!file) return
+    let campaign
+    try {
+      campaign = importCampaign(JSON.parse(await file.text()), $journals.campaigns,
+        $t('notes.defaultCampaign'), $t('notes.importedTitle'))
+    } catch { /* report invalid or unreadable files below */ }
+    if (!campaign) return showNotice($t('archive.invalidJournal'))
+    const preview = { name: campaign.name, entries: campaign.entries.length,
+      npcs: campaign.npcs.length, places: campaign.places.length }
+    if (!await askConfirm(format($t('archive.confirmJournal'), preview),
+      { danger: false, confirmLabel: $t('archive.importJournal') })) return
+    const next = { activeId: campaign.id, campaigns: [...$journals.campaigns, campaign] }
+    if (!saveJournals(next, { importing: true })) return showNotice($t('archive.journalFailed'))
+    close()
+  }
+
   let editing = ''
   let name = ''
   $: display = c => c.name || $t('notes.defaultCampaign')
@@ -49,6 +69,8 @@
       {/if}
     </div>
   {/each}
+  <input hidden type="file" accept=".json,application/json" bind:this={picker} on:change={importFile} />
+  <button class="btn" on:click={() => picker.click()}>{$t('archive.importJournal')}</button>
   <form on:submit|preventDefault={submit}>
     <label for="campaign-name">{editing ? $t('notes.rename') : $t('notes.newCampaign')}</label>
     <div class="line">

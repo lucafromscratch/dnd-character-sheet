@@ -26,6 +26,14 @@ const draftWithAsi = (character, selection) => {
 
 describe('privilegi statici al level-up', () => {
 
+  it('conserva la CA manuale e aggiorna quella automatica per ogni classe', () => {
+    for (const { id } of CLASSES) {
+      const c = start(id)
+      expect(step({ ...c, acMode: 'manual', ac: 19 }, id)).toMatchObject({ ac: 19, acMode: 'manual' })
+      expect(step({ ...c, acMode: 'automatic', ac: 99 }, id).ac).toBeLessThan(99)
+    }
+  })
+
   it('mantiene Difesa nel featureChoices e ricalcola la CA', () => {
     let character = start('fighter', 2)
     character.featureChoices = { fighting_style: ['defense'] }

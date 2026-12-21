@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { get } from 'svelte/store'
 import { exportSheet } from '../src/lib/characterTransfer.js'
 import { emptyCustom } from '../src/lib/customContent.js'
+import { archiveRows, changeArchive } from '../src/stores/archive.js'
 import { readOriginal } from '../src/lib/portraitStorage.js'
 import { isPortrait, isPortraitOriginal } from '../src/lib/portrait.js'
 
@@ -26,8 +27,8 @@ describe('Originale e ritaglio del personaggio', () => {
     store.createBlankCharacter()
   })
 
-  afterEach(() => {
-    store.character.set(null)
+  afterEach(async () => {
+    await store.closeCharacter()
     vi.unstubAllGlobals()
   })
 
@@ -38,9 +39,9 @@ describe('Originale e ritaglio del personaggio', () => {
     const [recent] = get(store.recentCharacters)
     expect(recent.portrait).toBe(crop)
     expect(recent).not.toHaveProperty('portraitOriginal')
-    expect(localStorage.getItem('dnd-character-sheet.character.v1')).not.toContain(original)
+    expect(localStorage.getItem('dnd-character-sheet.character.v1')).toBeUndefined()
     expect(await readOriginal(recent.portraitKey)).toBe(original)
-    store.character.set(null)
+    await store.closeCharacter()
     await store.openRecentCharacter(recent)
     expect(get(store.character)).toMatchObject({ portrait: crop, portraitOriginal: original, portraitFrame: frame })
     const zoomed = { ...frame, zoom: 3 }
@@ -48,9 +49,13 @@ describe('Originale e ritaglio del personaggio', () => {
     expect(get(store.character).portraitKey).toBe(recent.portraitKey)
     const backup = exportSheet(get(store.character), emptyCustom(), 'SRD')
     expect(backup).not.toHaveProperty('portraitKey')
-    await store.importCharacterJson(JSON.stringify(backup))
+    await store.importCharacterJson(JSON.stringify(backup), () => 'replace')
     const saved = get(store.character)
     expect(saved).toMatchObject({ portrait: crop, portraitOriginal: original, portraitFrame: zoomed })
+    const previous = get(archiveRows).find(row => row.trashedAt)
+    expect(previous.sheet.portraitKey).toBe(recent.portraitKey)
+    expect(await readOriginal(recent.portraitKey)).toBe(original)
+    await changeArchive(previous, 'delete')
     expect(await readOriginal(recent.portraitKey)).toBeUndefined()
     expect(await readOriginal(saved.portraitKey)).toBe(original)
     await store.savePortrait('')

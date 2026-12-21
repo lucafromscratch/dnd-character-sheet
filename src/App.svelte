@@ -1,6 +1,7 @@
 <script>
   import { setContext } from 'svelte'
-  import { character } from './stores/character.js'
+  import { character, closeCharacter, exportCharacterJson, retrySave, saveAsCopy, saveStatus } from './stores/character.js'
+  import { askConfirm, showNotice } from './stores/dialog.js'
   import { isCaster } from './lib/dndCalc.js'
   import { inspectCharacterCatalog } from './lib/characterCatalog.js'
   import MissingContent from './components/ui/MissingContent.svelte'
@@ -10,7 +11,7 @@
   import AppNav from './components/AppNav.svelte'
   import ManualPanel from './components/ui/ManualPanel.svelte'
   import DialogHost from './components/ui/DialogHost.svelte'
-  import { t } from './i18n/index.js'
+  import { t, format } from './i18n/index.js'
   import AbilitiesTab from './components/tabs/AbilitiesTab.svelte'
   import CombatTab from './components/tabs/CombatTab.svelte'
   import SpellsTab from './components/tabs/SpellsTab.svelte'
@@ -59,9 +60,15 @@
     window.scrollTo({ top: 0 })
   }
 
-  const handleHome = () => {
-    character.set(null)
+  $: unsaved = ['conflict', 'quota', 'failed'].includes($saveStatus)
+  async function handleHome() {
+    if (!await closeCharacter()) {
+      if (!unsaved) return showNotice($t('archive.error'))
+      if (!await askConfirm($t('archive.confirmDiscard'), { confirmLabel: $t('archive.discard') })) return
+      if (!await closeCharacter(true)) return
+    }
     active = 'abilities'
+    window.scrollTo({ top: 0 })
   }
 
   $: c = $character
@@ -104,6 +111,18 @@
   {:else if !c}
     <Home on:startWizard={handleStartWizard} />
   {:else}
+    {#if unsaved}
+      <aside class="save-warning no-print" role="alert">
+        <span>{$t('archive.' + $saveStatus)}</span>
+        {#if $saveStatus === 'conflict'}
+          <button class="btn" on:click={() => saveAsCopy(format($t('archive.copyName'), { name: c.name || $t('common.unnamed') }))}>{$t('archive.asCopy')}</button>
+        {:else}
+          <button class="btn" on:click={retrySave}>{$t('common.retry')}</button>
+        {/if}
+        <button class="btn" on:click={() => exportCharacterJson(c)}>{$t('header.exportJson')}</button>
+        <button class="btn btn-danger" on:click={handleHome}>{$t('archive.discard')}</button>
+      </aside>
+    {/if}
     <div class="app-shell" inert={inScene}>
       <AppNav {primary} {secondary} {active} onSelect={selectTab} onHome={handleHome} />
       <div class="shell-main">
@@ -126,7 +145,9 @@
             {:else if active === 'biography'}<BiographyTab />
             {/if}
           </div>
-          <p class="app-footer no-print">{$t('header.footerReminder')}</p>
+          {#if !unsaved}
+            <p class="app-footer no-print"><strong>{$t('archive.' + $saveStatus)}</strong> · {$t('header.footerReminder')}</p>
+          {/if}
         {/if}
       </div>
     </div>
@@ -147,6 +168,12 @@
     min-height: 100dvh;
     background: color-mix(in srgb, var(--accent) 3%, var(--bg));
   }
+  .save-warning {
+    position: sticky; top: 0; z-index: 80; display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: center; gap: 8px; padding: 12px; background: var(--surface);
+    color: var(--danger); border-bottom: 2px solid currentColor; font-size: 14px;
+  }
+  .save-warning span { flex: 1 1 300px; max-width: 550px; }
   .package-notice {
     margin: 0; padding: 10px 16px; background: var(--surface-2); color: var(--text);
     border-bottom: 1px solid var(--border); text-align: center; font-size: 14px;

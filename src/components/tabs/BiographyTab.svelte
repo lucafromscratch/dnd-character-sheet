@@ -23,6 +23,7 @@
   $: tools = c.toolProficiencies.map(id => ({
     id, label: c.meta?.catalogRefs?.['tools/' + id]?.name || toolName(id),
   }))
+  let toolsDraft = null
   const editTools = value => updateCharacter({
     toolProficiencies: value.split(',').map(part =>
       tools.find(tool => tool.label === part.trim())?.id ?? toolIdFromText(part)
@@ -42,7 +43,7 @@
       {#each APPEARANCE_FIELDS as f}
         <div>
           <span class="field-label">{f.label}</span>
-          <input class="fill" value={c[f.key]} on:change={(e) => updateCharacter({ [f.key]: e.target.value })} />
+          <input class="fill" value={c[f.key]} on:input={(e) => updateCharacter({ [f.key]: e.target.value })} />
         </div>
       {/each}
     </div>
@@ -92,33 +93,34 @@
     <div class="grid-2col">
       <div>
         <span class="field-label">{$t('biography.traits')}</span>
-        <textarea class="fill" rows="3" value={c.personalityTraits} on:change={(e) => updateCharacter({ personalityTraits: e.target.value })}></textarea>
+        <textarea class="fill" rows="3" value={c.personalityTraits} on:input={(e) => updateCharacter({ personalityTraits: e.target.value })}></textarea>
       </div>
       <div>
         <span class="field-label">{$t('biography.ideals')}</span>
-        <textarea class="fill" rows="3" value={c.ideals} on:change={(e) => updateCharacter({ ideals: e.target.value })}></textarea>
+        <textarea class="fill" rows="3" value={c.ideals} on:input={(e) => updateCharacter({ ideals: e.target.value })}></textarea>
       </div>
       <div>
         <span class="field-label">{$t('biography.bonds')}</span>
-        <textarea class="fill" rows="3" value={c.bonds} on:change={(e) => updateCharacter({ bonds: e.target.value })}></textarea>
+        <textarea class="fill" rows="3" value={c.bonds} on:input={(e) => updateCharacter({ bonds: e.target.value })}></textarea>
       </div>
       <div>
         <span class="field-label">{$t('biography.flaws')}</span>
-        <textarea class="fill" rows="3" value={c.flaws} on:change={(e) => updateCharacter({ flaws: e.target.value })}></textarea>
+        <textarea class="fill" rows="3" value={c.flaws} on:input={(e) => updateCharacter({ flaws: e.target.value })}></textarea>
       </div>
     </div>
   </div>
 
   <div class="card pad">
     <div class="section-title"><RuleIcon type="feather" /> {$t('biography.backstory')}</div>
-    <textarea class="fill" rows="10" value={c.backstory} on:change={(e) => updateCharacter({ backstory: e.target.value })} placeholder={$t('biography.backstoryPlaceholder')}></textarea>
+    <textarea class="fill" rows="10" value={c.backstory} on:input={(e) => updateCharacter({ backstory: e.target.value })} placeholder={$t('biography.backstoryPlaceholder')}></textarea>
   </div>
 
   <div class="card pad">
     <div class="section-title"><RuleIcon type="book" /> {$t('biography.proficienciesLanguages')}</div>
     <div class="grid-2col">
-      <div><span class="field-label">{$t('biography.tools')}</span><textarea class="fill" rows="2" value={tools.map(tool => tool.label).join(', ')} on:change={(e) => editTools(e.target.value)}></textarea></div>
-      <div><span class="field-label">{$t('biography.languages')}</span><textarea class="fill" rows="2" value={c.languages} on:change={(e) => updateCharacter({ languages: e.target.value })}></textarea></div>
+      <div><span class="field-label">{$t('biography.tools')}</span><textarea class="fill" rows="2" value={toolsDraft ?? tools.map(tool => tool.label).join(', ')}
+        on:input={e => { toolsDraft = e.target.value; editTools(toolsDraft) }} on:blur={() => toolsDraft = null}></textarea></div>
+      <div><span class="field-label">{$t('biography.languages')}</span><textarea class="fill" rows="2" value={c.languages} on:input={(e) => updateCharacter({ languages: e.target.value })}></textarea></div>
     </div>
   </div>
 </div>

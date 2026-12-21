@@ -24,7 +24,10 @@ Usa **Esporta JSON** nella testata. Sull’altro dispositivo scegli **Importa sc
 e apri lo stesso file. La scheda include i modelli homebrew che usa, le scelte del
 personaggio e gli utilizzi spesi. I pacchetti dei manuali restano separati.
 
-L’app riusa i modelli identici. Se trova lo stesso ID con contenuti diversi,
+Se il personaggio ha lo stesso ID di una scheda locale, **Salva come copia** conserva entrambe
+le versioni con ID diversi. **Sostituisci** sposta la versione precedente nel cestino.
+
+L’app riusa i modelli Homebrew identici. Se trova lo stesso ID con contenuti diversi,
 conserva la versione locale e collega la scheda importata a una copia distinta.
 Puoi continuare a importare le schede precedenti. Per trasferire anche i modelli
 che il personaggio non usa, esporta la libreria da **Preferenze → Homebrew**.
@@ -148,6 +151,9 @@ passano alla sessione precedente o successiva in ordine di data e, a parità di 
 Il nome accanto a **Diario** apre la gestione delle campagne. Il diario precedente si trova in
 **La mia campagna**. I dati si salvano nel browser e restano separati dalla scheda del personaggio.
 **Esporta diario** e **Stampa diario** includono solo la campagna attiva.
+Per recuperare un file del Diario (versioni 1 e 2), tocca il nome della campagna e poi
+**Importa diario**. Controlla il riepilogo e conferma per aggiungere una campagna separata.
+I collegamenti, i PNG, i luoghi e gli indizi mantengono i propri identificativi.
 
 ### Punti ferita alla creazione
 
@@ -427,8 +433,27 @@ personaggio per ciascuna classe.
 
 ## Salvataggio
 
-Il personaggio corrente si salva da solo nel browser e si riapre alla visita successiva. **Esporta JSON** per fare
-un backup o spostarlo su un altro dispositivo. **Importa scheda** è nella schermata iniziale. Le schede salvate con
+La scheda si salva automaticamente in IndexedDB e si riapre alla visita successiva.
+Tornando alla Home si chiude la scheda dopo la conferma del salvataggio.
+
+- **Recenti** mostra fino a otto personaggi. **Tutti** permette di cercare per nome,
+  classe o specie. Nel menu **…** puoi duplicare, esportare o nascondere una scheda dai recenti.
+- **Cestino** conserva le schede finché scegli di ripristinarle o di eliminarle definitivamente.
+  Dopo lo spostamento puoi usare anche **Annulla**.
+- **Backup → Scarica backup** include i personaggi, il cestino, i ritratti e i modelli Homebrew
+  utilizzati. **Importa scheda** accetta anche il backup. Aggiunge copie in caso di ID già presenti.
+  Esporta separatamente il Diario e i modelli Homebrew inutilizzati. Conserva i file dei manuali.
+- Se il salvataggio fallisce, mantieni aperta la pagina e usa **Esporta JSON** prima di liberare
+  spazio e riprovare. Se un’altra finestra ha modificato la scheda, scegli **Salva come copia**
+  per conservare le tue modifiche senza sovrascrivere l’altra versione.
+
+Al primo avvio, apri lo stesso indirizzo con lo stesso profilo del browser. L’app importa la scheda
+attiva e i precedenti recenti una sola volta e conserva le copie discordanti con ID distinti.
+I dati v1 e gli originali dei vecchi ritratti restano intatti. Una scheda già rimossa
+dalla vecchia versione può essere recuperata solo se esiste ancora una copia.
+Conserva un backup fuori dal browser prima di cancellare i dati del sito o cambiare dispositivo.
+
+Le schede salvate con
 ID italiani o con i primi ID inglesi vengono normalizzate all'apertura. I nuovi salvataggi usano ID inglesi
 stabili (ad esempio `fighter`, `second_wind`, `champion__improved_critical`). Nomi e descrizioni
 del catalogo restano in italiano.

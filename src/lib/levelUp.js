@@ -474,7 +474,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
     equipment: character.equipment,
     featureChoices,
   }
-  const ac = calculateCharacterArmorClass(updatedCharacterForArmor)
+  const ac = character.acMode === 'manual' ? character.ac : calculateCharacterArmorClass(updatedCharacterForArmor)
 
   const result = {
     classes, hitDice, features, abilities,

@@ -76,8 +76,8 @@
       </button>
       <div class="identity">
         <input
-          class="input-plain font-heading character-name" bind:value={c.name}
-          on:change={() => updateCharacter({ name: c.name })} placeholder={$t('header.name')} aria-label={$t('header.name')} title={c.name}
+          class="input-plain font-heading character-name" value={c.name}
+          on:input={e => updateCharacter({ name: e.target.value })} placeholder={$t('header.name')} aria-label={$t('header.name')} title={c.name}
         />
       </div>
       <div class="hero-actions no-print" role="toolbar" aria-label={$t('header.utilityActions')}>
