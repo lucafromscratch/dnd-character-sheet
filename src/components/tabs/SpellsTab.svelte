@@ -1,4 +1,6 @@
 <script>
+  import { spellAttack } from '../../lib/rollRules.js'
+  import { useDice } from '../../stores/dice.js'
   import ResourcePips from '../ui/ResourcePips.svelte'
   import { getCharacterResourcePools } from '../../lib/resources.js'
   import { baseId } from '../../lib/data/sourceIndex.js'
@@ -25,6 +27,8 @@
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
   import Concentration from './Concentration.svelte'
+
+  const openDice = useDice()
   export let onCheck
 
   $: c = $character
@@ -126,7 +130,10 @@
             <input class="stat-input" type="number" min="-20" max="30" value={atkBonus ?? ''} on:change={(event) => setSpellStat('attackBonus', event.currentTarget.value)} />
             {#if c.spellcasting.manualStats?.attackBonus !== undefined}<button class="btn btn-compact" on:click={() => resetSpellStat('attackBonus')}>{$t('spells.useAutomatic')}</button>{/if}
           </div>
-        {:else}<div class="stat-value">{atkBonus !== null ? formatMod(atkBonus) : '—'}</div>{/if}
+        {:else if atkBonus !== null}
+          <button type="button" class="btn keep-label stat-value" aria-haspopup="dialog" aria-label={$t('dice.spellAttack') + ' ' + formatMod(atkBonus)}
+            on:click={() => openDice(spellAttack(c))}><RuleIcon type="dice" />{formatMod(atkBonus)}</button>
+        {:else}<div class="stat-value">—</div>{/if}
       </div>
     </div>
   </div>
@@ -179,6 +186,15 @@
               {/if}
             </span>
           </button>
+          {#if !editing}
+            {#if spell.ability && spell.ability !== c.spellcasting.ability}
+              {@const special = spellAttack(c, spell)}
+              <button class="btn btn-compact keep-label" aria-haspopup="dialog" aria-label={$t('dice.spellAttack') + ' · ' + name}
+                on:click={() => openDice(special)}><RuleIcon type="target" />{formatMod(special.bonus)}</button>
+            {/if}
+            <button class="btn btn-compact" aria-haspopup="dialog" aria-label={$t('dice.spell') + ' · ' + name}
+              on:click={() => openDice({ kind: 'spell', name, spell })}><RuleIcon type="dice" /></button>
+          {/if}
           {#if pool}
             <ResourcePips {pool} title={name} />
           {:else if spell.level > 0}

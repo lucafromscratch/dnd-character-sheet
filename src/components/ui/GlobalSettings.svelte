@@ -1,4 +1,6 @@
 <script>
+  import { diceMotion } from '../../stores/dice.js'
+  import Toggle from './Toggle.svelte'
   import Choice from './Choice.svelte'
   import { locale, availableLocales, t } from '../../i18n/index.js'
   import { offlineStatus, enableOffline } from '../../stores/offline.js'
@@ -42,6 +44,7 @@
             on:change={event => group.store.set(event.detail)} />
         </section>
       {/each}
+      <div><Toggle bind:checked={$diceMotion}>{$t('dice.motion')}</Toggle></div>
       {#if $offlineStatus}
         <section class="settings-group">
           <h3>{$t('offline.title')}</h3>

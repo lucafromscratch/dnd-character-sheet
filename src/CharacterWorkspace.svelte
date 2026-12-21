@@ -1,4 +1,6 @@
 <script>
+  import { createDice } from './stores/dice.js'
+  import DiceRoller from './components/popups/DiceRoller.svelte'
   import { onDestroy } from 'svelte'
   import { character, updateCharacter, exportCharacterJson, retrySave, saveAsCopy, saveStatus } from './stores/character.js'
   import { createCombatSession } from './stores/combatSession.js'
@@ -17,6 +19,8 @@
   import BiographyTab from './components/tabs/BiographyTab.svelte'
   import NotesTab from './components/tabs/NotesTab.svelte'
   import ReferenceTab from './components/tabs/ReferenceTab.svelte'
+
+  const { request, history } = createDice()
 
   export let unsaved
   export let handleHome
@@ -101,6 +105,11 @@
 {#key c.meta.id}
   <HealthControls {compact} {navHeight} bind:this={health} bind:inScene onHome={handleHome} />
 {/key}
+{#if $request}
+  {#key $request}
+    <DiceRoller character={c} request={$request} {history} close={() => request.set(null)} />
+  {/key}
+{/if}
 
 <style>
   .app-shell {

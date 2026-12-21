@@ -1,8 +1,11 @@
 <script>
+  import { useDice } from '../stores/dice.js'
   import { t } from '../i18n/index.js'
   import GlobalSettings from './ui/GlobalSettings.svelte'
   import Modal from './ui/Modal.svelte'
   import RuleIcon from './ui/RuleIcon.svelte'
+
+  const openDice = useDice()
 
   // `primary`: sempre visibili (barra in basso su telefono). `secondary`: nel menu "Altro" su telefono,
   // direttamente nella barra laterale da tablet in su.
@@ -38,6 +41,11 @@
       <span class="nav-full">{item.label}</span>
     </button>
   {/each}
+  <button type="button" class="nav-item" aria-haspopup="dialog" title={$t('dice.title')} on:click={() => openDice({ kind: 'free' })}>
+    <RuleIcon type="dice" size={22} />
+    <span class="nav-short">{$t('dice.short')}</span>
+    <span class="nav-full">{$t('dice.title')}</span>
+  </button>
   <button type="button" class="nav-item nav-more" class:active={secondary.some((i) => i.id === active)} aria-haspopup="dialog" on:click={() => moreOpen = true}>
     <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d={ICONS.more} stroke-width="3.2" /></svg>
     <span>{$t('appSection.more')}</span>
@@ -88,6 +96,10 @@
     gap: 3px; padding: 6px 2px; border: 0; background: none; color: var(--text-muted); font: 600 10.5px/1.1 var(--font-body); cursor: pointer;
   }
   .nav-short { font-size: clamp(10px, 2.9vw, 10.5px); }
+  @media (max-width: 360px) {
+    .nav-short { font-size: 9px; }
+    .nav-item { padding-inline: 0; }
+  }
   @media (min-width: 700px) {
     .nav-short { display: none; }
     .nav-full { display: inline; }

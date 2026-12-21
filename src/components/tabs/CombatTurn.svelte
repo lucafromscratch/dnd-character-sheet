@@ -1,4 +1,6 @@
 <script>
+  import { useDice } from '../../stores/dice.js'
+  import { getInitiative, formatMod } from '../../lib/dndCalc.js'
   import { tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { character } from '../../stores/character.js'
@@ -19,6 +21,8 @@
   import CombatPrompt from '../popups/CombatPrompt.svelte'
   import CombatRecovery from '../popups/CombatRecovery.svelte'
   import { hasRecovery } from '../../lib/combatSupplies.js'
+
+  const openDice = useDice()
 
   const distance = (n, unit) => formatDistance(n, unit)
   const label = (o, tr) => o.handItem?.shield ? tr(o.side ? 'turn.hands.doff' : 'turn.hands.don')
@@ -83,7 +87,7 @@
   }
 
   function select(o, selected = '', side) {
-    if ((!turn && !o.operation) || o.reason) return
+    if ((!turn && !o.operation && o.id !== 'attack') || o.reason) return
     weapon = selected
     hand = side
     if (o.weapons || o.die || o.mastery || o.item || o.spell || (o.operation && o.cost === 'action') ||
@@ -118,6 +122,9 @@
   {#if !turn}
     <div class="start">
       <div><h2><RuleIcon type="class" /> {$t('turn.title')}</h2><p>{$t('turn.intro')}</p></div>
+      <button class="btn keep-label" aria-haspopup="dialog" on:click={() => openDice({ kind: 'initiative' })}>
+        <RuleIcon type="dice" /> {$t('combat.initiative')} {formatMod(getInitiative(c))}
+      </button>
       <button class="btn btn-accent" on:click={() => apply('start')}>{$t('turn.start')}</button>
     </div>
     {#if view.pools.action_surge && view.attacksPerAction > 1}
@@ -266,9 +273,11 @@
     {/if}
     {#if prompt === 'finish'}
       <CombatRecovery character={c} confirm={recovery => apply('finish', { recovery })} close={() => prompt = null} />
-    {:else if activePrompt}
-      <CombatPrompt concentration={c.concentration} option={activePrompt} title={label(activePrompt, $t)} initialWeapon={weapon} initialHand={hand} {view} {apply} close={() => prompt = null} />
     {/if}
+  {/if}
+  {#if activePrompt}
+    <CombatPrompt preview={!turn} concentration={c.concentration} option={activePrompt} title={label(activePrompt, $t)}
+      initialWeapon={weapon} initialHand={hand} {view} {apply} close={() => prompt = null} />
   {/if}
 </section>
 

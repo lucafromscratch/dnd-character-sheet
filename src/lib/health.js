@@ -33,11 +33,11 @@ export function stabilize() {
   return { deathSaves: { ...freshSaves(), stable: true } }
 }
 
-export function resolveDeathSave(c, roll) {
+export function resolveDeathSave(c, roll, total = roll, survivor = false) {
   if (lifeState(c) !== 'dying' || !Number.isInteger(roll) || roll < 1 || roll > 20) return {}
-  if (roll === 20) return setHitPoints(c, 1)
+  if (roll === 20 || (survivor && roll >= 18)) return setHitPoints(c, 1)
   const { successes, failures } = c.deathSaves
-  if (roll >= 10) {
+  if (roll !== 1 && total >= 10) {
     return successes >= 2 ? stabilize() : { deathSaves: { successes: successes + 1, failures } }
   }
   return { deathSaves: { successes, failures: Math.min(3, failures + (roll === 1 ? 2 : 1)) } }

@@ -1,3 +1,4 @@
+import { rollDie } from './dice.js'
 import { getClass } from './dataAccess.js'
 
 export const hitDie = draft => Number(getClass(draft.classId)?.hitDie.slice(1))
@@ -16,7 +17,7 @@ export function hpIssue(draft) {
 
 export function rollHitDice(draft, random = Math.random) {
   const die = hitDie(draft)
-  return Array.from({ length: draft.level - 1 }, () => 1 + Math.floor(random() * die))
+  return Array.from({ length: draft.level - 1 }, () => rollDie(die, random))
 }
 
 // The first level always uses the full die. For an incomplete draft use the

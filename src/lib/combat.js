@@ -45,7 +45,7 @@ export function combatPatch(c, id, input = {}) {
   if (id === 'finish') return finishCombat(c, input.recovery)
   if (id === 'end') {
     if (t.waiting) return null
-    return { combat: { ...t, waiting: true, stationary: false, strike: null, canSweep: false,
+    return { combat: { ...t, waiting: true, aiming: false, stationary: false, strike: null, canSweep: false,
       stoppedTarget: false, cleaved: false, relentless: false } }
   }
   if (id === 'next') return t.waiting ? { combat: newTurn(t.turn + 1, t) } : null
@@ -88,6 +88,7 @@ export function combatPatch(c, id, input = {}) {
     t.canSweep = false
   }
   if (row.weapons) {
+    t.aiming = false
     // Older reaction calls did not select a weapon or report an outcome.
     const selected = input.weapon ?? (row.cost === 'reaction' ? 'unarmed' : null)
     const weapon = row.weapons.find(w => w.id === selected)
@@ -157,6 +158,7 @@ export function combatPatch(c, id, input = {}) {
     }
   }
   if (row.spell) {
+    if (input.attackRoll) t.aiming = false
     const way = row.ways.find(w => w.key === input.payment)
     if (!way) return null
     if (requiresConcentration(row.spell)) {
@@ -198,6 +200,7 @@ export function combatPatch(c, id, input = {}) {
       t.dashes++
       break
     case 'steady_aim':
+      t.aiming = true
       t.stationary = true
       break
     case 'second_wind':
@@ -254,6 +257,10 @@ export function combatPatch(c, id, input = {}) {
     const change = supply.remaining + ' → ' + (supply.remaining - 1)
     const detail = supply.name ? supply.name + ' ' + change : change
     entry.detail = [entry.detail, detail].filter(Boolean).join(' · ')
+  }
+  if (row.weapons || row.spell) {
+    const rolls = [input.attackRoll, (row.spell || input.hit) && input.damageRoll].map(text).filter(Boolean)
+    if (rolls.length) entry.detail = text([entry.detail, ...rolls].filter(Boolean).join(' · '))
   }
   return record(t, entry, patch)
 }

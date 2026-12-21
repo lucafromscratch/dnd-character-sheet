@@ -10,7 +10,7 @@ export function newTurn(turn = 1, { ammoSpent = [], thrownWeapons = [] } = {}) {
     bonus: false, reaction: false, ready: null, attacks: 0, light: [], nickSources: [], fired: [], extra: false,
     strike: null, canSweep: false, cleaved: false, relentless: false, evasive: 0,
     slotUsed: false, spent: 0, dashes: 0, difficult: false,
-    stationary: false, stoppedTarget: false, protecting: false, defense: 0, allyDefense: 0, log: [],
+    aiming: false, stationary: false, stoppedTarget: false, protecting: false, defense: 0, allyDefense: 0, log: [],
   }
 }
 

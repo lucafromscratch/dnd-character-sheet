@@ -1,4 +1,6 @@
 <script>
+  import RuleIcon from './ui/RuleIcon.svelte'
+  import { useDice } from '../stores/dice.js'
   import { onDestroy } from 'svelte'
   import { character, updateCharacter } from '../stores/character.js'
   import { lifeState, resolveDeathSave, setHitPoints, setMaxHitPoints, stabilize, takeDamage } from '../lib/health.js'
@@ -8,6 +10,8 @@
   import Modal from './ui/Modal.svelte'
   import HpBar from './ui/HpBar.svelte'
   import Toggle from './ui/Toggle.svelte'
+
+  const openDice = useDice()
 
   export let compact = false
   export let navHeight
@@ -101,10 +105,10 @@
     checking = !!patch.concentration?.checks.length
   }
 
-  function resolve(roll) {
+  function resolve(roll, total = roll, survivor = false) {
     const message = roll === 20 ? $t('combat.naturalTwenty') : roll === 1 ? $t('combat.naturalOne')
-      : $t(roll >= 10 ? 'combat.success' : 'combat.failure')
-    const patch = resolveDeathSave(c, roll)
+      : $t(survivor || total >= 10 ? 'combat.success' : 'combat.failure')
+    const patch = resolveDeathSave(c, roll, total, survivor)
     apply(patch, patch.deathSaves?.stable ? $t('combat.stabilized') : message)
   }
 
@@ -132,6 +136,10 @@
     <p>{format($t('turn.checkDamage'), { damage })}</p>
     <p class="dc">{format($t('turn.saveDC'), { dc: concentrationDC(damage) })}</p>
     {#if effect.checks.length > 1}<p>{format($t('turn.checksLeft'), { count: effect.checks.length })}</p>{/if}
+    <button class="btn keep-label" aria-haspopup="dialog"
+      on:click={() => openDice({ kind: 'save', ability: 'con', concentration: true, name: $t('turn.focus'), dc: concentrationDC(damage) })}>
+      <RuleIcon type="dice" /> {$t('dice.save')} · {$t('turn.focus')}
+    </button>
     <div class="checks">
       <button class="btn loss" on:click={() => confirmCheck(false)}>{$t('turn.lost')}</button>
       <button class="btn btn-accent" on:click={() => confirmCheck(true)}>{$t('turn.maintained')}</button>

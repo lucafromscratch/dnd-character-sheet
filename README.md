@@ -233,6 +233,34 @@ il ritaglio e la sua posizione. Tocca la matita per modificare l'inquadratura o
 rimuovere entrambe le immagini. Se una vecchia scheda contiene solo il ritaglio,
 usa **Aggiungi originale** una volta per completarla mantenendo il profilo attuale.
 
+## Tira dadi
+
+Tocca il modificatore di una caratteristica, di un tiro salvezza (TS) o di un’abilità.
+Per esempio, con Forza 16 il modificatore **+3** apre la prova di Forza. **TS** e
+**Atletica** usano ciascuno le proprie competenze. Tocca **Iniziativa** nella testata
+o in Combattimento per tirarla. La matita apre la modifica del valore.
+
+- Con **Lancia** la scheda tira i dadi. Con **Dadi fisici** inserisci le singole facce
+  senza modificatori e scegli **Calcola**. Per un vantaggio o svantaggio inserisci entrambi
+  i d20. La scheda indica il dado scartato e mostra i passaggi del calcolo.
+- La scheda considera i tratti e privilegi riconosciuti, l’equipaggiamento, le condizioni
+  attive e l’esaurimento. Per esempio, Astuzia gnomesca si applica ai TS su Intelligenza,
+  Saggezza e Carisma. Un personaggio avvelenato ha svantaggio sulle prove e sugli attacchi.
+  Vantaggi e svantaggi contrapposti si annullano anche quando provengono da più fonti.
+- Se il tiro dipende dalla situazione, spunta le circostanze pertinenti. Per un attacco puoi
+  indicare anche **Condizioni del bersaglio** e distanza. Queste scelte valgono per un tiro.
+  Il tavolo verifica durata degli effetti, requisiti e benefici personali o di manuali
+  aggiuntivi senza regola automatica. Puoi cambiare la modalità e inserire bonus o dadi
+  temporanei, per esempio `-2` o `1d4`. Segna gli usi delle capacità facoltative a parte.
+- **Dadi** nella barra del telefono, **Tira dadi** su desktop, apre il lancio libero.
+  Puoi scrivere formule come `2d6 + 1d8 + 3`, fino a 100 dadi da d2 a d1000.
+  Il tiro libero usa solo la formula e i bonus inseriti. **Ultimi tiri** conserva fino a
+  30 risultati mentre la scheda rimane aperta. In **Preferenze** puoi disattivare l’animazione.
+- In **Magia** tocca il bonus di attacco o il dado dell’incantesimo. Le formule trovate nel
+  testo sono suggerimenti. Scegli e modifica la formula secondo effetto, livello e slot.
+  Per i danni da critico vengono raddoppiati i dadi, compresi quelli aggiuntivi.
+  I bonus fissi si sommano una sola volta.
+
 ## Punti ferita e combattimento
 
 Tocca la **barra dei PF**, anche quella compatta che compare scorrendo la scheda.
@@ -245,7 +273,7 @@ in vita. In creazione guidata, dal livello 2, puoi inserire nel riepilogo i risu
 dei singoli Dadi Vita senza modificatori oppure usare il valore medio.
 
 Accanto alla barra trovi **Riposo**. Durante il riposo breve puoi spendere più Dadi Vita
-prima di confermare. Tocca **Classe Armatura**, **Iniziativa** o **Velocità** per modificare
+prima di confermare. Tocca **Classe Armatura**, la matita di **Iniziativa** o **Velocità** per modificare
 i valori e scegliere fra CA automatica e manuale.
 L’iniziativa somma il modificatore di Destrezza ai bonus. Nelle vecchie schede con
 iniziativa diversa da zero l’app conserva quel totale. Se avevi segnato solo un
@@ -302,7 +330,11 @@ Se restano attacchi, accanto alla spada vedi quanti puoi ancora effettuare. Le o
 - Segna ogni spostamento, attiva **Terreno difficile** per i tratti interessati
   o tocca il movimento rimasto per correggerlo. Apri l’ultima voce per vedere il
   registro del turno, inclusi i costi per rialzarsi o usare una manovra.
-- Scegli l’arma in **Azione**, tira al tavolo e segna **Colpito** o **Mancato**.
+- Scegli l’arma in **Azione**, poi **Tiro per colpire** e **Usa risultato**. Puoi anche
+  segnare direttamente **Colpito** o **Mancato** dopo un tiro al tavolo. Con **Colpito**
+  puoi tirare i danni e confermare, oppure confermare senza tirarli. I risultati confermati
+  entrano nel registro. Ripetere un tiro o chiudere la finestra prima della conferma
+  lascia intatti azioni e munizioni. Prima dello scontro puoi provare l’arma liberamente.
   Risolvi le opzioni di **Dopo l’attacco** prima di registrare il colpo seguente.
   Per esempio, un colpo con l’alabarda può sbloccare **Doppio fendente**.
   Con due armi leggere, **Graffio** e il colpo bonus sono alternative per lo
@@ -377,7 +409,7 @@ chiude il combattimento e ricarica le risorse previste.
 La gestione del turno è comune alle classi. Le opzioni automatiche dipendono da
 privilegi supportati, scelte, attacchi, incantesimi e risorse della scheda.
 Il tavolo verifica bersagli, distanze, interazioni con altri oggetti, condizioni
-di attivazione e risultati dei tiri per colpire. Per una magia preparata con **Prepararsi** segna
+di attivazione ed esito dei tiri per colpire. Per una magia preparata con **Prepararsi** segna
 subito il costo e gestisci la concentrazione. Le capacità senza pulsante dedicato
 richiedono la registrazione manuale dei costi.
 

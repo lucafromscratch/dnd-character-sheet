@@ -10,11 +10,14 @@
 
 <script>
   import { onDestroy } from 'svelte'
+  import { useDice, diceMotion } from '../stores/dice.js'
   import { character } from '../stores/character.js'
   import { t } from '../i18n/index.js'
   import { classTheme } from '../lib/classTheme.js'
   import ClassLandscape from './ui/ClassLandscape.svelte'
   import { dialogFocus } from './ui/dialogFocus.js'
+
+  const openDice = useDice()
 
   export let state
   export let notice
@@ -42,14 +45,15 @@
 
   function roll() {
     if (rolling) return
-    const n = Math.floor(Math.random() * 20) + 1
-    rolling = true
-    face = n
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    timer = setTimeout(() => {
-      rolling = false
-      resolve(n)
-    }, reduced ? 0 : 780)
+    openDice({ kind: 'death', onResult: ({ natural, total, survivor }) => {
+      face = natural
+      const animate = $diceMotion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      rolling = animate
+      timer = setTimeout(() => {
+        rolling = false
+        resolve(natural, total, survivor)
+      }, animate ? 780 : 0)
+    } })
   }
 
   function manual(n) {

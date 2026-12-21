@@ -121,7 +121,7 @@
           <div class="weapons">
             {#each attack.weapons as w (w.id)}
               {@const damage = w.damage + (!w.melee && w.throwing ? w.throwing.bonus : 0)}
-              <button class="btn strike keep-label" disabled={!turn || !!attack.reason} on:click={() => select(attack, w.id)}>
+              <button class="btn strike keep-label" disabled={!!attack.reason} on:click={() => select(attack, w.id)}>
                 <RuleIcon type={w.icon} />
                 <span>{w.name}
                   {#if w.mastery}<small>{w.mastery}</small>{/if}
@@ -131,7 +131,7 @@
                   {#if w.throwing}<small>{w.melee ? $t('turn.melee') + ' / ' : ''}{$t('turn.throw')} · ×{w.qty}</small>{/if}
                   {#if w.supply}<small>{w.supply.name} ×{w.supply.remaining}</small>{/if}
                 </span>
-                <strong>{formatMod(w.hit)} · {w.dice}{damage ? formatMod(damage) : ''}</strong>
+                <strong><RuleIcon type="dice" size={16} /> {formatMod(w.hit)} · {w.dice}{damage ? formatMod(damage) : ''}</strong>
               </button>
             {/each}
             {#each attack.empty as w (w.id)}
@@ -140,8 +140,8 @@
                 <span>{w.name}<small>{w.blocked ? $t('turn.reasons.' + w.blocked) : format($t('turn.noAmmo'), { name: w.supply.name })}</small></span>
               </button>
             {/each}
-            <button class="btn strike keep-label" disabled={!turn || !!attack.reason} on:click={() => select(attack, 'unarmed')}>
-              <RuleIcon type="class" /> {$t('turn.unarmed')}
+            <button class="btn strike keep-label" disabled={!!attack.reason} on:click={() => select(attack, 'unarmed')}>
+              <RuleIcon type="dice" /> {$t('turn.unarmed')}
             </button>
             {#if attack.reloading.length}
               <small>{format($t('turn.reloading'), { names: attack.reloading.join(', ') })}</small>

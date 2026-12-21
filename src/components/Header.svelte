@@ -1,4 +1,5 @@
 <script>
+  import { useDice } from '../stores/dice.js'
   import { combatArmorClass } from '../lib/combatState.js'
   import { character, updateCharacter, exportCharacterJson } from '../stores/character.js'
   import { characterLabel } from '../lib/characterCatalog.js'
@@ -21,6 +22,8 @@
   import { lifeState } from '../lib/health.js'
   import HpBar from './ui/HpBar.svelte'
   import LevelUpModal from './popups/LevelUpModal.svelte'
+
+  const openDice = useDice()
 
   export let compact = false
   export let blockLevelUp = false
@@ -121,9 +124,14 @@
         <span class="stat-value">{combatArmorClass(c)} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.ac')}</span>
       </button>
       <div class="stat"><span class="stat-value">+{pb}</span><span class="stat-label">{$t('header.proficiencyBonus')}</span></div>
-      <button type="button" class="stat" aria-haspopup="dialog" on:click={() => editingStats = true}>
-        <span class="stat-value">{formatMod(getInitiative(c))} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.initiative')}</span>
-      </button>
+      <div class="stat initiative">
+        <button type="button" aria-haspopup="dialog" on:click={() => openDice({ kind: 'initiative' })}>
+          <span class="stat-value">{formatMod(getInitiative(c))} <RuleIcon type="dice" size={16} /></span>
+          <span class="stat-label">{$t('combat.initiative')}</span>
+        </button>
+        <button type="button" class="edit-init" aria-label={$t('common.edit') + ' · ' + $t('combat.initiative')}
+          aria-haspopup="dialog" on:click={() => editingStats = true}><RuleIcon type="edit" size={14} /></button>
+      </div>
       <div class="stat"><span class="stat-value">{passivePerception}</span><span class="stat-label">{$t('abilities.passivePerception')}</span></div>
       <button type="button" class="stat" aria-haspopup="dialog" on:click={() => editingStats = true}>
         <span class="stat-value">{formatDistance(c.speed, $distanceUnit)} <RuleIcon type="edit" size={13} /></span><span class="stat-label">{$t('combat.speed')}</span>
@@ -202,6 +210,10 @@
   .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; padding: 14px 4px; }
   .stats > :not(:nth-child(3n+1)) { border-left: 1px solid var(--border); }
   .stat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding-inline: 5px; text-align: center; overflow-wrap: anywhere; }
+  .initiative { flex-direction: row; padding: 0; gap: 0; }
+  .initiative button { display: grid; gap: 3px; align-content: center; cursor: pointer; border: 0; background: none; color: var(--ink); padding: 0; min-height: 44px; }
+  .initiative button:hover { background: var(--selected-bg); }
+  .edit-init { min-width: 24px; justify-content: center; }
   button.stat { cursor: pointer; background: transparent; border: 0; min-height: 44px; }
   button.stat:hover { background: var(--selected-bg); }
   .stat-value :global(svg), .rest :global(svg) { color: var(--ink); }

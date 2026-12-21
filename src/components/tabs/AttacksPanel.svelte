@@ -1,4 +1,6 @@
 <script>
+  import { useDice } from '../../stores/dice.js'
+  import { weaponRequest } from '../../lib/rollRules.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import CustomLabel from '../ui/CustomLabel.svelte'
   import Choice from '../ui/Choice.svelte'
@@ -19,6 +21,8 @@
   import ItemPicker from '../popups/ItemPicker.svelte'
   import Toggle from '../ui/Toggle.svelte'
   import AddActions from '../ui/AddActions.svelte'
+
+  const openDice = useDice()
 
   $: c = $character
   // Extra Attack family (Fighter 5/11/20, and any future feature granting it).
@@ -76,8 +80,14 @@
           <div class="meta">{abilityName(attack.ability)} · {attack.proficient ? $t('abilities.proficient') : $t('abilities.notProficient')}</div>
         </div>
         <div class="stats">
-          <div><strong>{formatMod(getAttackBonus(attack, c))}</strong><small>{$t('attacks.toHit')}</small></div>
-          <div><strong>{attack.damageDice}{damage ? formatMod(damage) : ''}</strong><small>{attack.damageType || $t('attacks.damage')}</small></div>
+          <button type="button" aria-haspopup="dialog" aria-label={$t('dice.attack') + ' · ' + name}
+            on:click={() => openDice(weaponRequest(attack))}>
+            <strong><RuleIcon type="dice" size={16} /> {formatMod(getAttackBonus(attack, c))}</strong><small>{$t('attacks.toHit')}</small>
+          </button>
+          <button type="button" aria-haspopup="dialog" aria-label={$t('dice.damage') + ' · ' + name}
+            on:click={() => openDice(weaponRequest(attack, true))}>
+            <strong><RuleIcon type="dice" size={16} /> {attack.damageDice}{damage ? formatMod(damage) : ''}</strong><small>{attack.damageType || $t('attacks.damage')}</small>
+          </button>
         </div>
       </div>
       <div class="properties">
@@ -135,10 +145,11 @@
   .name :global(.rule-link svg) { color: var(--ink); }
   .meta { font-size: 13px; margin-top: 2px; }
   .stats { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); font-variant-numeric: tabular-nums; align-items: center; }
-  .stats > div { display: grid; gap: 3px; padding: 3px 8px; text-align: center; }
-  .stats > div + div { border-left: 1px solid var(--border); }
+  .stats button:hover { background: var(--selected-bg); }
+  .stats button { border: 0; background: none; color: inherit; cursor: pointer; min-width: 0; min-height: 44px; display: grid; gap: 3px; padding: 3px 8px; text-align: center; }
+  .stats button + button { border-left: 1px solid var(--border); }
   .stats strong { font: 700 22px/1.2 var(--font-heading); }
-  .stats > div:first-child strong { color: var(--ink); }
+  .stats button:first-child strong { color: var(--ink); }
   .properties, article > p { padding-left: 62px; }
   .properties:empty { display: none; }
   .properties :global(.rule-link) { min-height: 30px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
@@ -167,7 +178,7 @@
     .attack-top { grid-template-columns: 42px minmax(0,1fr); gap: 10px; }
     .emblem { height: 42px; width: 42px; }
     .stats { grid-column: 1 / -1; padding-block: 6px; border-radius: var(--radius); background: var(--surface-2); }
-    .stats > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 6px; }
+    .stats button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 6px; }
     .stats strong { font-size: 18px; }
     .stats small { font-size: 12px; }
     .properties, article > p { padding-left: 0; }

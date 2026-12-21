@@ -1,4 +1,8 @@
 <script>
+  import { useDice } from '../../stores/dice.js'
+  import { character } from '../../stores/character.js'
+  import { attackInTurn, spellAttack } from '../../lib/rollRules.js'
+  import { rollDie } from '../../lib/dice.js'
   import SourceBadges from '../ui/SourceBadges.svelte'
   import Modal from '../ui/Modal.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
@@ -8,7 +12,10 @@
   import { distanceToFeet, feetToDistanceNumber, formatDistance } from '../../lib/distance.js'
   import { requiresConcentration } from '../../lib/concentration.js'
 
+  const openDice = useDice()
+
   export let concentration
+  export let preview = false
   export let option
   export let title
   export let view
@@ -41,16 +48,51 @@
   $: valid = (!option.weapons || chosen || (option.unarmed && weapon === 'unarmed'))
     && (!die || (Number.isInteger(roll) && roll >= 1 && roll <= die))
     && (!option.potion || roll == null || (Number.isInteger(roll) && roll >= 4 && roll <= 10))
-  const d4 = () => Math.floor(Math.random() * 4) + 1
+  let attackResult
+  let damageResult
+  $: selectedAttack = chosen || weapon === 'unarmed'
+    ? attackInTurn($character, chosen, option, thrown, twoHands) : null
+  $: resetResults(weapon, thrown, twoHands, chosenHand)
+  function resetResults() {
+    attackResult = damageResult = null
+  }
+  function attackRoll() {
+    const request = option.spell ? spellAttack($character, option.spell) : selectedAttack
+    openDice({ name: $t('turn.unarmed'), ...request, onResult: result => {
+      attackResult = result
+      damageResult = null
+    } })
+  }
+  function damageRoll(confirm = false) {
+    const request = option.spell ? { kind: 'spell', spell: option.spell, name: option.spell.name }
+      : { name: $t('turn.unarmed'), ...selectedAttack, kind: 'damage', type: chosen?.damageType }
+    openDice({ ...request, critical: attackResult?.critical || attackResult?.criticalOnHit,
+      confirmLabel: confirm ? $t('dice.confirmHit') : undefined,
+      skip: confirm ? () => submit({ hit: true }) : undefined,
+      onResult: result => {
+        damageResult = result
+        if (confirm) submit({ hit: true })
+      },
+    })
+  }
+  function logRoll(label, result) {
+    if (!result) return ''
+    return [label, result.formula, result.mode !== 'normal' && $t('dice.' + result.mode),
+      result.calculation + (result.clamped ? ' → ' : ' = ') + result.total, result.critical && $t('dice.critical')].filter(Boolean).join(' · ')
+  }
   $: hint = $t('turn.hints.' + id)
   const submit = (data = {}) => apply(id, { weapon, hand: initialHand ?? chosenHand, twoHands,
     mode: throwable ? (thrown ? 'throw' : 'melee') : undefined,
+    attackRoll: logRoll($t(option.spell ? 'dice.spellAttack' : 'dice.attack'), attackResult),
+    damageRoll: logRoll($t(option.spell ? 'dice.spell' : 'dice.damage'), damageResult),
     relentless, roll, ally, trigger, response, feet, amount, ...data })
 </script>
 
 <Modal {title} on:close={close}>
   <div class="prompt">
-    {#if hint !== 'turn.hints.' + id}
+    {#if preview}
+      <p>{$t('dice.preview')}</p>
+    {:else if hint !== 'turn.hints.' + id}
       <p>{format(hint, { step: distance(5), level: option.level, speed: distance(view.move.speed) })}</p>
     {:else if option.description}
       <p>{formatDistance(option.description, $distanceUnit)}</p>
@@ -107,12 +149,30 @@
       <label class="ally"><input type="checkbox" bind:checked={useBoth} />
         {$t('turn.hands.both')} · {chosen.versatile}</label>
     {/if}
-    {#if supply}
+    {#if supply && !preview}
       <strong class="supply" aria-live="polite">
         {thrown ? $t('inventory.equipped') : supply.name || $t(supply.charges ? 'turn.kitUses' : 'turn.inBag')} · {supply.remaining} → {supply.remaining - 1}
       </strong>
     {/if}
-    {#if option.operation}
+    {#if selectedAttack || option.spell}
+      <div class="pair rolls">
+        {#if selectedAttack || spellAttack($character, option.spell)}
+          <button type="button" class="btn keep-label" aria-haspopup="dialog" on:click={attackRoll}>
+            <RuleIcon type="dice" size={18} /> {$t(option.spell ? 'dice.spellAttack' : 'dice.attack')}
+            {#if attackResult}<b>{attackResult.total}</b>{/if}
+          </button>
+        {/if}
+        <button type="button" class="btn keep-label" aria-haspopup="dialog" on:click={() => damageRoll()}>
+          <RuleIcon type="dice" size={18} /> {$t(option.spell ? 'dice.spell' : 'dice.damage')}
+          {#if damageResult}<b>{damageResult.total}</b>{/if}
+        </button>
+      </div>
+      {#if attackResult?.critical}<strong>{$t('dice.critical')}</strong>
+      {:else if attackResult?.natural === 1}<strong>{$t('dice.miss')}</strong>{/if}
+    {/if}
+    {#if preview}
+      <button class="btn" on:click={close}>{$t('common.close')}</button>
+    {:else if option.operation}
       <p>{$t(option.handItem?.shield ? 'turn.hands.shield' : 'turn.pickupAction')}</p>
       {#if option.pickup}
         <strong class="supply">{$t('turn.inBag')} · {option.pickup.current} → {option.pickup.current + 1}</strong>
@@ -157,7 +217,7 @@
           <label>{format($t('levelUp.hpRollValue'), { die })}
             <input type="number" min="1" max={die} inputmode="numeric" bind:value={roll} />
           </label>
-          <button class="btn keep-label" on:click={() => roll = Math.floor(Math.random() * die) + 1}>
+          <button class="btn keep-label" on:click={() => roll = rollDie(die)}>
             <RuleIcon type="gem" /> {format($t('turn.roll'), { die })}
           </button>
         </div>
@@ -173,7 +233,7 @@
           <label>{$t('turn.potionRoll')}
             <input type="number" min="4" max="10" inputmode="numeric" placeholder="4–10" bind:value={roll} />
           </label>
-          <button class="btn keep-label" on:click={() => roll = d4() + d4() + 2}><RuleIcon type="gem" /> 2d4 + 2</button>
+          <button class="btn keep-label" on:click={() => roll = rollDie(4) + rollDie(4) + 2}><RuleIcon type="gem" /> 2d4 + 2</button>
         </div>
         <p>{$t('turn.potionHint')}</p>
       {/if}
@@ -184,7 +244,7 @@
         {#if id === 'precision_attack'}<p>{$t('turn.afterPrecision')}</p>{/if}
         <div class="pair">
           <button class="btn" disabled={!valid} on:click={() => submit({ hit: false })}>{$t('turn.miss')}</button>
-          <button class="btn btn-accent" disabled={!valid} on:click={() => submit({ hit: true })}>{$t('turn.hit')}</button>
+          <button class="btn btn-accent" disabled={!valid} on:click={() => selectedAttack && !damageResult ? damageRoll(true) : submit({ hit: true })}>{$t('turn.hit')}</button>
         </div>
       {:else if id === 'tactical_mind'}
         <div class="pair">
@@ -203,6 +263,8 @@
   .prompt, label { display: grid; min-width: 0; gap: 12px; }
   .prompt { grid-template-columns: minmax(0, 1fr); }
   p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-muted); }
+  .rolls button { flex-wrap: wrap; min-width: 0; height: 100%; padding-inline: 5px; }
+  .rolls b { font-size: 19px; }
   .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
   label { font-size: 14px; gap: 6px; }
   input { min-width: 0; min-height: 44px; font-size: 16px; }

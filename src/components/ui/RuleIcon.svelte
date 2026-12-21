@@ -1,5 +1,6 @@
 <script module>
   const paths = {
+    dice: 'M12 2 22 8v9l-10 5-10-5V8ZM2 8l10 1 10-1M12 2v7L6 17h12l-6-8m-6 8L2 8m16 9 4-9M6 17l6 5 6-5',
     expand: 'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
     compact: 'M10 4v6H4M20 10h-6V4M14 20v-6h6M4 14h6v6',
     undo: 'M9 5l-6 6 6 6M4 11h10a7 7 0 0 1 7 7v1',

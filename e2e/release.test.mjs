@@ -322,3 +322,131 @@ test('in modalità aereo il turno compatto riprende dalla fase salvata', async t
   assert.equal(await page.locator('.dock h2').innerText(), 'Turno 2')
   assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth))
 })
+
+async function physicalRoll(page, values, total) {
+  await button(page, 'Dadi fisici').click()
+  const fields = page.locator('.roller .inputs input')
+  assert.equal(await fields.count(), values.length)
+  for (const [i, value] of values.entries()) await fields.nth(i).fill(String(value))
+  await button(page, 'Calcola').click()
+  assert.equal(await page.locator('.roller .total').innerText(), String(total))
+}
+
+test('dadi offline su telefono, regole dello gnomo, condizioni e formule miste', async t => {
+  const { page, context, url } = await setup(t, mobile)
+  await page.goto(url)
+  await page.waitForFunction(() => navigator.serviceWorker.controller)
+  await context.setOffline(true)
+  await upload(page, 'Importa scheda', {
+    name: 'Runa', speciesId: 'gnome', abilities: { str: 8, wis: 14 },
+    conditions: ['poisoned'], skillOverrides: { athletics: { mode: 'bonus', value: 5 } },
+  })
+  await page.getByRole('button', { name: /^Tiro salvezza · Saggezza/ }).click()
+  const roller = page.locator('.roller')
+  await roller.getByText('Astuzia gnomesca').waitFor()
+  assert.equal(await button(page, 'Vantaggio').getAttribute('aria-pressed'), 'true')
+  await physicalRoll(page, [7, 16], 18)
+  assert.equal(await roller.locator('.discarded b').innerText(), '7')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Prova di caratteristica · Forza/ }).click()
+  await roller.getByText('Avvelenato').waitFor()
+  await physicalRoll(page, [17, 8], 7)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Prova di abilità · Atletica/ }).click()
+  await button(page, 'Normale').click()
+  await physicalRoll(page, [13], 18)
+  await page.keyboard.press('Escape')
+  await button(page, 'Dadi').click()
+  assert.equal(await roller.locator('.history').count(), 3)
+  await roller.getByLabel('Formula').fill('2d6 + 1d8 + 3')
+  await physicalRoll(page, [5, 6, 8], 22)
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth))
+  await page.keyboard.press('Escape')
+  await button(page, 'Combatt.').click()
+  await page.locator('.start').getByRole('button', { name: /Iniziativa/ }).click()
+  assert.equal(await button(page, 'Svantaggio').getAttribute('aria-pressed'), 'true')
+  await button(page, 'Lancia').click()
+  await roller.locator('.total').waitFor()
+  assert.equal(await roller.locator('.face').count(), 2)
+})
+
+test('in combattimento un critico raddoppia i dadi e consuma una sola freccia alla conferma', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Arciere', abilities: { dex: 16 },
+    equipment: [
+      { id: 'bow', name: 'Arco corto', ref: 'shortbow', qty: 1, equipped: true },
+      { id: 'ammo', name: 'Frecce', ref: 'arrows', qty: 2 },
+    ],
+  })
+  await button(page, 'Combatt.').click()
+  await button(page, 'Inizia combattimento').click()
+  const bow = page.locator('.strike').filter({ hasText: /Arco corto/i }).first()
+  await bow.click()
+  await button(page, 'Tiro per colpire').click()
+  await physicalRoll(page, [20], 23)
+  await button(page, 'Usa risultato').click()
+  await button(page, 'Colpito').click()
+  await physicalRoll(page, [5, 6], 14)
+  assert.match(await bow.innerText(), /×2/)
+  await button(page, 'Conferma colpo').click()
+  await page.locator('.last').filter({ hasText: /Danni.*14/ }).waitFor()
+  assert.match(await page.locator('.last').innerText(), /2 → 1/)
+  await page.locator('.dock').getByRole('button', { name: /Annulla/ }).first().click()
+  assert.match(await bow.innerText(), /×2/)
+})
+
+test('circostanze, regole bloccanti, magie e armi versatili prima del turno', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Luce', speciesId: 'elf', conditions: ['blinded'], abilities: { int: 16, str: 14 },
+    spellcasting: { ability: 'int', spells: [{ id: 'flame', name: 'Scintilla', level: 0, description: '1d10 o 2d10' }] },
+    equipment: [{ id: 'sword', name: 'Spada lunga', ref: 'longsword', qty: 1, equipped: true }],
+  })
+  const roller = page.locator('.roller')
+  await page.getByRole('button', { name: /^Tiro salvezza · Saggezza/ }).click()
+  await roller.getByLabel(/Contro Affascinato/).check()
+  assert.equal(await button(page, 'Vantaggio').getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /^Prova di abilità · Percezione/ }).click()
+  await roller.getByLabel(/richiede la vista/).check()
+  await roller.locator('.formula').filter({ hasText: 'Fallimento automatico' }).waitFor()
+  assert.equal(await button(page, 'Lancia').count(), 0)
+  await page.keyboard.press('Escape')
+  await button(page, 'Incantesimi').click()
+  await button(page, 'Attacco magico +5').click()
+  await roller.getByText('Condizioni del bersaglio').click()
+  await button(roller, 'Prono').click()
+  await roller.getByLabel(/Entro 1[.,]5 m/).check()
+  await roller.getByText('Vantaggio e svantaggio si annullano.').waitFor()
+  await button(roller, 'Prono').click()
+  await physicalRoll(page, [5, 15], 10)
+  await page.keyboard.press('Escape')
+  await button(page, 'Dadi incantesimo · Scintilla').click()
+  await button(page, '2d10').click()
+  await physicalRoll(page, [7, 8], 15)
+  await page.keyboard.press('Escape')
+  await button(page, 'Combattimento').click()
+  await page.locator('.strike').filter({ hasText: 'Spada lunga' }).click()
+  await page.getByLabel(/A due mani · 1d10/).check()
+  await button(page, 'Danni').click()
+  await physicalRoll(page, [10], 12)
+  await button(page, 'Usa risultato').click()
+  assert.equal(await button(page, 'Colpito').count(), 0)
+  await page.keyboard.press('Escape')
+  await button(page, 'Inizia combattimento').waitFor()
+})
+
+test('salvezza contro morte con vantaggio e 18 del campione', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Roccia', hp: { current: 0, max: 100 }, features: [{ id: 'champion__survivor', name: 'Sopravvissuto' }],
+  })
+  await button(page, 'Tira d20').click()
+  await physicalRoll(page, [1, 18], 18)
+  await button(page, 'Usa risultato').click()
+  await page.locator('.hp-row .hp-text').filter({ hasText: /1\s*\/\s*100/ }).waitFor()
+})

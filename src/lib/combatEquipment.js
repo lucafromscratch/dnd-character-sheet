@@ -115,7 +115,7 @@ export function attackChoices(c, equipment, styles) {
       }
     }
     return {
-      id: a.id, name: a.name, icon: attackIcon(a), qty, sourceId, lightStillOut, dice: a.damageDice,
+      id: a.id, profile: a, name: a.name, icon: attackIcon(a), qty, sourceId, lightStillOut, dice: a.damageDice,
       held, drawThrow, blocked, twoHands, versatile, crossbow, throwing, throws,
       supply: weaponSupply(c.equipment, weapon?.id ?? a.baseWeaponId ?? a.weaponId),
       loading: weapon ? weapon.properties.some(p => p.id === 'loading') : /\b(ricarica|loading)\b/i.test(a.properties),

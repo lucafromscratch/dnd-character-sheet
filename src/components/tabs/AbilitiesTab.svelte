@@ -1,4 +1,5 @@
 <script>
+  import { useDice } from '../../stores/dice.js'
   import WeaponTrainingPanel from './WeaponTrainingPanel.svelte'
   import Choice from '../ui/Choice.svelte'
   import { character, updateCharacter, updateField } from '../../stores/character.js'
@@ -7,6 +8,8 @@
   import { t, abilityName, skillName, gameDataSourceName, locale } from '../../i18n/index.js'
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
+
+  const openDice = useDice()
 
   $: c = $character
   $: skillsByAbility = ABILITIES.reduce((acc, ab) => {
@@ -84,19 +87,24 @@
             <span class="ability-score" title={$t('abilities.score')}>
               <span class="visually-hidden">{$t('abilities.score')}</span>{c.abilities[ab.id]}
             </span>
-            <span class="ability-mod" title={$t('abilities.modifier')}>
+            <button type="button" class="ability-mod rollable" aria-haspopup="dialog"
+              aria-label={$t('dice.ability') + ' · ' + abilityLabel + ' ' + formatMod(abilityMod(c.abilities[ab.id]))}
+              on:click={() => openDice({ kind: 'ability', ability: ab.id, name: abilityLabel })}>
+              <span class="die-mark"><RuleIcon type="dice" size={14} /></span>
               <svg aria-hidden="true" viewBox="0 0 52 54">
                 <path d="M26 2Q35 6 50 6V25Q50 42 26 52Q2 42 2 25V6Q17 6 26 2Z" />
               </svg>
               <span class="visually-hidden">{$t('abilities.modifier')}</span>{formatMod(abilityMod(c.abilities[ab.id]))}
-            </span>
-            <span class="saving-display" class:proficient title={$t('abilities.savingThrow')}>
+            </button>
+            <button type="button" class="saving-display rollable" class:proficient aria-haspopup="dialog"
+              aria-label={$t('dice.save') + ' · ' + abilityLabel + ' ' + savingThrow + ' · ' + $t(proficient ? 'abilities.proficient' : 'abilities.notProficient')}
+              on:click={() => openDice({ kind: 'save', ability: ab.id, name: abilityLabel })}>
               <span class="saving-dot" class:filled={proficient} aria-hidden="true"></span>
               <span class="visually-hidden">{proficient ? $t('abilities.proficient') : $t('abilities.notProficient')}</span>
               <span class="save-label">{$t('abilities.savingThrow')}</span>
               <span class="save-short" aria-hidden="true">{$t('abilities.savingThrowShort')}</span>
-              <strong>{savingThrow}</strong>
-            </span>
+              <strong>{savingThrow}</strong><RuleIcon type="dice" size={15} />
+            </button>
           {/if}
         </div>
       {/each}
@@ -154,7 +162,11 @@
                   {/if}
                 </div>
               {:else}
-                <span class="skill-mod">{formatMod(mod)}</span>
+                <button type="button" class="skill-mod rollable" aria-haspopup="dialog"
+                  aria-label={$t('dice.skill') + ' · ' + skillLabel + ' ' + formatMod(mod)}
+                  on:click={() => openDice({ kind: 'skill', ability: ab.id, skill: skill.id, name: skillLabel })}>
+                  <RuleIcon type="dice" size={16} /> {formatMod(mod)}
+                </button>
               {/if}
             </div>
           {/each}
@@ -182,6 +194,12 @@
   .stat-panel > p { margin: 8px 0; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+  .rollable { border: 0; cursor: pointer; color: var(--ink); background: transparent; padding: 0; font: inherit; }
+  .rollable:hover { background: var(--selected-bg); }
+  .die-mark { position: absolute; top: -4px; right: -3px; display: grid; background: var(--surface); border-radius: 50%; }
+  button.skill-mod { display: flex; gap: 6px; justify-content: center; align-items: center; min-width: 62px; min-height: 36px; }
+  button.saving-display { min-height: 34px; justify-self: start; text-align: left; }
+  @media (max-width: 1139px) { button.saving-display { justify-self: center; } }
   .ability-list { display: grid; }
   .ability-row {
     display: grid; align-items: center; grid-template-columns: 36px minmax(0, 1fr) auto 54px;
