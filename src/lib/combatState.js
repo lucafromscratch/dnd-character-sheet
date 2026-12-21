@@ -1,5 +1,7 @@
 import { normalizeAmmoSpent, normalizeThrownWeapons } from './combatSupplies.js'
 
+export const incapacitating = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']
+
 // Supplies to recover belong to the encounter. Attack triggers reset each turn.
 export function newTurn(turn = 1, { ammoSpent = [], thrownWeapons = [] } = {}) {
   return {

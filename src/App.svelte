@@ -1,6 +1,7 @@
 <script>
-  import { setContext } from 'svelte'
-  import { character, closeCharacter, exportCharacterJson, retrySave, saveAsCopy, saveStatus } from './stores/character.js'
+  import { setContext, onDestroy } from 'svelte'
+  import { character, updateCharacter, closeCharacter, exportCharacterJson, retrySave, saveAsCopy, saveStatus } from './stores/character.js'
+  import { createCombatSession } from './stores/combatSession.js'
   import { askConfirm, showNotice } from './stores/dialog.js'
   import { isCaster } from './lib/dndCalc.js'
   import { inspectCharacterCatalog } from './lib/characterCatalog.js'
@@ -30,12 +31,17 @@
   let wizardLoadError = false
   // Sezione attiva: una scheda del personaggio (abilities, combat, spells, features, inventory, biography),
   // oppure il diario (notes) o il manuale (encyclopedia).
-  let active = 'abilities'
+  const session = createCombatSession(character, updateCharacter)
+  onDestroy(session.destroy)
+  $: active = $session.tab
+  $: compact = active === 'combat' && !!$character?.combat && $session.compact
+  let navHeight = 57
+  let warningHeight = 0
   let health
   let inScene = false
 
   function selectTab(id) {
-    active = id
+    session.selectTab(id)
     window.scrollTo({ top: 0 })
   }
 
@@ -67,7 +73,6 @@
       if (!await askConfirm($t('archive.confirmDiscard'), { confirmLabel: $t('archive.discard') })) return
       if (!await closeCharacter(true)) return
     }
-    active = 'abilities'
     window.scrollTo({ top: 0 })
   }
 
@@ -75,7 +80,7 @@
   $: catalogStatus = c && inspectCharacterCatalog(c)
   $: showSpells = c && (isCaster(c) || c.spellcasting.spells.length > 0)
   // Se la scheda Magia sparisce (es. il personaggio non lancia più incantesimi) si torna alle caratteristiche.
-  $: if (!showSpells && active === 'spells') active = 'abilities'
+  $: if (!showSpells && active === 'spells') session.selectTab('abilities')
 
   $: primary = [
     { id: 'abilities', label: $t('abilities.title'), short: $t('nav.short.abilities') },
@@ -112,7 +117,7 @@
     <Home on:startWizard={handleStartWizard} />
   {:else}
     {#if unsaved}
-      <aside class="save-warning no-print" role="alert">
+      <aside class="save-warning no-print" bind:offsetHeight={warningHeight} role="alert">
         <span>{$t('archive.' + $saveStatus)}</span>
         {#if $saveStatus === 'conflict'}
           <button class="btn" on:click={() => saveAsCopy(format($t('archive.copyName'), { name: c.name || $t('common.unnamed') }))}>{$t('archive.asCopy')}</button>
@@ -123,8 +128,9 @@
         <button class="btn btn-danger" on:click={handleHome}>{$t('archive.discard')}</button>
       </aside>
     {/if}
-    <div class="app-shell" inert={inScene}>
-      <AppNav {primary} {secondary} {active} onSelect={selectTab} onHome={handleHome} />
+    <div class="app-shell" class:compact style:--nav-height={navHeight + 'px'}
+      style:--warning-height={(unsaved ? warningHeight : 0) + 'px'} inert={inScene}>
+      <AppNav bind:navHeight {primary} {secondary} {active} onSelect={selectTab} onHome={handleHome} />
       <div class="shell-main">
         {#if active === 'encyclopedia'}
           <h1 class="section-heading font-heading">{$t('appSection.encyclopedia')}</h1>
@@ -135,11 +141,11 @@
           {#if catalogStatus.missing.length}
             <div class="no-print"><MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} /></div>
           {/if}
-          <Header blockLevelUp={catalogStatus.blockLevelUp} {inScene} onOpenHp={() => health.openHp()} />
+          <Header {compact} blockLevelUp={catalogStatus.blockLevelUp} {inScene} onOpenHp={() => health.openHp()} />
           <div class="screen-only tab-content">
             {#if active === 'abilities'}<AbilitiesTab />
-            {:else if active === 'combat'}<CombatTab />
-            {:else if active === 'spells'}<SpellsTab />
+            {:else if active === 'combat'}<CombatTab {session} onOpenHp={() => health.openHp()} onCheck={() => health.openCheck()} />
+            {:else if active === 'spells'}<SpellsTab onCheck={() => health.openCheck()} />
             {:else if active === 'inventory'}<InventoryTab />
             {:else if active === 'features'}<FeaturesTab />
             {:else if active === 'biography'}<BiographyTab />
@@ -152,7 +158,7 @@
       </div>
     </div>
     {#key c.meta.id}
-      <HealthControls bind:this={health} bind:inScene onHome={handleHome} />
+      <HealthControls {compact} {navHeight} bind:this={health} bind:inScene onHome={handleHome} />
     {/key}
   {/if}
 </main>
@@ -180,6 +186,11 @@
   }
   .shell-main {
     width: 100%; min-width: 0; max-width: 1280px; margin: 0 auto; padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .compact .tab-content { padding-top: 0; }
+  .compact .shell-main { padding-top: 0; }
+  @media (max-width: 559px), (max-width: 699px) and (min-height: 481px) {
+    .compact .shell-main { padding-bottom: calc(var(--nav-height) + 82px); }
   }
   .wizard-host { min-height: 100dvh; }
   .host-message { padding: 24px; text-align: center; }

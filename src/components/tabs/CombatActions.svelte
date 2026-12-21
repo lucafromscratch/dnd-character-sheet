@@ -1,9 +1,11 @@
 <script>
+  import { normalizeSearch } from '../ui/selection.js'
   import { t, format } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
   import { formatMod } from '../../lib/dndCalc.js'
   import { customReference } from '../../lib/catalogChoices.js'
+  import { requiresConcentration } from '../../lib/concentration.js'
   import { superiority } from '../../lib/combatOptions.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import SourceBadges from '../ui/SourceBadges.svelte'
@@ -13,6 +15,10 @@
   export let view
   export let select
   export let label
+  export let panel = ''
+  export let session
+  let query = ''
+  $: search = normalizeSearch(query)
 
   const sections = [
     { group: 'action', icon: 'sword' }, { group: 'bonus', icon: 'feat' },
@@ -21,7 +27,8 @@
   const afterAttack = { group: 'followUp', icon: 'target' }
   $: actions = view.options.filter(o => !o.handItem)
   $: hasFollowUp = actions.some(o => o.group === 'followUp' && !o.reason)
-  $: ordered = hasFollowUp ? [afterAttack, ...sections] : [...sections, afterAttack]
+  $: ordered = (hasFollowUp ? [afterAttack, ...sections] : [...sections, afterAttack])
+    .filter(s => !panel || panel === s.group || (s === afterAttack && (hasFollowUp || panel === 'special')))
 
   // An action can be spent while attacks in that action are still available.
   function remaining(rows, state, actions) {
@@ -35,6 +42,11 @@
 
   function note(o, tr, unit, state) {
     if (o.reason) return tr('turn.reasons.' + o.reason)
+    if (o.spell && panel) {
+      const spell = o.spell
+      return [spell.level ? spell.level + '°' : tr('spells.cantrip'),
+        requiresConcentration(spell) && tr('spells.concentrationLabel')].filter(Boolean).join(' · ')
+    }
     if (o.pickup) return format(tr('turn.throwCount'), { n: o.pickup.used }) + ' · ' + tr('turn.pickupTiming.' + o.timing)
     if (o.id === 'interact') return tr('turn.hands.interactHint')
     if (o.item) {
@@ -64,19 +76,41 @@
     ? customReference('spells', o.spell.customRef) : { type: 'spell', id: o.spell.catalogId }
 </script>
 
-<div class="options">
+<div class="options" class:compact={!!panel}>
   {#each ordered as section (section.group)}
     {@const group = section.group}
     {@const category = actions.filter(o => o.group === group && (!turn?.waiting || group === 'reaction' || o.offTurn))}
-    {@const rows = remaining(category, turn, view.actions)}
+    {@const unspent = remaining(category, turn, view.actions)}
+    {@const count = unspent.filter(o => o.spell).length}
+    {@const filter = panel === group && count >= 3 && count < unspent.length}
+    {@const magic = filter && $session.spells}
+    {@const rows = !filter ? unspent : magic
+      ? unspent.filter(o => o.spell && normalizeSearch(o.name).includes(search))
+      : unspent.filter(o => !o.spell)}
     {@const attack = rows.find(o => o.id === 'attack')}
     {@const followUp = group === 'followUp' && hasFollowUp}
     {#if category.length}
       <section class="category" class:followUp aria-label={$t('turn.' + group)}>
-        <h3><RuleIcon type={section.icon} size={18} /> {$t('turn.' + group)}
-          {#if !rows.length}<small>{$t('turn.reasons.spent')}</small>
-          {:else if attack}<small>{$t('turn.names.attack')} · {format($t('turn.attacks'), { n: view.attackCount })}</small>{/if}
-        </h3>
+        {#if !filter}
+          <h3><RuleIcon type={section.icon} size={18} /> {$t('turn.' + group)}
+            {#if !unspent.length}<small>{$t('turn.reasons.spent')}</small>
+            {:else if attack}<small>{$t('turn.names.attack')} · {format($t('turn.attacks'), { n: view.attackCount })}</small>{/if}
+          </h3>
+        {:else}
+          <div class="filters" role="group" aria-label={$t('turn.' + group)}>
+            <button type="button" aria-pressed={!magic} on:click={() => session.selectPanel(panel)}>
+              <RuleIcon type={section.icon} size={16} /> {$t('turn.otherOptions')}
+              {#if group === 'action' && view.attackCount > 1} · {format($t('turn.attacks'), { n: view.attackCount })}{/if}
+            </button>
+            <button type="button" class="magic" aria-pressed={magic} on:click={() => session.selectPanel(panel, true)}>
+              <RuleIcon type="spell" size={16} /> {$t('spells.spellList')} · {count}
+            </button>
+          </div>
+          {#if magic}
+            <input type="search" aria-label={$t('wizard.searchSpells')} placeholder={$t('wizard.searchSpells')} bind:value={query} />
+            {#if !rows.length}<p role="status">{$t('common.noOptions')}</p>{/if}
+          {/if}
+        {/if}
         {#if followUp && rows.filter(o => o.mastery).length > 1}
           <p class="limit">{$t('turn.chooseMastery')}</p>
         {/if}
@@ -146,6 +180,23 @@
 
 <style>
   .options, .choices, .weapons { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .compact .category { border-top: 0; padding-top: 0; }
+  .compact .category:first-child h3 { margin-bottom: 5px; }
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); margin-bottom: 8px; gap: 4px; }
+  .filters button { display: flex; align-items: center; gap: 6px; justify-content: center; padding: 4px; min-height: 44px;
+    background: transparent; color: var(--text-muted); cursor: pointer; font: 650 13px var(--font-body);
+    border: 0; border-bottom: 2px solid var(--border); }
+  .filters button[aria-pressed=true] { border-color: var(--ink); color: var(--ink); }
+  input[type=search] { width: 100%; min-height: 44px; margin-bottom: 8px; font-size: 16px; }
+  .compact .followUp { background: var(--selected-bg); padding: 10px; border-radius: var(--radius); }
+  .compact .strike { min-height: 46px; }
+  .compact .strike strong { flex: 0 1 auto; min-width: 62px; }
+  .compact .strike span { min-width: 0; }
+  @container (min-width: 685px) {
+    .compact.options { grid-template-columns: minmax(0, 1fr); }
+    .compact .category:has(.weapons) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); column-gap: 18px; align-items: start; }
+    .compact .category:has(.weapons) h3, .filters { grid-column: 1 / -1; }
+  }
   .options { margin-top: 14px; }
   .category { border-top: 1px solid var(--border); padding-top: 10px; }
   .followUp { grid-column: 1 / -1; }

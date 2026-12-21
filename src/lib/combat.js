@@ -4,6 +4,7 @@ import { finishCombat, putWeaponOnGround, recordShot, spendSupply } from './comb
 import { changeHand, handSides } from './combatHands.js'
 import { combatEquipment } from './combatEquipment.js'
 import { setHitPoints } from './health.js'
+import { requiresConcentration } from './concentration.js'
 import { getSpent } from './resources.js'
 
 const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
@@ -158,6 +159,9 @@ export function combatPatch(c, id, input = {}) {
   if (row.spell) {
     const way = row.ways.find(w => w.key === input.payment)
     if (!way) return null
+    if (requiresConcentration(row.spell)) {
+      patch.concentration = { id: row.spell.id, name: row.spell.name, checks: [] }
+    }
     if (way.pool) resource = way.pool
     if (way.level) {
       const slots = c.spellcasting.slots

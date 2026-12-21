@@ -3,7 +3,8 @@ import { v4 as uuidv4 } from 'uuid'
 import { migrateLegacyCharacter } from './legacyMigration.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
 import { withCatalogReferences } from './characterCatalog.js'
-import { normalizeCombat } from './combatState.js'
+import { normalizeConcentration } from './concentration.js'
+import { normalizeCombat, incapacitating } from './combatState.js'
 import { isPortrait, isPortraitOriginal, portraitFrame } from './portrait.js'
 
 export const defaultCharacter = () => ({
@@ -45,6 +46,7 @@ export const defaultCharacter = () => ({
   exhaustion: 0,
   conditions: [],
   combat: null,
+  concentration: null,
   hands: null, // null infers an initial grip from equipped items on older sheets
 
   // { id, name, ability, proficient, extraBonus, damageDice, extraDamageBonus, damageType, range, properties, mastery, notes }
@@ -122,6 +124,8 @@ export function normalizeCharacter(value) {
     'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
     if (!Array.isArray(merged[key])) merged[key] = []
   }
+  merged.concentration = merged.hp.current > 0 && !merged.conditions.some(id => incapacitating.includes(id))
+    ? normalizeConcentration(value.concentration) : null
   merged.acMode = value.acMode === 'automatic' || (
     value.acMode !== 'manual' && Number(merged.ac) === calculateCharacterArmorClass(merged)
   ) ? 'automatic' : 'manual'

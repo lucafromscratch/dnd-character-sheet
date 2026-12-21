@@ -6,7 +6,9 @@
   import { formatMod } from '../../lib/dndCalc.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { distanceToFeet, feetToDistanceNumber, formatDistance } from '../../lib/distance.js'
+  import { requiresConcentration } from '../../lib/concentration.js'
 
+  export let concentration
   export let option
   export let title
   export let view
@@ -125,6 +127,9 @@
       </button>
     {:else if option.spell}
       <p>{option.spell.castingTime} · {formatDistance(option.spell.range, $distanceUnit)}</p>
+      {#if requiresConcentration(option.spell)}
+        <strong>{concentration ? format($t('turn.replaceFocus'), { name: concentration.name }) : $t('turn.needsFocus')}</strong>
+      {/if}
       {#each option.ways as payment}
         <button class="btn" on:click={() => submit({ payment: payment.key })}>
           {#if payment.key === 'free'}{$t('turn.freeCasts')}

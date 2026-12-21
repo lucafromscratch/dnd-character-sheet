@@ -2,14 +2,18 @@
   import { onDestroy } from 'svelte'
   import { character, updateCharacter } from '../stores/character.js'
   import { lifeState, resolveDeathSave, setHitPoints, setMaxHitPoints, stabilize, takeDamage } from '../lib/health.js'
+  import { concentrationDC, resolveConcentration } from '../lib/concentration.js'
   import { t, format } from '../i18n/index.js'
   import DeathScene from './DeathScene.svelte'
   import Modal from './ui/Modal.svelte'
   import HpBar from './ui/HpBar.svelte'
   import Toggle from './ui/Toggle.svelte'
 
+  export let compact = false
+  export let navHeight
   export let inScene = false
   export let onHome
+  let checking = false
   let dismissed = false
   let editing = false
   let maximum
@@ -41,6 +45,17 @@
     editing = true
   }
 
+  export function openCheck() {
+    if (c.concentration?.checks.length) checking = true
+  }
+
+  function confirmCheck(maintained) {
+    const patch = resolveConcentration(c.concentration, maintained)
+    if (!patch) return
+    checking = !!patch.concentration?.checks.length
+    updateCharacter(patch)
+  }
+
   function report(message) {
     clearTimeout(timer)
     notice = message
@@ -51,7 +66,9 @@
     editing = false
     const next = fingerprint({ ...c, ...patch })
     if (next === fingerprint(c)) return
-    history = [...history.slice(-9), { hp: c.hp, deathSaves: c.deathSaves }]
+    const previous = { hp: c.hp, deathSaves: c.deathSaves }
+    const focus = 'concentration' in patch ? { before: c.concentration, after: patch.concentration } : null
+    history = [...history.slice(-9), { previous, focus }]
     expected = next
     dismissed = false
     updateCharacter(patch)
@@ -60,12 +77,15 @@
 
   function undo() {
     if (!history.length) return
-    const previous = history.at(-1)
+    const { previous, focus } = history.at(-1)
+    // A later spell or a resolved check is independent of this HP correction.
+    const restore = focus && JSON.stringify(c.concentration) === JSON.stringify(focus.after)
+    checking = false
     history = history.slice(0, -1)
     expected = fingerprint(previous)
     editing = false
     dismissed = false
-    updateCharacter(previous)
+    updateCharacter(restore ? { ...previous, concentration: focus.before } : previous)
     report($t('combat.undone'))
   }
 
@@ -78,6 +98,7 @@
     if (temp) message = current ? format($t('combat.damageSplit'), { temp, current }) : format($t('combat.tempDamageAbsorbed'), { amount: temp })
     if (c.hp.current === 0 && amount > temp) message = format($t('combat.deathSaveDamage'), { count: critical ? 2 : 1 })
     apply(patch, message)
+    checking = !!patch.concentration?.checks.length
   }
 
   function resolve(roll) {
@@ -97,10 +118,26 @@
   <DeathScene {state} {notice} {resolve} {undo} canUndo={history.length > 0} {onHome}
     onStable={() => apply(stabilize(), $t('combat.stabilized'))} onHp={openHp}
     onDismiss={() => { dismissed = true; notice = '' }} />
-{:else if notice}
-  <div class="feedback no-print" role="status">{notice}
+{:else if notice && !checking}
+  <div class="feedback no-print" class:compact style:--nav-height={navHeight + 'px'} role="status">{notice}
     {#if history.length}<button type="button" on:click={undo}>{$t('combat.undo')}</button>{/if}
   </div>
+{/if}
+
+{#if checking && c?.concentration?.checks.length && !inScene}
+  {@const effect = c.concentration}
+  {@const damage = effect.checks[0]}
+  <Modal title={$t('turn.focus')} on:close={() => checking = false}>
+    <strong>{effect.name}</strong>
+    <p>{format($t('turn.checkDamage'), { damage })}</p>
+    <p class="dc">{format($t('turn.saveDC'), { dc: concentrationDC(damage) })}</p>
+    {#if effect.checks.length > 1}<p>{format($t('turn.checksLeft'), { count: effect.checks.length })}</p>{/if}
+    <div class="checks">
+      <button class="btn loss" on:click={() => confirmCheck(false)}>{$t('turn.lost')}</button>
+      <button class="btn btn-accent" on:click={() => confirmCheck(true)}>{$t('turn.maintained')}</button>
+      <button class="btn quiet" on:click={() => checking = false}>{$t('turn.later')}</button>
+    </div>
+  </Modal>
 {/if}
 
 {#if editing && c}
@@ -150,6 +187,12 @@
 {/if}
 
 <style>
+  .dc { font-weight: 700; color: var(--ink, var(--text)); }
+  .checks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .checks .quiet { grid-column: 1 / -1; }
+  @media (max-width: 559px), (max-width: 699px) and (min-height: 481px) {
+    .feedback.compact { bottom: calc(var(--nav-height) + 72px); }
+  }
   details { margin-top: 10px; }
   summary { cursor: pointer; color: var(--text-muted); padding: 8px; font-size: 13px; }
   .summary, .meta-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }

@@ -4,11 +4,10 @@ import { baseId } from './data/sourceIndex.js'
 import { customReference } from './catalogChoices.js'
 import { getAttacksPerAttackAction, getCharacterResourcePools, getSpent } from './resources.js'
 import { getSpellSlotTotals } from './spellcasting.js'
-import { movement, newTurn } from './combatState.js'
+import { movement, newTurn, incapacitating } from './combatState.js'
 import { addHandOptions } from './combatHands.js'
 
 export { superiority }
-const incapacitating = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']
 
 // Rules are attached to grants, not a single class or subclass on the sheet.
 // Other special actions can be added here without changing the turn controls.

@@ -22,6 +22,7 @@
   import HpBar from './ui/HpBar.svelte'
   import LevelUpModal from './popups/LevelUpModal.svelte'
 
+  export let compact = false
   export let blockLevelUp = false
   export let onOpenHp
   export let inScene
@@ -58,9 +59,9 @@
   const openLevelUp = () => { if (c && !blockLevelUp) showLevelUp = true }
 </script>
 {#if c}
-  <section class="hero card no-print" bind:this={hero}>
+  <section class="hero card no-print" hidden={compact} bind:this={hero}>
     <div class="banner" data-class={banner.id} style:--night={banner.night} style:--sky={banner.sky} style:--horizon={banner.horizon}>
-      {#if !inScene}<ClassLandscape scene={banner.id} />{/if}
+      {#if !inScene && !compact}<ClassLandscape scene={banner.id} />{/if}
       <button type="button" class="portrait" aria-label={portraitAction} title={portraitAction}
         aria-haspopup="dialog" on:click={() => editingPortrait = true}>
         <CharacterAvatar theme={banner} portrait={c.portrait} />
@@ -145,7 +146,7 @@
     </div>
   </section>
 
-  {#if showMini}
+  {#if showMini && !compact}
     <button type="button" class="mini-bar no-print" on:click={onOpenHp} aria-haspopup="dialog" aria-label={[$t('combat.hp'), hpText, stateLabel].join(' ')}>
       <span class="mini-name">{c.name || $t('common.unnamed')}</span>
       <span class="mini-hp"><HpBar hp={c.hp} mini />

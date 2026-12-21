@@ -313,7 +313,7 @@
   .row-item[aria-current="true"] small { color: var(--ink); }
   .row-item small { color: var(--text-muted); font: 600 12px var(--font-body); }
   .row-item span, .result span { font-size: 13px; color: var(--text-muted); }
-  .row-item strong, .row-item span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .row-item strong, .row-item span { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .search-results { padding: 18px; }
   h3 { margin: 20px 0 5px; font-size: 15px; color: var(--tone); }
   .result { border-top: 1px solid var(--line); border-radius: 0; }

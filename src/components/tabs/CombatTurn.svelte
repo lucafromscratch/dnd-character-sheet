@@ -1,13 +1,17 @@
 <script>
   import { tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
-  import { character, updateCharacter } from '../../stores/character.js'
+  import { character } from '../../stores/character.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
   import { combatOptions, superiority } from '../../lib/combatOptions.js'
-  import { canUndoCombat, combatChange } from '../../lib/combat.js'
+  import TurnBar from './TurnBar.svelte'
+  import CombatConditions from './CombatConditions.svelte'
+  import Concentration from './Concentration.svelte'
+  import Modal from '../ui/Modal.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
+  import { characterLabel } from '../../lib/characterCatalog.js'
   import { combatArmorClass } from '../../lib/combatState.js'
   import CombatEquipment from './CombatEquipment.svelte'
   import CombatHands from './CombatHands.svelte'
@@ -20,7 +24,11 @@
   const label = (o, tr) => o.handItem?.shield ? tr(o.side ? 'turn.hands.doff' : 'turn.hands.don')
     : o.operation ? tr('turn.names.' + o.operation) + ' · ' + (o.name || tr('common.unnamed'))
     : o.name || tr('turn.names.' + o.id)
-  let history = []
+  export let session
+  export let compact
+  export let onOpenHp
+  export let onCheck
+  let showLog = false
   let tracker
   let prompt = null
   let weapon = ''
@@ -30,29 +38,48 @@
   $: view = combatOptions(c)
   $: move = view.move
   $: dice = view.pools[superiority]
-  $: if (history.length && !canUndoCombat(c, history.at(-1))) history = []
+  $: panel = compact ? $session.panel : ''
+  $: conditions = [
+    ...c.conditions.map(id => characterLabel(c, 'conditions', id)),
+    ...(c.exhaustion > 0 ? [$t('combat.exhaustion') + ' ' + c.exhaustion] : []),
+  ]
+  $: main = !panel || ['action', 'bonus', 'reaction', 'special'].includes(panel)
+  $: hasFree = view.options.some(o => o.group === 'special' && !o.handItem && (!turn?.waiting || o.offTurn))
   $: activePrompt = prompt === 'correct' ? { id: prompt } : view.options.find(o => o.id === prompt && !o.reason)
 
-  async function start() {
-    apply('start')
+  async function reveal() {
     await tick()
-    // The equipment list folds up above the controls on small screens.
-    if (tracker?.getBoundingClientRect().top < 50) tracker.scrollIntoView({ block: 'start' })
+    if (compact) window.scrollTo({ top: 0 })
+    else tracker?.scrollIntoView({ block: 'start' })
+  }
+
+  function navigate(key) {
+    session.selectPanel(key)
+    reveal()
+  }
+
+  function toggleView() {
+    session.toggleCompact()
+    reveal()
+  }
+
+  let lastAdvance = -Infinity
+  function advance() {
+    // The same button changes meaning immediately. Ignore an accidental double tap.
+    const now = performance.now()
+    if (now - lastAdvance < 400) return
+    lastAdvance = now
+    apply(turn.waiting ? 'next' : 'end')
   }
 
   function apply(id, input) {
-    const change = combatChange(c, id, input)
     prompt = null
-    if (!change) return
-    history = !turn || id === 'finish' ? [] : [...history.slice(-39), change]
-    updateCharacter(change.patch)
+    if (!session.apply(id, input)) return
+    if (['start', 'next', 'end'].includes(id) || (compact && !['move', 'terrain', 'correct', 'stand'].includes(id))) reveal()
   }
 
   function undo() {
-    const last = history.at(-1)
-    if (!last || !canUndoCombat(c, last)) return
-    history = history.slice(0, -1)
-    updateCharacter(last.before)
+    if (session.undo() && compact) reveal()
   }
 
   function select(o, selected = '', side) {
@@ -83,13 +110,15 @@
   }
 </script>
 
-<CombatEquipment {view} {select} ac={combatArmorClass(c)} active={!!turn} />
+{#if turn && !compact}
+  <CombatEquipment {view} {select} ac={combatArmorClass(c)} active />
+{/if}
 
-<section class="card tracker no-print" bind:this={tracker} aria-label={$t('turn.title')}>
+<section class="card tracker no-print" class:compact bind:this={tracker} aria-label={$t('turn.title')}>
   {#if !turn}
     <div class="start">
       <div><h2><RuleIcon type="class" /> {$t('turn.title')}</h2><p>{$t('turn.intro')}</p></div>
-      <button class="btn btn-accent" on:click={start}>{$t('turn.start')}</button>
+      <button class="btn btn-accent" on:click={() => apply('start')}>{$t('turn.start')}</button>
     </div>
     {#if view.pools.action_surge && view.attacksPerAction > 1}
       <details class="surge">
@@ -99,22 +128,47 @@
         <p>{$t('turn.surgeRule')}</p>
       </details>
     {/if}
+    <Concentration {onCheck} />
+    <CombatEquipment {view} {select} ac={combatArmorClass(c)} active={false} />
   {:else}
-    <div class="top">
-      <h2><RuleIcon type="class" /> {format($t('turn.number'), { n: turn.turn })}</h2>
-      <button class="btn undo" disabled={!history.length} on:click={undo}>↶ {$t('combat.undo')}</button>
-      <button class="btn btn-accent" on:click={() => apply(turn.waiting ? 'next' : 'end')}>{$t(turn.waiting ? 'turn.next' : 'turn.end')}</button>
-    </div>
-    <div class="status" aria-live="polite">
-      {#each ['action', 'bonus', 'reaction'] as key}
-        {@const left = key === 'action' ? view.actions : Number(!turn[key])}
-        {@const open = !view.disabled && (key === 'reaction' || !turn.waiting) && left > 0}
-        <div class:open><span aria-hidden="true">{open ? '●' : '○'}</span> {$t('turn.' + key)}
-          {#if key === 'action'} {turn.waiting ? 0 : left}/{turn.surge ? 2 : 1}{/if}
-          <span class="sr-only">{$t(open ? 'turn.available' : 'turn.unavailable')}</span>
-        </div>
-      {/each}
-    </div>
+    {#if compact}
+      <TurnBar character={c} {view} {session} {navigate} {onOpenHp} {toggleView} {undo}
+        {advance} openLog={() => showLog = true} />
+    {:else}
+      <div class="top">
+        <h2><RuleIcon type="class" /> {format($t('turn.number'), { n: turn.turn })}</h2>
+        <button class="btn keep-label" on:click={toggleView}><RuleIcon type="compact" size={16} /> {$t('turn.compactView')}</button>
+        <button class="btn undo" disabled={!$session.canUndo} on:click={undo}>↶ {$t('combat.undo')}</button>
+        <button class="btn btn-accent" on:click={advance}>{$t(turn.waiting ? 'turn.next' : 'turn.end')}</button>
+      </div>
+      <div class="status" aria-live="polite">
+        {#each ['action', 'bonus', 'reaction'] as key}
+          {@const left = key === 'action' ? view.actions : Number(!turn[key])}
+          {@const open = !view.disabled && (key === 'reaction' || !turn.waiting) && (left > 0 || (key === 'action' && turn.attacks > 0))}
+          <button class:open disabled={turn.waiting && key !== 'reaction'} on:click={() => navigate(key)}><span aria-hidden="true">{open ? '●' : '○'}</span> {$t('turn.' + key)}
+            {#if key === 'action'} {turn.waiting ? 0 : left}/{turn.surge ? 2 : 1}{/if}
+            <span class="sr-only">{$t(open ? 'turn.available' : 'turn.unavailable')}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+    <Concentration {onCheck} />
+    {#if compact}
+      <div class="tools" role="group" aria-label={$t('turn.tools')}>
+        {#each ['hands', 'conditions', 'special'] as key}
+          <button type="button" aria-pressed={panel === key} aria-controls="turn-panel" on:click={() => navigate(key)}>
+            <RuleIcon type={key === 'hands' ? 'gear' : key === 'conditions' ? 'flag' : 'gem'} size={16} />
+            {$t(key === 'hands' ? 'turn.shortHands' : key === 'conditions' ? 'combat.conditions' : 'turn.special')}
+            {#if key === 'conditions' && conditions.length}<b>{conditions.length}</b>{/if}
+          </button>
+        {/each}
+      </div>
+      {#if conditions.length && panel !== 'conditions'}
+        <button class="effects" on:click={() => navigate('conditions')}>
+          <RuleIcon type="flag" size={16} /> {conditions.join(' · ')}
+        </button>
+      {/if}
+    {/if}
     {#if !turn.waiting && turn.attacks}
       <p class="continuation" aria-live="polite">{format($t('turn.continueAttack'), { n: turn.attacks, total: view.attacksPerAction })}</p>
     {/if}
@@ -131,60 +185,141 @@
     {#if turn.defense || turn.evasive || turn.allyDefense}
       <p class="notice">{#if turn.defense || turn.evasive}{$t('combat.ac')} +{turn.defense + turn.evasive} {/if}{#if turn.allyDefense}{$t('turn.allyAC')} +{turn.allyDefense} {/if} · {$t('turn.expires')}</p>
     {/if}
-    <div class="movement">
-      <div class="meter">
-        <button class="edit" disabled={turn.waiting || !move.total} on:click={() => prompt = 'correct'}>
-          <span>{$t('turn.remaining')}</span><b>{distance(move.remaining, $distanceUnit)} / {distance(move.total, $distanceUnit)}</b>
-          <RuleIcon type="edit" size={14} />
-        </button>
-        <progress value={move.remaining} max={move.total || 1} aria-label={$t('turn.remaining')}></progress>
-        {#if turn.spent}
-          <p>{format($t('turn.spentMovement'), { distance: distance(turn.spent, $distanceUnit) })}</p>
-        {/if}
-      </div>
-      {#if !turn.waiting}
-        <div class="walk">
-          {#each [5, 10] as n}
-            <button class="btn" disabled={move.remaining < n * move.rate} on:click={() => apply('move', { feet: n })}>
-              +{distance(n, $distanceUnit)}
-            </button>
-          {/each}
-          <button class="btn" class:selected={turn.difficult} aria-pressed={turn.difficult} on:click={() => apply('terrain')}>{$t('turn.difficult')}</button>
-          {#if move.prone}
-            <button class="btn" disabled={!move.speed || move.remaining < move.stand} on:click={() => apply('stand')}>
-              {$t('turn.names.stand')} · {distance(move.stand, $distanceUnit)}
-            </button>
+    {#if !compact || (!turn.waiting && main)}
+      <div class="movement">
+        <div class="meter">
+          <button class="edit" aria-label={$t('turn.remaining') + ' · ' + distance(move.remaining, $distanceUnit)} disabled={turn.waiting || !move.total} on:click={() => prompt = 'correct'}>
+            <span>{$t(compact ? 'turn.moveShort' : 'turn.remaining')}</span><b>{distance(move.remaining, $distanceUnit)} / {distance(move.total, $distanceUnit)}</b>
+            <RuleIcon type="edit" size={14} />
+          </button>
+          <progress value={move.remaining} max={move.total || 1} aria-label={$t('turn.remaining')}></progress>
+          {#if turn.spent && !compact}
+            <p>{format($t('turn.spentMovement'), { distance: distance(turn.spent, $distanceUnit) })}</p>
           {/if}
         </div>
-      {/if}
-    </div>
-    {#if move.rate > 1 && !turn.waiting}<p>{format($t('turn.rate'), { rate: move.rate })}</p>{/if}
-    <div class="recap" aria-live="polite">
-      {#if turn.log.length}
-        <details>
-          <summary>{logLine(turn.log.at(-1), $t, $distanceUnit)}</summary>
-          <ol>{#each turn.log as row}<li>{logLine(row, $t, $distanceUnit)}</li>{/each}</ol>
-        </details>
-      {/if}
-    </div>
+        {#if !turn.waiting}
+          <div class="walk">
+            {#each [5, 10] as n}
+              <button class="btn" disabled={move.remaining < n * move.rate} on:click={() => apply('move', { feet: n })}>
+                +{distance(n, $distanceUnit)}
+              </button>
+            {/each}
+            <button class="btn" class:selected={turn.difficult} aria-pressed={turn.difficult} aria-label={$t('turn.difficult')} on:click={() => apply('terrain')}>{$t(compact ? 'turn.terrainShort' : 'turn.difficult')}</button>
+            {#if move.prone}
+              <button class="btn" disabled={!move.speed || move.remaining < move.stand} on:click={() => apply('stand')}>
+                {$t('turn.names.stand')} · {distance(move.stand, $distanceUnit)}
+              </button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+      {#if move.rate > 1 && !turn.waiting}<p>{format($t('turn.rate'), { rate: move.rate })}</p>{/if}
+    {/if}
+    {#if !compact}
+      <div class="recap" aria-live="polite">
+        {#if turn.log.length}
+          <details>
+            <summary>{logLine(turn.log.at(-1), $t, $distanceUnit)}</summary>
+            <ol>{#each turn.log as row}<li>{logLine(row, $t, $distanceUnit)}</li>{/each}</ol>
+          </details>
+        {/if}
+      </div>
+    {/if}
   {/if}
-  <CombatHands {view} {turn} {select} />
-  {#if dice}
-    <p class="pool">{$t('turn.superiority')} · {dice.remaining}/{dice.total} {dice.die}</p>
-  {/if}
-  <CombatActions {turn} {view} {select} {label} />
+  <div id="turn-panel">
+    {#if !compact || panel === 'hands'}<CombatHands {view} {turn} {select} />{/if}
+    {#if panel === 'hands'}
+      <CombatEquipment {view} {select} ac={combatArmorClass(c)} active />
+    {:else if panel === 'conditions'}
+      <CombatConditions compact done={() => navigate(turn.waiting ? 'reaction' : 'action')} />
+    {:else}
+      {#if dice}
+        <p class="pool">{$t('turn.superiority')} · {dice.remaining}/{dice.total} {dice.die}</p>
+      {/if}
+      {#if panel === 'special' && !hasFree}<p>{$t('turn.noFree')}</p>{/if}
+      {#key panel}
+        <CombatActions {session} {turn} {view} {select} {label} {panel} />
+      {/key}
+    {/if}
+  </div>
   {#if turn}
-    <footer><button class="btn" on:click={finish}>{$t('turn.finish')}</button></footer>
+    {#if compact && turn.log.length}
+      <button class="last" on:click={() => showLog = true} aria-haspopup="dialog">
+        <RuleIcon type="book" size={17} /> <span>{logLine(turn.log.at(-1), $t, $distanceUnit)}</span>
+      </button>
+    {/if}
+    <footer>
+      {#if compact}
+        <button class="btn" on:click={toggleView}>{$t('turn.fullView')}</button>
+      {/if}
+      <button class="btn" on:click={finish}>{$t('turn.finish')}</button>
+    </footer>
+    {#if showLog}
+      <Modal title={$t('turn.log')} on:close={() => showLog = false}>
+        {#if turn.log.length}
+          <ol>{#each turn.log as row}<li>{logLine(row, $t, $distanceUnit)}</li>{/each}</ol>
+        {:else}
+          <p>{$t('turn.emptyLog')}</p>
+        {/if}
+        <button class="btn" on:click={() => { showLog = false; finish() }}>{$t('turn.finish')}</button>
+      </Modal>
+    {/if}
     {#if prompt === 'finish'}
       <CombatRecovery character={c} confirm={recovery => apply('finish', { recovery })} close={() => prompt = null} />
     {:else if activePrompt}
-      <CombatPrompt option={activePrompt} title={label(activePrompt, $t)} initialWeapon={weapon} initialHand={hand} {view} {apply} close={() => prompt = null} />
+      <CombatPrompt concentration={c.concentration} option={activePrompt} title={label(activePrompt, $t)} initialWeapon={weapon} initialHand={hand} {view} {apply} close={() => prompt = null} />
     {/if}
   {/if}
 </section>
 
 <style>
   .tracker { container-type: inline-size; padding: 14px; margin-bottom: 12px; scroll-margin-top: 56px; overflow-wrap: anywhere; }
+  .start { margin-bottom: 12px; }
+  .tracker.compact { padding: 0 12px 12px; border-top: 0; }
+  .compact :global(.dock) { margin-inline: -12px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; }
+  .tools button { display: flex; align-items: center; justify-content: center; gap: 4px; flex: auto; min-height: 44px;
+    color: var(--text-muted); background: transparent; padding: 4px; cursor: pointer; border: 0; border-radius: var(--radius-sm);
+    font: 600 12px/1.3 var(--font-body); }
+  .tools button[aria-pressed=true], .tools button:hover { color: var(--ink); background: var(--selected-bg); }
+  .tools b { color: var(--ink); }
+  .compact .movement { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center;
+    border-block: 1px solid var(--border); padding-block: 8px; }
+  .compact .meter { position: relative; }
+  .compact .edit { flex-wrap: wrap; row-gap: 1px; min-height: 44px; padding-bottom: 7px; font-size: 12px; }
+  .compact .edit b { font-size: 14px; }
+  .compact progress { margin-top: -6px; height: 5px; pointer-events: none; }
+  .compact .walk .btn { padding-inline: 8px; }
+  .effects { display: flex; align-items: center; gap: 7px; color: var(--text); background: color-mix(in srgb,var(--warning) 13%,var(--surface));
+    width: 100%; padding: 6px 10px; min-height: 44px; margin-bottom: 6px; border: 0; border-radius: var(--radius);
+    text-align: left; font: 600 13px var(--font-body); cursor: pointer; }
+  .last { display: flex; align-items: center; gap: 8px; min-height: 44px; width: 100%; margin-top: 6px; padding: 4px 0; cursor: pointer;
+    background: transparent; border: 0; color: var(--ink); text-align: left; font: 600 13px var(--font-body); }
+  .last span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .compact footer { border-top: 1px solid var(--border); padding-top: 10px; justify-content: space-between; }
+  @container (max-width: 520px) {
+    .compact .edit span { width: 100%; text-align: left; }
+    .compact .edit b { margin-left: 0; font-size: 13px; }
+    .compact .walk { max-width: 196px; }
+    .compact .walk .btn { padding-inline: 6px; }
+  }
+  @container (max-width: 310px) {
+    .compact .movement { grid-template-columns: 1fr; gap: 3px; }
+    .compact .walk { max-width: none; }
+    .compact .edit span { width: auto; }
+    .compact .edit b { margin-left: auto; }
+    .tools button :global(svg) { display: none; }
+  }
+  @media (min-width: 620px) and (max-height: 480px) {
+    .tracker.compact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(305px, 1.15fr); }
+    .tracker.compact > :global(*) { grid-column: 1 / -1; }
+    .tracker.compact .tools:has(+ .movement) { grid-column: 1; margin-right: 8px; }
+    .tracker.compact .tools + .movement { grid-column: 2; padding-block: 4px; }
+    .compact .edit span { width: 100%; text-align: left; }
+    .compact .edit b { margin-left: 0; font-size: 13px; }
+    .compact .walk { max-width: 196px; gap: 4px; }
+    .compact .walk .btn { padding-inline: 6px; font-size: 12px; }
+  }
   .start, .top, .ready, .movement, .walk, footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .start, .ready, .movement { justify-content: space-between; }
   .start div, .ready div { flex: 1 1 210px; }
@@ -199,7 +334,7 @@
   .btn { min-height: 44px; padding: 8px 11px; letter-spacing: normal; }
   button:disabled { opacity: .85; color: var(--text-muted); border-color: var(--border); cursor: default; }
   .status { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; margin: 12px 0; }
-  .status div { font-size: 13px; font-weight: 650; text-align: center; background: var(--surface-2); color: var(--text-muted); border-radius: var(--radius-sm); padding: 8px 3px; }
+  .status button { border: 0; min-height: 44px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 650; text-align: center; background: var(--surface-2); color: var(--text-muted); border-radius: var(--radius-sm); padding: 8px 3px; }
   .status .open { background: color-mix(in srgb, var(--success) 10%, var(--surface)); color: var(--text); }
   .open span { color: var(--success); }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -223,7 +358,7 @@
     .btn { font-size: 13px; padding-inline: 8px; }
     .top { gap: 5px; }
     h2 { font-size: 17px; }
-    .status div, .walk .btn { font-size: 12px; }
+    .status button, .walk .btn { font-size: 12px; }
     .start .btn { width: 100%; }
   }
   @container (max-width: 330px) {

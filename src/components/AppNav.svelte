@@ -6,6 +6,7 @@
 
   // `primary`: sempre visibili (barra in basso su telefono). `secondary`: nel menu "Altro" su telefono,
   // direttamente nella barra laterale da tablet in su.
+  export let navHeight
   export let primary = []
   export let secondary = []
   export let active = ''
@@ -25,7 +26,7 @@
   }
 </script>
 
-<nav class="app-nav no-print" aria-label={$t('appSection.navigation')}>
+<nav bind:offsetHeight={navHeight} class="app-nav no-print" aria-label={$t('appSection.navigation')}>
   <div class="nav-brand">
     <img src="{import.meta.env.BASE_URL}grimoire.svg" width="32" height="32" alt="" />
     {$t('app.short')}

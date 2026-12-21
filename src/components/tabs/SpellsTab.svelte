@@ -24,6 +24,8 @@
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
+  import Concentration from './Concentration.svelte'
+  export let onCheck
 
   $: c = $character
   $: freeCasts = getCharacterResourcePools(c).filter(pool => pool.spell)
@@ -101,6 +103,7 @@
 </script>
 
 <div class="stack spell-panels">
+  <Concentration {onCheck} />
   <div class="card pad">
     <div class="row panel-head">
       <div class="section-title flush"><RuleIcon type="spell" /> {$t('spells.spellcasting')}</div>

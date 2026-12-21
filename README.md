@@ -235,10 +235,24 @@ Apri **Gestisci condizioni** per regolare anche l’esaurimento.
 
 ### Gestire il turno
 
-Con **Inizia combattimento** la scheda tiene il conto delle azioni e del movimento.
-Puoi riaprire **Equipaggiamento** anche a turno iniziato. Armi, incantesimi,
-manovre e privilegi compaiono sotto **Azione**, **Azione bonus**, **Reazione**,
-**Dopo l’attacco** o **Senza azione**, secondo il costo e il momento di utilizzo.
+**Inizia combattimento** apre la vista compatta. Tocca **Azione**, **Bonus** o **Reazione**
+per vedere le opzioni del momento. Il pallino pieno indica una risorsa disponibile.
+Se restano attacchi, accanto alla spada vedi quanti puoi ancora effettuare. Le opzioni di
+**Dopo l’attacco** compaiono in testa all’elenco quando sono utilizzabili.
+
+- In alto trovi il personaggio, il turno, i PF e la CA. Tocca i PF per registrare danni
+  o cure, oppure l’icona di espansione per passare alla **Vista completa**.
+- **Mani** apre anche l’equipaggiamento. **Condizioni** permette di regolare l’esaurimento.
+  **Senza azione** raccoglie le opzioni gratuite. Se sono disponibili almeno tre magie
+  nella stessa categoria, tocca **Incantesimi** per cercarle per nome.
+- Sul telefono in verticale trovi **Annulla**, il libro con il registro e **Fine turno**
+  sopra la navigazione. In orizzontale e su schermi ampi i comandi passano in alto.
+  A fine turno la vista passa alle reazioni. **Nuovo turno** riapre le azioni.
+- Quando lanci una magia che richiede [concentrazione](https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#Concentration),
+  il nome compare in Combattimento e Magia. Dopo ogni danno registrato, conferma l’esito del tiro
+  salvezza su Costituzione oppure scegli **Decidi dopo**. **Verifica** riapre i tiri in sospeso
+  anche dopo un ricaricamento. Puoi usare **Interrompi** quando l’effetto termina.
+  L’app tiene traccia degli incantesimi lanciati dal turno. Il tavolo gestisce la durata.
 
 - Segna ogni spostamento, attiva **Terreno difficile** per i tratti interessati
   o tocca il movimento rimasto per correggerlo. Apri l’ultima voce per vedere il
@@ -308,8 +322,10 @@ manovre e privilegi compaiono sotto **Azione**, **Azione bonus**, **Reazione**,
   Scegli se mostrarli tra azioni, azioni bonus o reazioni. Puoi anche tenere il
   contatore solo in Capacità, ad esempio per un talento di esplorazione.
 
-Il turno si salva nella scheda. **Annulla** ripristina anche le quantità e i PF
-finché il pannello resta aperto e i dati interessati non sono cambiati.
+Il turno si salva nella scheda. Durante uno scontro la finestra del browser ricorda l’ultima
+sezione e il pannello scelto per ciascun personaggio. **Annulla** conserva fino a 40 operazioni
+anche passando a un’altra sezione, purché i dati interessati siano rimasti invariati.
+La cronologia si azzera chiudendo la scheda, ricaricando la pagina o terminando lo scontro.
 **Termina combattimento** conserva le modifiche a PF, risorse e Zaino. Un riposo
 chiude il combattimento e ricarica le risorse previste.
 

@@ -1,5 +1,6 @@
 import { abilityMod } from './dndCalc.js'
 import { rechargeAfterRest } from './resources.js'
+import { concentrationAfterDamage } from './concentration.js'
 import { finishCombat } from './combatSupplies.js'
 
 const freshSaves = () => ({ successes: 0, failures: 0 })
@@ -16,6 +17,7 @@ export function setHitPoints(c, value) {
   const current = Math.max(0, Math.min(c.hp.max, value))
   return {
     hp: { ...c.hp, current },
+    ...(!current && c.concentration && { concentration: null }),
     deathSaves: current > 0 || c.hp.current > 0 ? freshSaves() : c.deathSaves,
   }
 }
@@ -46,14 +48,15 @@ export function takeDamage(c, damage, critical = false) {
   const absorbed = Math.min(c.hp.temp, damage)
   const remaining = damage - absorbed
   const hp = { ...c.hp, temp: c.hp.temp - absorbed, current: Math.max(0, c.hp.current - remaining) }
-  if (!remaining) return { hp }
+  const damagePatch = { hp, ...concentrationAfterDamage(c, damage, hp) }
+  if (!remaining) return damagePatch
   if (remaining - c.hp.current >= c.hp.max) {
-    return { hp, deathSaves: { successes: 0, failures: 3, massive: true } }
+    return { ...damagePatch, deathSaves: { successes: 0, failures: 3, massive: true } }
   }
-  if (c.hp.current > 0) return { hp, deathSaves: freshSaves() }
+  if (c.hp.current > 0) return { ...damagePatch, deathSaves: freshSaves() }
   // Subire nuovi danni da stabile fa ripartire i conteggi.
   const saves = lifeState(c) === 'stable' ? freshSaves() : c.deathSaves
-  return { hp, deathSaves: { ...saves, failures: Math.min(3, saves.failures + (critical ? 2 : 1)) } }
+  return { ...damagePatch, deathSaves: { ...saves, failures: Math.min(3, saves.failures + (critical ? 2 : 1)) } }
 }
 
 export function spendHitDie(c, index, roll) {
@@ -79,7 +82,7 @@ export function restPatch(c, type, recovery) {
   }
   for (const level of Object.keys(slots)) slots[level] = { ...slots[level], used: 0 }
   return {
-    ...ending, resources, spellcasting: { ...c.spellcasting, slots },
+    ...ending, concentration: null, resources, spellcasting: { ...c.spellcasting, slots },
     ...setHitPoints(c, c.hp.max),
     hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
     exhaustion: Math.max(0, c.exhaustion - 1),
