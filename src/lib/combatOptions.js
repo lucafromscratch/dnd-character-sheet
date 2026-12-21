@@ -1,13 +1,13 @@
-import { attackMastery, attackWeapon } from './attackDetails.js'
+import { combatEquipment, attackChoices, addItemOptions } from './combatEquipment.js'
+import { addMasteries, addManeuvers, superiority } from './combatTechniques.js'
 import { baseId } from './data/sourceIndex.js'
 import { customReference } from './catalogChoices.js'
-import { abilityMod, getAttackBonus, getDamageBonus } from './dndCalc.js'
 import { getAttacksPerAttackAction, getCharacterResourcePools, getSpent } from './resources.js'
-import { armorRecord } from './sheetEntries.js'
 import { getSpellSlotTotals } from './spellcasting.js'
-import { movement } from './combatState.js'
+import { movement, newTurn } from './combatState.js'
+import { addHandOptions } from './combatHands.js'
 
-export const superiority = 'battle_master__combat_superiority'
+export { superiority }
 const incapacitating = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']
 
 // Rules are attached to grants, not a single class or subclass on the sheet.
@@ -19,24 +19,6 @@ const classActions = [
   ['uncanny_dodge', 'reaction'], ['deflect_attacks', 'reaction'], ['slow_fall', 'reaction'],
   ['martial_arts', 'bonus'], ['lay_on_hands', 'bonus', true],
 ]
-
-function attackChoices(c, styles) {
-  const hasStyle = styles.has('two_weapon_fighting')
-  return c.attacks.map(a => {
-    const weapon = attackWeapon(a)
-    const mastery = attackMastery(a, c)
-    const damage = getDamageBonus(a, c)
-    return {
-      id: a.id, name: a.name, dice: a.damageDice, hit: getAttackBonus(a, c), damage,
-      reference: a.weaponId ? { type: 'weapon', id: a.weaponId } : a.customRef && customReference('weapons', a.customRef),
-      extraDamage: damage - (hasStyle ? 0 : Math.max(0, abilityMod(c.abilities[a.ability] ?? 10))),
-      melee: weapon?.kind !== 'ranged',
-      light: weapon ? weapon.properties.some(p => p.id === 'light') : /\b(leggera|light)\b/i.test(a.properties),
-      nick: mastery?.active && baseId(mastery.id) === 'nick',
-      mastery: mastery?.active ? mastery.name : '',
-    }
-  })
-}
 
 function combatSpells(c, pools) {
   const { slots, pact } = getSpellSlotTotals(c.classes)
@@ -65,6 +47,9 @@ function combatSpells(c, pools) {
 }
 
 export function combatOptions(c) {
+  // Preview the same options before combat without persisting a turn.
+  const preview = !c.combat
+  if (preview) c = { ...c, combat: newTurn() }
   const t = c.combat
   const move = movement(c)
   const pools = Object.fromEntries(getCharacterResourcePools(c).map(p =>
@@ -72,24 +57,43 @@ export function combatOptions(c) {
   const features = new Map(c.features.filter(f => !f.custom && !f.customFeat).map(f => [baseId(f.id), f]))
   const known = id => features.has(id)
   const choices = new Set(Object.values(c.featureChoices).flat().filter(id => typeof id === 'string').map(baseId))
-  const weapons = attackChoices(c, choices)
+  const equipment = combatEquipment(c)
+  const weapons = attackChoices(c, equipment, choices)
+  // Keep the last shot available to its mastery even after using the last arrow.
+  const usable = weapons.filter(w => (w.held.length || w.drawThrow) && !w.blocked && w.qty > 0 && w.supply?.remaining !== 0)
+  const melee = usable.filter(w => w.melee)
   const dice = pools[superiority]
-  const fighter = c.classes.find(cl => cl.classId === 'fighter')?.level ?? 0
+  const fighter = c.classes.find(cl => baseId(cl.classId) === 'fighter')?.level ?? 0
   const disabled = c.hp.current <= 0 || incapacitating.some(id => c.conditions.includes(id))
   const attacksPerAction = getAttacksPerAttackAction(c)
+  const attackCount = t.attacks || attacksPerAction
   const rows = []
   const add = (id, group, extra = {}) => {
     const feature = features.get(id)
     const reference = feature && { type: 'classFeature', id: feature.id }
     rows.push({ id, group, reference, ...extra })
   }
-  add('attack', 'action', { weapons, cost: t.attacks ? 'attack' : 'action' })
+  addMasteries(c, add, weapons.filter(w => t.strike?.thrown || (w.held.length && !w.blocked)), known('tactical_master'))
+  const loaded = w => !w.loading || (w.crossbow && known('crossbow_expert')) ||
+    !t.attacks || t.fired.filter(id => id === w.sourceId).length < w.qty
+  add('attack', 'action', {
+    weapons: usable.filter(loaded), reloading: usable.filter(w => !loaded(w)).map(w => w.name),
+    empty: weapons.filter(w => w.held.length && (w.blocked || w.supply?.remaining === 0)),
+    unarmed: true, usesAttack: true, allowThrow: true,
+  })
   if (!t.extra && t.light.length) {
-    const eligible = weapons.filter(w => w.light && t.light.some(id => id !== w.id))
-    const nick = eligible.filter(w => w.nick || t.light.some(id => id !== w.id && weapons.find(a => a.id === id)?.nick))
-    if (nick.length) add('nick', 'action', { weapons: nick, cost: 'free' })
-    if (eligible.length) add('light', 'bonus', { weapons: eligible })
+    const previous = weapons.filter(w => w.light && t.light.includes(w.id))
+    // Picking the only dagger back up doesn't turn it into a second Light weapon.
+    const different = (w, other) => other.sourceId !== w.sourceId || w.held.length > 1 || other.lightStillOut
+    const eligible = usable.filter(w => w.light && previous.some(other => different(w, other)))
+    const nickSources = previous.filter(w => w.nick && t.nickSources.includes(w.id))
+    const nick = eligible.filter(w => loaded(w) && (w.nick || nickSources.some(other => different(w, other))))
+    if (nick.length) add('nick', 'followUp', { weapons: nick, cost: 'free', allowThrow: true })
+    if (eligible.length) add('light', 'bonus', { weapons: eligible, allowThrow: true })
   }
+  addHandOptions(c, equipment, add, preview)
+  if (!t.interactionUsed) add('interact', 'special')
+  addItemOptions(equipment.items, add)
   for (const id of ['dash', 'disengage', 'dodge']) add(id, 'action')
   add('ready', 'action', { reason: t.reaction ? 'noReaction' : t.ready ? 'alreadyReady' : '' })
   for (const id of ['help', 'hide', 'use', 'other']) add(id, 'action')
@@ -105,25 +109,19 @@ export function combatOptions(c) {
   if (known('monks_focus')) add('flurry', 'bonus', { pool: 'monks_focus' })
   if (known('steady_aim')) add('steady_aim', 'bonus', { name: features.get('steady_aim').name, reason: t.spent ? 'moved' : '' })
   for (const [id, group, limited] of classActions) {
+    const reason = id === 'rage' && equipment.armor?.category === 'heavy' ? 'heavyArmor'
+      : id === 'martial_arts' && (equipment.armor || equipment.shield) ? 'unarmored' : ''
     if (known(id)) add(id, group, { name: features.get(id).name, pool: limited ? id : null,
-      magic: id === 'channel_divinity_cleric' })
+      magic: id === 'channel_divinity_cleric', reason })
   }
-  if (dice) {
-    const die = Number(dice.die.slice(1))
-    const maneuver = { pool: superiority, die }
-    if (choices.has('bait_and_switch')) add('swap', 'special', { ...maneuver, reference: { type: 'rule', id: 'bait_and_switch' },
-      reason: move.remaining < 5 ? 'noMove' : '' })
-    if (choices.has('sweeping_attack')) add('sweep', 'special', { ...maneuver, reference: { type: 'rule', id: 'sweeping_attack' },
-      reason: t.canSweep ? '' : 'needsHit', offTurn: true })
-    if (choices.has('riposte')) add('riposte', 'reaction', { ...maneuver, reference: { type: 'rule', id: 'riposte' } })
-  }
+  addManeuvers(c, add, dice, move, melee, known('battle_master__relentless'))
   if (t.ready) add('release', 'reaction')
   const sentinel = known('sentinel')
-  add('opportunity', 'reaction', { sentinel })
-  if (sentinel) add('guardian', 'reaction', { sentinel, reference: { type: 'feat', id: features.get('sentinel').id } })
+  const opportunity = { sentinel, weapons: melee, unarmed: true }
+  add('opportunity', 'reaction', opportunity)
+  if (sentinel) add('guardian', 'reaction', { ...opportunity, reference: { type: 'feat', id: features.get('sentinel').id } })
   if (choices.has('protection')) {
-    const shield = c.equipment.some(item => item.equipped && armorRecord(item)?.category === 'shields')
-    add('protection', 'reaction', { reason: shield ? '' : 'noShield', reference: { type: 'feat', id: 'protection' } })
+    add('protection', 'reaction', { reason: equipment.shield ? '' : 'noShield', reference: { type: 'feat', id: 'protection' } })
   }
   for (const f of c.features) {
     if (f.customFeat && ['action', 'bonus', 'reaction'].includes(f.benefits?.combat)) {
@@ -132,18 +130,21 @@ export function combatOptions(c) {
     }
   }
   rows.push(...combatSpells(c, pools))
+  if (!rows.some(row => row.group === 'bonus')) add('otherBonus', 'bonus')
   add('otherReaction', 'reaction')
 
   const actions = Number(!t.action) + Number(t.surge && !t.surgeUsed)
   for (const row of rows) {
-    row.cost ??= row.group === 'special' ? 'free' : row.group
+    if (row.usesAttack) row.cost = t.attacks ? 'attack' : 'action'
+    row.cost ??= ['special', 'followUp'].includes(row.group) ? 'free' : row.group
     const pool = pools[row.pool]
-    if (row.pool && !pool?.remaining) row.reason = 'depleted'
+    if (row.pool && !pool?.remaining && !row.relentless) row.reason = 'depleted'
     if (row.cost === 'action' && !actions) row.reason = 'spent'
     if (row.magic && t.action) row.reason = 'noMagic'
     if (row.cost === 'bonus' && t.bonus || row.cost === 'reaction' && t.reaction) row.reason = 'spent'
     if (t.waiting && row.group !== 'reaction' && !row.offTurn) row.reason = 'waiting'
-    if (disabled) row.reason = 'incapacitated'
+    if (disabled && row.timing !== 'setup') row.reason = 'incapacitated'
   }
-  return { options: rows, move, pools, actions, attacksPerAction, disabled }
+  return { options: rows, equipment: equipment.items, hands: equipment.hands, move, pools,
+    actions, attacksPerAction, attackCount, disabled }
 }

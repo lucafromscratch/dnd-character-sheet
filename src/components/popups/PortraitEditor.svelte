@@ -1,12 +1,14 @@
 <script>
   import { createEventDispatcher, onMount } from 'svelte'
-  import { t } from '../../i18n/index.js'
+  import { format, t } from '../../i18n/index.js'
   import { savePortrait } from '../../stores/character.js'
-  import { PORTRAIT_SIZE, isPortrait, portraitCrop, renderPortrait, encodePortrait } from '../../lib/portrait.js'
+  import { MAX_ORIGINAL_BYTES, SHEET_PORTRAIT, isPortraitOriginal, portraitCrop, renderPortrait, encodePortrait } from '../../lib/portrait.js'
   import Modal from '../ui/Modal.svelte'
   import CharacterAvatar from '../ui/CharacterAvatar.svelte'
 
   export let portrait
+  export let original = ''
+  export let frame = null
   export let theme
 
   const dispatch = createEventDispatcher()
@@ -14,6 +16,8 @@
   let input
   let canvas
   let image
+  let source = ''
+  let keepProfile = false
   let busy = false
   let error = ''
   let changed = false
@@ -29,36 +33,54 @@
     zoom = 1
   }
 
-  async function load(url, replacement) {
+  function readFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = () => reject(reader.error)
+      reader.readAsDataURL(file)
+    })
+  }
+
+  async function load(file) {
     error = ''
     busy = true
     try {
+      const url = file ? await readFile(file) : original || portrait
+      if (!isPortraitOriginal(url)) throw new Error('Invalid image')
       const next = new Image()
       next.src = url
       await next.decode()
       if (!next.naturalWidth || !next.naturalHeight) throw new Error('Empty image')
+      // A legacy avatar has no coordinates on the original. Keep it byte-for-byte
+      // when the user reattaches that original, until they choose a new crop.
+      keepProfile = Boolean(portrait && (file ? image && !source : original && !frame))
       image = next
-      center()
-      changed = replacement
+      source = (file || original) ? url : ''
+      if (!file && original && frame) {
+        x = frame.x * next.naturalWidth
+        y = frame.y * next.naturalHeight
+        zoom = frame.zoom
+      } else center()
+      changed = Boolean(file)
     } catch {
       error = 'portrait.invalid'
     } finally {
-      if (replacement) URL.revokeObjectURL(url)
       busy = false
     }
   }
 
-  onMount(() => { if (isPortrait(portrait)) load(portrait, false) })
+  onMount(() => { if (original || portrait) load() })
 
   function selectFile() {
     const file = input.files[0]
     input.value = ''
     if (!file) return
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > MAX_ORIGINAL_BYTES) {
       error = 'portrait.invalid'
       return
     }
-    load(URL.createObjectURL(file), true)
+    load(file)
   }
 
   function startDrag(event) {
@@ -83,20 +105,24 @@
   }
 
   function keyPan(event) {
-    if (!image || event.target === input || event.target.type === 'range' || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!image || keepProfile || event.target === input || event.target.type === 'range' || event.altKey || event.ctrlKey || event.metaKey) return
     const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
     if (!delta) return
     event.preventDefault()
     move(delta[0] * crop.size / 32, delta[1] * crop.size / 32)
   }
 
-  function save() {
+  async function save() {
+    busy = true
     try {
-      const value = image ? encodePortrait(canvas) : ''
-      if (savePortrait(value)) close()
+      const value = !image ? '' : keepProfile ? portrait : encodePortrait(canvas)
+      const position = image && source && !keepProfile ? { x: x / image.naturalWidth, y: y / image.naturalHeight, zoom } : null
+      if (await savePortrait(value, image ? source : '', position)) close()
       else error = 'portrait.storage'
     } catch {
       error = 'portrait.invalid'
+    } finally {
+      busy = false
     }
   }
 </script>
@@ -106,34 +132,58 @@
 <Modal title={$t('printPdf.portrait')} on:close={close}>
   <div class="editor" style:--night={theme.night} style:--sky={theme.sky} aria-busy={busy}>
     {#if image}
-      <canvas bind:this={canvas} width={PORTRAIT_SIZE} height={PORTRAIT_SIZE}
-        aria-label={$t('printPdf.portrait')} on:pointerdown={startDrag} on:pointermove={pan}
-        on:lostpointercapture={() => drag = null}></canvas>
-      <p>{$t('portrait.hint')}</p>
-      <div class="zoom-row">
-        <label>{$t('portrait.zoom')}
-          <input type="range" min="1" max="4" step="0.05" bind:value={zoom} on:input={() => changed = true} />
-        </label>
-        <button type="button" class="btn" on:click={() => { center(); changed = true }}>{$t('portrait.center')}</button>
+      <div class="previews">
+        <figure>
+          <div class="crop">
+            {#if keepProfile}
+              <img src={portrait} alt={$t('portrait.profile')} />
+            {:else}
+              <canvas bind:this={canvas} aria-label={$t('portrait.profile')}
+                on:pointerdown={startDrag} on:pointermove={pan} on:lostpointercapture={() => drag = null}></canvas>
+            {/if}
+          </div>
+          <figcaption>{$t('portrait.profile')}</figcaption>
+        </figure>
+        {#if source}
+          <figure>
+            <img class="sheet" src={source} alt={$t('printPdf.portrait')} />
+            <figcaption>{$t('portrait.sheet')}</figcaption>
+          </figure>
+        {/if}
       </div>
+      {#if keepProfile}
+        <button type="button" class="btn" on:click={() => { keepProfile = false; changed = true }}>{$t('portrait.reframe')}</button>
+      {:else}
+        <p>{$t(source ? 'portrait.hint' : 'portrait.legacy')}</p>
+        <div class="zoom-row">
+          <label>{$t('portrait.zoom')}
+            <input type="range" min="1" max="4" step="0.05" bind:value={zoom} on:input={() => changed = true} />
+          </label>
+          <button type="button" class="btn" on:click={() => { center(); changed = true }}>{$t('portrait.center')}</button>
+        </div>
+      {/if}
     {:else}
       <button class="emblem" type="button" aria-label={$t('portrait.add')} disabled={busy} on:click={() => input.click()}>
         <CharacterAvatar {theme} />
       </button>
-      <p>{$t('portrait.formats')}</p>
     {/if}
+    <p>
+      <strong>{format($t('portrait.recommended'), SHEET_PORTRAIT)}</strong>
+      {$t('portrait.flexible')}
+      {#if !image}<br />{$t('portrait.formats')}{/if}
+    </p>
     <input type="file" hidden bind:this={input} accept="image/jpeg,image/png,image/webp" on:change={selectFile} />
     <div class="actions">
       <button type="button" class="btn" class:btn-accent={!image} disabled={busy} on:click={() => input.click()}>
-        {$t(image ? 'portrait.replace' : 'portrait.choose')}
+        {$t(!image ? 'portrait.choose' : source ? 'portrait.replace' : 'portrait.attach')}
       </button>
-      {#if portrait && (image || !changed)}
+      {#if (portrait || original) && (image || !changed)}
         <button type="button" class="btn btn-danger" disabled={busy} on:click={() => { image = null; changed = true; error = '' }}>
           {$t('portrait.remove')}
         </button>
       {/if}
     </div>
-    <p>{$t('portrait.local')}</p>
+    {#if !image || source}<p>{$t('portrait.local')}</p>{/if}
     {#if error}<p role="alert">{$t(error)}</p>{/if}
   </div>
   <div class="modal-actions">
@@ -147,13 +197,29 @@
 </Modal>
 
 <style>
-  .editor { display: grid; justify-items: center; gap: 14px; padding: 4px 0 16px; border-bottom: 1px solid var(--border); }
-  .emblem, canvas {
-    display: block; border-radius: 50%; border: 0;
+  .editor { display: grid; justify-items: center; gap: 12px; padding: 4px 0 12px; border-bottom: 1px solid var(--border); }
+  .emblem, .crop {
+    display: block; border: 0;
     box-shadow: 0 0 0 2px var(--night), 0 0 0 4px #dfbc74, var(--shadow);
   }
-  .emblem { width: 112px; height: 112px; padding: 6px; cursor: pointer; background: radial-gradient(ellipse at bottom, var(--sky), var(--night) 85%); }
-  canvas { width: min(250px, 68vw, 36dvh); height: auto; touch-action: none; cursor: grab; }
+  .emblem { width: 112px; height: 112px; border-radius: 50%; padding: 6px; cursor: pointer; background: radial-gradient(ellipse at bottom, var(--sky), var(--night) 85%); }
+  .previews {
+    --side: min(42vw, clamp(150px, 90dvh - 480px, 224px));
+    display: flex; gap: clamp(16px, 5vw, 32px); align-items: center;
+  }
+  figure { margin: 0; text-align: center; }
+  figcaption { margin-top: 10px; font-size: 13px; font-weight: 600; }
+  .sheet {
+    display: block; height: var(--side); width: calc(var(--side) * 8 / 9);
+    object-fit: contain; background: white; outline: 1px solid var(--border-strong);
+  }
+  .crop { position: relative; width: var(--side); }
+  .crop::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 50%;
+    border: 1px dashed white; filter: drop-shadow(0 0 1px black);
+  }
+  canvas, .crop img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  canvas { touch-action: none; cursor: grab; }
   canvas:active { cursor: grabbing; }
   .zoom-row, label, .actions { display: flex; align-items: center; justify-content: center; gap: 10px; }
   .zoom-row { width: min(100%, 380px); }
@@ -161,6 +227,7 @@
   input[type="range"] { flex: 1; min-width: 0; padding: 0; margin: 0; cursor: pointer; }
   .actions { flex-wrap: wrap; }
   p { color: var(--text-muted); margin: 0; font-size: 13px; line-height: 1.5; text-align: center; }
+  strong { color: var(--text); }
   p[role="alert"] { color: var(--danger); }
   button:disabled { opacity: .55; cursor: default; }
 </style>

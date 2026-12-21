@@ -2,7 +2,7 @@
   import { showNotice } from '../stores/dialog.js'
   import { libraryError } from '../stores/customLibrary.js'
   import { createEventDispatcher } from 'svelte'
-  import { character, normalizeCharacter, createBlankCharacter, importCharacterJson, recentCharacters, removeRecentCharacter } from '../stores/character.js'
+  import { createBlankCharacter, openRecentCharacter, importCharacterJson, recentCharacters, removeRecentCharacter } from '../stores/character.js'
   import { characterLabel, inspectCharacterCatalog } from '../lib/characterCatalog.js'
   import { t, format } from '../i18n/index.js'
   import { classTheme } from '../lib/classTheme.js'
@@ -18,11 +18,6 @@
 
   const handleGuided = () => {
     dispatch('startWizard')
-  }
-
-  const openRecentCharacter = (item) => {
-    if (!item) return
-    character.set(normalizeCharacter(item))
   }
 
   const handleImport = () => {

@@ -6,11 +6,13 @@ import { autofillDraft, buildCharacter, createDraft } from '../src/lib/character
 import { applyLevelUp, hpGain, levelUpDraft, removeClassPatch } from '../src/lib/levelUp.js'
 import { CLASSES, SPELLS } from '../src/lib/dataAccess.js'
 import { A4 } from '../src/lib/pdf/layout.js'
+import { SHEET_PORTRAIT } from '../src/lib/portrait.js'
 import { characterSheet } from '../src/lib/pdf/sheet.js'
 import { spellComponents } from '../src/lib/pdf/spells.js'
 import { characterPdfFilename, createCharacterPdf } from '../src/lib/printCharacterPdf.js'
 
 const text = items => items.filter(item => item.type === 'text').map(item => item.value)
+const portrait = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 const numbered = (n, prefix) => Array.from({ length: n }, (_, i) => ({ name: prefix + (i + 1) }))
 afterEach(() => locale.set('it'))
 
@@ -26,8 +28,9 @@ describe('Scheda A4 per la stampa', () => {
     pages.forEach((items, i) => expect(text(items).at(-1)).toBe('PAGINA ' + (i + 1) + ' / 4'))
   })
 
-  it('crea un PDF di testo e tracciati senza immagini, anche se la scheda contiene un ritratto', async () => {
+  it('lascia il riquadro vuoto se il ritratto non è valido', async () => {
     const c = { ...defaultCharacter(), name: 'Èlia del Mare', portrait: 'data:image/png;base64,abc' }
+    expect(characterSheet(c).pages.flat().some(item => item.type === 'image')).toBe(false)
     expect(characterPdfFilename(c)).toBe('Èlia_del_Mare_scheda.pdf')
     const blob = await createCharacterPdf(c, 'm')
     expect(blob.type).toBe('application/pdf')
@@ -41,6 +44,48 @@ describe('Scheda A4 per la stampa', () => {
       expect(resources.lookup(PDFName.of('XObject'))?.keys().length ?? 0).toBe(0)
     }
   })
+
+  it.each([
+    ['jpeg', '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/wAALCAABAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AD//Z'],
+    ['png', 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVQI12P8v5SBgYEBAAlBAabnI/wJAAAAAElFTkSuQmCC'],
+  ])('usa la foto intera %s nella biografia anche con il profilo zoomato', async (type, data) => {
+    const portraitOriginal = 'data:image/' + type + ';base64,' + data
+    const c = normalizeCharacter({ portrait, portraitOriginal, portraitFrame: { x: 0.6, y: 0.3, zoom: 3 } })
+    const { pages } = characterSheet(c)
+    const images = pages[2].filter(item => item.type === 'image')
+    expect(images).toHaveLength(1)
+    expect(images[0].src).toBe(portraitOriginal)
+    const { x, y, width, height } = images[0]
+    expect(width / height).toBeCloseTo(SHEET_PORTRAIT.width / SHEET_PORTRAIT.height)
+    expect(x).toBeGreaterThan(20)
+    expect(x + width).toBeLessThan(215)
+    expect(y).toBeGreaterThan(40)
+    expect(y + height).toBeLessThan(257)
+
+    const pdf = await createCharacterPdf(c, 'm', { details: false, spells: false })
+    const doc = await PDFDocument.load(await pdf.arrayBuffer())
+    const objects = doc.getPages().map(page => page.node.Resources().lookup(PDFName.of('XObject')))
+    expect(objects.map(dict => dict?.keys().length ?? 0)).toEqual([0, 0, 1, 0])
+    const image = objects[2].lookup(objects[2].keys()[0])
+    expect(image.dict.lookup(PDFName.of('Subtype'))).toEqual(PDFName.of('Image'))
+    expect(image.dict.lookup(PDFName.of('Width')).asNumber()).toBe(2)
+    expect(image.dict.lookup(PDFName.of('Height')).asNumber()).toBe(1)
+  })
+
+  it('mantiene il ritaglio delle vecchie schede se manca un originale valido', () => {
+    const c = normalizeCharacter({ portrait, portraitOriginal: 'https://example.org/untrusted.jpg' })
+    expect(characterSheet(c).pages[2].find(item => item.type === 'image').src).toBe(portrait)
+  })
+
+  it.each(['data:image/jpeg;base64,/9j/AAAA', 'data:image/png;base64,iVBORw0KGgo='])(
+    'esporta la scheda anche se il ritratto è troncato dopo la firma (%s)', async portrait => {
+      const c = normalizeCharacter({ portrait })
+      expect(c.portrait).toBeTruthy()
+      const pdf = await createCharacterPdf(c)
+      const doc = await PDFDocument.load(await pdf.arrayBuffer())
+      expect(doc.getPageCount()).toBe(4)
+      expect(doc.getPage(2).node.Resources().lookup(PDFName.of('XObject'))?.keys().length ?? 0).toBe(0)
+    })
 
   it('calcola gli slot di classe anche quando la scheda salva solo gli utilizzi', () => {
     const c = defaultCharacter()

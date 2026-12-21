@@ -5,10 +5,12 @@
   import { RULES as rules, ABILITIES, SPELL_LIST_IDS, SKILLS, TOOLS } from '../../lib/dataAccess.js'
   import { abilityName, skillName } from '../../i18n/index.js'
   import MultiSelectPicker from './MultiSelectPicker.svelte'
+  import { markTakenTools } from '../wizard/wizardState.js'
 
   export let value
   export let spells = []
   export let template = false
+  export let takenTools = new Set()
 
   const dispatch = createEventDispatcher()
 
@@ -39,7 +41,7 @@
   $: proficiencyGroups = [
     { key: 'skills', options: skillOptions },
     { key: 'expertise', options: skillOptions },
-    { key: 'tools', options: tools },
+    { key: 'tools', options: markTakenTools(tools, takenTools, $t) },
     { key: 'languages', options: languages.map(value => ({ value, label: value })) },
     { key: 'weapons', options: weaponTypes.map(value => ({ value, label: $t('customFeat.weaponTypes.' + value) })) },
     { key: 'armor', options: armorTypes.map(value => ({ value, label: $t('customFeat.armorTypes.' + value) })) },

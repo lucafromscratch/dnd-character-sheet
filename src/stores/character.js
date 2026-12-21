@@ -10,6 +10,7 @@ import { defaultCharacter, normalizeCharacter as normalizeSheet } from '../lib/c
 import { customLibrary, replaceLibrary } from './customLibrary.js'
 import { syncCustomCharacter } from '../lib/customContent.js'
 import { exportSheet, importSheet } from '../lib/characterTransfer.js'
+import { storeOriginal, readOriginal, discardOriginal } from '../lib/portraitStorage.js'
 
 const CHARACTER_STORAGE_KEY = 'dnd-character-sheet.character.v1'
 const RECENT_CHARACTERS_KEY = 'dnd-character-sheet.recent-characters.v1'
@@ -27,18 +28,36 @@ function normalizeCharacter(value) {
   return applyLibrary(normalizeSheet(value), get(customLibrary))
 }
 
-function loadSavedCharacter() {
+async function restoreCharacter(saved) {
+  if (!saved?.portraitKey) return normalizeCharacter(saved)
+  let portraitOriginal
+  try {
+    portraitOriginal = await readOriginal(saved.portraitKey)
+  } catch (error) {
+    console.warn('Could not restore the full portrait. Using the profile crop.', error)
+  }
+  const restored = normalizeCharacter({ ...saved, portraitOriginal })
+  return restored && { ...restored, portraitKey: saved.portraitKey }
+}
+
+async function loadSavedCharacter() {
   try {
     const saved = localStorage.getItem(CHARACTER_STORAGE_KEY)
     if (!saved) return null
-    return normalizeCharacter(JSON.parse(saved))
+    return await restoreCharacter(JSON.parse(saved))
   } catch (error) {
     console.warn('Could not restore the saved character from this browser.', error)
     return null
   }
 }
 
-export const character = writable(loadSavedCharacter())
+// Browser printing is synchronous, so restore the full image before opening a sheet.
+export const character = writable(await loadSavedCharacter())
+
+export async function openRecentCharacter(item) {
+  const restored = await restoreCharacter(item)
+  if (restored && !get(character)) character.set(restored)
+}
 
 function loadRecentCharacters() {
   try {
@@ -73,9 +92,13 @@ customLibrary.subscribe(library => {
   character.update(value => applyLibrary(value, library))
 })
 
-function saveRecentCharacters(list) {
+async function saveRecentCharacters(list, previous) {
   try {
     localStorage.setItem(RECENT_CHARACTERS_KEY, JSON.stringify(list))
+    // Drop originals only after the new list is durable, including evicted sheets.
+    const retained = new Set([get(character)?.portraitKey, ...list.map(c => c.portraitKey)])
+    const unused = previous.map(c => c.portraitKey).filter(key => key && !retained.has(key))
+    await Promise.all(unused.map(discardOriginal))
     return true
   } catch (error) {
     console.warn('Could not save recent characters in this browser.', error)
@@ -93,18 +116,20 @@ function addRecentCharacter(char) {
   fresh.meta.id = id
   fresh.meta.updatedAt = fresh.meta.updatedAt ?? Date.now()
 
-  const next = [fresh, ...loadRecentCharacters().filter(item => (item.meta?.id ?? item.id) !== id)]
+  const previous = loadRecentCharacters()
+  const next = [fresh, ...previous.filter(item => (item.meta?.id ?? item.id) !== id)]
     .sort((a, b) => (b.meta?.updatedAt ?? 0) - (a.meta?.updatedAt ?? 0))
     .slice(0, 8)
 
   recentCharacters.set(recentForDisplay(next))
-  return saveRecentCharacters(next)
+  return saveRecentCharacters(next, previous)
 }
 
 export function removeRecentCharacter(id) {
-  const next = loadRecentCharacters().filter(item => (item.meta?.id ?? item.id) !== id)
+  const previous = loadRecentCharacters()
+  const next = previous.filter(item => (item.meta?.id ?? item.id) !== id)
   recentCharacters.set(recentForDisplay(next))
-  saveRecentCharacters(next)
+  return saveRecentCharacters(next, previous)
 }
 
 let pendingCharacterSave
@@ -113,7 +138,7 @@ let characterSaveTimer
 const persistCharacter = value => {
   try {
     if (value) {
-      const saved = withCatalogReferences(value)
+      const { portraitOriginal, ...saved } = withCatalogReferences(value)
       localStorage.setItem(CHARACTER_STORAGE_KEY, JSON.stringify(saved))
       return addRecentCharacter(saved)
     } else {
@@ -156,13 +181,25 @@ export function updateCharacter(updates) {
 }
 
 // Check both copies immediately so a full storage quota is visible in the editor.
-export function savePortrait(portrait) {
+export async function savePortrait(portrait, portraitOriginal = '', portraitFrame = null) {
   const previous = get(character)
   if (!previous) return false
-  updateCharacter({ portrait })
-  if (flushCharacterSave()) return true
-  character.set(previous)
-  flushCharacterSave()
+  let newKey
+  try {
+    if (portraitOriginal && (!previous.portraitKey || portraitOriginal !== previous.portraitOriginal)) {
+      newKey = await storeOriginal(portraitOriginal)
+    }
+    if (get(character) === previous) {
+      const portraitKey = portraitOriginal ? newKey ?? previous.portraitKey : undefined
+      updateCharacter({ portrait, portraitOriginal, portraitFrame, portraitKey })
+      if (await flushCharacterSave()) return true
+      character.set(previous)
+      flushCharacterSave()
+    }
+  } catch (error) {
+    console.warn('Could not save the full portrait.', error)
+  }
+  if (newKey) await discardOriginal(newKey)
   return false
 }
 
@@ -171,7 +208,9 @@ export function updateField(path, value) {
   character.update(c => {
     if (!c) return c
     const parts = path.split('.')
-    const next = structuredClone(c)
+    // Do not copy the full photo on every keystroke.
+    const { portraitOriginal, ...fields } = c
+    const next = { ...structuredClone(fields), portraitOriginal }
     let target = next
     for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]]
     target[parts[parts.length - 1]] = value
@@ -243,7 +282,20 @@ export async function importCharacterJson(jsonString) {
   const result = importSheet(JSON.parse(jsonString), current)
   if (!result) return null
   const next = applyLibrary(result.sheet, result.library)
-  if (result.library !== current) await replaceLibrary(result.library)
+  if (next.portraitOriginal) next.portraitKey = await storeOriginal(next.portraitOriginal)
+  try {
+    if (result.library !== current) await replaceLibrary(result.library)
+  } catch (error) {
+    if (next.portraitKey) await discardOriginal(next.portraitKey)
+    throw error
+  }
+  const previous = get(character)
   character.set({ ...next, meta: { ...next.meta, updatedAt: Date.now() } })
+  if (next.portraitKey && !(await flushCharacterSave())) {
+    character.set(previous)
+    flushCharacterSave()
+    await discardOriginal(next.portraitKey)
+    throw new DOMException('Could not save the imported portrait', 'QuotaExceededError')
+  }
   return { conflicts: result.conflicts }
 }

@@ -1,5 +1,5 @@
 import { customSource } from './data/sourceIndex.js'
-import { variants, origins, visibleId, pinnedId, relatedId } from './dataAccess.js'
+import { variants, origins, visibleId, pinnedId, relatedId, sheetRecordId } from './dataAccess.js'
 
 const groups = {
   weapon: 'weapons', armor: 'armor', gear: 'gear', tool: 'tools', spell: 'spells',
@@ -17,8 +17,10 @@ export function sourceAddress(type, id) {
 export function selectedSources(type, id) {
   if (!id) return []
   if (id.startsWith('~')) return [customSource]
-  const sources = origins(...sourceAddress(type, id))
-  const pinned = id?.split('@')[1]
+  const [group, record] = sourceAddress(type, id)
+  const linked = sheetRecordId(group, record)
+  const sources = origins(group, linked)
+  const pinned = linked.split('@')[1]
   return pinned ? sources.filter(source => source.id === pinned) : sources
 }
 

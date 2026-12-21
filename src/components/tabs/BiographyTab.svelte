@@ -3,6 +3,7 @@
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import RuleLink from '../ui/RuleLink.svelte'
   import { manualCatalog } from '../ui/manual.js'
+  import { referenceKey } from '../../lib/catalogChoices.js'
   import { customLibrary } from '../../stores/customLibrary.js'
   import { sheetFeatReference } from '../../lib/sheetFeatures.js'
   import Choice from '../ui/Choice.svelte'
@@ -15,7 +16,7 @@
   $: background = c?.backgroundId ? getBackground(c.backgroundId) : null
   let editingBackground = false
   $: index = manualCatalog($t, $customLibrary).index
-  $: entry = background && index.get('background:' + background.id)
+  $: entry = background && index.get(referenceKey('background', background.id))
   $: assigned = c.features.find(f => f.source === 'background:' + c.backgroundId)
 
   // Preserve the ID of an unavailable tool if a different proficiency is edited.

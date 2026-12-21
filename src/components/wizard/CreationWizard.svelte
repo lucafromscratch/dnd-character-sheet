@@ -12,6 +12,7 @@
   import { openManual } from '../ui/manual.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import WizardSummary from './WizardSummary.svelte'
+  import ProficiencyNotices from './ProficiencyNotices.svelte'
   import StepSpecies from './StepSpecies.svelte'
   import StepClass from './StepClass.svelte'
   import StepBackground from './StepBackground.svelte'
@@ -124,6 +125,7 @@
 
   <div class="workspace">
     <section class="content" bind:this={content} tabindex="-1" aria-label={$t(`wizard.steps.${step}`)}>
+      <ProficiencyNotices bind:draft warnings={state.warnings} />
       {#if step === 'species'}<StepSpecies bind:draft {spells} />
       {:else if step === 'class'}<StepClass bind:draft {spells} />
       {:else if step === 'background'}<StepBackground bind:draft {spells} />

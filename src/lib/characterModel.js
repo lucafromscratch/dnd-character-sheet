@@ -4,13 +4,15 @@ import { migrateLegacyCharacter } from './legacyMigration.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
 import { withCatalogReferences } from './characterCatalog.js'
 import { normalizeCombat } from './combatState.js'
-import { isPortrait } from './portrait.js'
+import { isPortrait, isPortraitOriginal, portraitFrame } from './portrait.js'
 
 export const defaultCharacter = () => ({
   meta: { id: uuidv4(), createdAt: Date.now(), updatedAt: Date.now() },
 
   name: 'Nuovo personaggio',
   portrait: '',
+  portraitOriginal: '',
+  portraitFrame: null,
   speciesId: '',
   speciesChoices: {},
   speciesSpellChoices: {},
@@ -43,6 +45,7 @@ export const defaultCharacter = () => ({
   exhaustion: 0,
   conditions: [],
   combat: null,
+  hands: null, // null infers an initial grip from equipped items on older sheets
 
   // { id, name, ability, proficient, extraBonus, damageDice, extraDamageBonus, damageType, range, properties, mastery, notes }
   attacks: [],
@@ -85,6 +88,10 @@ export function normalizeCharacter(value) {
   value = migrateLegacyCharacter(value)
   const merged = { ...defaults, ...value }
   merged.portrait = isPortrait(value.portrait) ? value.portrait : ''
+  merged.portraitOriginal = isPortraitOriginal(value.portraitOriginal) ? value.portraitOriginal : ''
+  merged.portraitFrame = merged.portraitOriginal ? portraitFrame(value.portraitFrame) : null
+  // Only the local storage layer can resolve a reference to an IndexedDB record.
+  delete merged.portraitKey
 
   merged.meta = { ...defaults.meta, ...(value.meta || {}) }
   merged.abilities = { ...defaults.abilities, ...(value.abilities || {}) }
@@ -99,6 +106,10 @@ export function normalizeCharacter(value) {
   merged.skillProfSources = { ...(value.skillProfSources || {}) }
   merged.skillOverrides = { ...(value.skillOverrides || {}) }
   merged.combat = normalizeCombat(value.combat)
+  const hand = key => typeof key === 'string' && /^(equipment|attacks)\/.+/.test(key) ? key : null
+  merged.hands = value.hands && typeof value.hands === 'object' && !Array.isArray(value.hands)
+    ? { right: hand(value.hands.right), left: hand(value.hands.left) } : null
+  delete merged.singleAttackSurge
   merged.resources = { ...(value.resources || {}) }
   merged.speciesChoices = { ...value.speciesChoices }
   merged.speciesSpellChoices = { ...value.speciesSpellChoices }

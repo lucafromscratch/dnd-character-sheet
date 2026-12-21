@@ -2,6 +2,7 @@ import { formatDistance } from '../distance.js'
 import { format } from '../../i18n/index.js'
 import { CONDITIONS, getSpecies } from '../dataAccess.js'
 import { characterLabel } from '../characterCatalog.js'
+import { isPortrait, isPortraitOriginal } from '../portrait.js'
 import { join } from './layout.js'
 
 function conditions(book, p, c, tr, unit) {
@@ -41,6 +42,9 @@ function notes(book, c, tr) {
 export function biographyPage(book, c, tr, unit) {
   const p = book.page(join(tr('nav.biography'), tr('combat.conditions')))
   p.box(20, 20, 195, 294, tr('printPdf.portrait'))
+  // Older saves only have the profile crop.
+  const portrait = isPortraitOriginal(c.portraitOriginal) ? c.portraitOriginal : isPortrait(c.portrait) && c.portrait
+  if (portrait) p.image(portrait, 27.5, 47.25, 180, 202.5)
   p.bar(27, 257, 181)
   p.field(tr('printPdf.heightSize'), join(c.height, getSpecies(c.speciesId)?.size), 27, 273, 87)
   p.field(tr('printPdf.hairEyes'), join(c.hair, c.eyes), 121, 273, 87)

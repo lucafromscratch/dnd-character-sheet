@@ -1,15 +1,14 @@
 import { abilityName, gameDataSourceName, skillName, format } from '../i18n/index.js'
-import { getSpecies, findFeat, findTrait, findFeature, findSubclassFeature } from './dataAccess.js'
+import { getSpecies, findFeat, findTrait, findFeature, findSubclassFeature, provider, relatedId, visibleId } from './dataAccess.js'
 import { featureRecord, pickLabel } from './featureRecord.js'
 import { speciesBenefits, optionGrants } from './speciesGrants.js'
 import { traitSection, localFeatReference } from './reference.js'
 import { customReference, referenceKey, sourceAddress } from './catalogChoices.js'
 import { characterLabel } from './characterCatalog.js'
 import { totalLevel } from './dndCalc.js'
-import { getDataRegistry } from './data/dataRegistry.js'
+import { baseId, phbId } from './data/sourceIndex.js'
 
 // Per i pacchetti con regole sconosciute si usa l'estratto del manuale.
-const { provider } = getDataRegistry()
 export function masteryHint(id, translate) {
   const key = 'sheet.mastery.' + id
   const hint = translate(key)
@@ -18,7 +17,7 @@ export function masteryHint(id, translate) {
 
 function classHint(character, owner, id, translate) {
   const packageId = provider('features', id)?.packageId ?? character.meta?.catalogRefs?.['feature/' + id]?.packageId
-  if (packageId && packageId !== 'phb-2024-it') return ''
+  if (packageId && packageId !== phbId) return ''
   const level = character.classes.find(cl => cl.classId === owner)?.level
   if (!level) return ''
   if (id === 'weapon_mastery' && character.weaponMasteries?.length) {
@@ -47,6 +46,12 @@ export function sheetFeatReference(feature, index, translate) {
   return localFeatReference(feature, translate)
 }
 
+// A pinned feature may come from a different book than its class or species.
+// In that case open its own article instead of a different version in the chapter.
+function matchesChapter(parent, owner, group, id) {
+  return !id.includes('@') || relatedId(parent, owner, group, baseId(id)) === visibleId(group, id)
+}
+
 // Una scelta effettuata al momento della creazione non è una regola generica.
 // Le voci del manuale sono risolte per ID e provenienza, mai per nome.
 export function featureGroups(character, index, translate) {
@@ -61,12 +66,13 @@ export function featureGroups(character, index, translate) {
     const [kind, owner] = source.split(':')
     const typed = owner && order.includes(kind)
     const groupId = typed ? source : 'personal'
+    const chapter = typed && index.get(referenceKey(kind, owner))
     if (!groups.has(groupId)) {
       groups.set(groupId, {
         id: groupId, kind: typed ? kind : 'personal',
         name: typed ? gameDataSourceName(source, null, character) : translate('sheet.personal'),
         saved: typed ? character.meta?.catalogRefs?.[sourceAddress(kind, owner).join('/')] : null,
-        reference: index.has(source) ? { type: kind, id: owner, choices } : null,
+        reference: chapter ? { type: kind, id: owner, choices } : null,
         items: [],
       })
     }
@@ -86,29 +92,31 @@ export function featureGroups(character, index, translate) {
       reference = sheetFeatReference(feature, index, translate)
       if (official) description = index.get(referenceKey('feat', id))?.description || description
     } else if (official && findTrait(id)) {
-      const trait = benefits.traits.find(tr => tr.id === id)
-      icon = id
-      reference = trait ? { type: 'species', id: species.id, anchor: id, choices } : { type: 'trait', id }
+      const traitId = baseId(id)
+      const trait = species && matchesChapter('species', species.id, 'traits', id)
+        && benefits.traits.find(tr => tr.id === traitId)
+      icon = traitId
+      reference = trait ? { type: 'species', id: species.id, anchor: traitId, choices } : { type: 'trait', id }
       if (trait?.id === 'darkvision' && trait.range) {
         description = trait.description
         summary = format(translate('reference.visionShort'), { distance: trait.range + ' m' })
       }
-      if (trait?.choice?.type === 'skill' && choices[id]) {
+      if (trait?.choice?.type === 'skill' && choices[traitId]) {
         title = trait.name
-        description = format(translate('sheet.skillGranted'), { skill: skillName(choices[id]) })
+        description = format(translate('sheet.skillGranted'), { skill: skillName(choices[traitId]) })
       }
       if (trait?.choice?.type === 'option') {
-        const option = traitSection(trait).options.find(item => item.id === choices[id])
+        const option = traitSection(trait).options.find(item => item.id === choices[traitId])
         if (option) {
           grants = optionGrants(option, species, { wizard: true })
-          const cantrip = character.speciesSpellChoices?.[id]
+          const cantrip = character.speciesSpellChoices?.[traitId]
           if (cantrip) grants.unshift({ spell: cantrip })
           const ability = character.speciesSpellcastingAbility
-          if (ability && ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(id)) {
+          if (ability && ['elf__elven_lineage', 'gnome__gnomish_lineage'].includes(traitId)) {
             summary = format(translate('sheet.lineageAbility'), { ability: abilityName(ability) })
           } else if (option.rule) summary = option.rule
           else if (grants.length) {
-            const key = 'reference.traitHints.' + id
+            const key = 'reference.traitHints.' + traitId
             if (translate(key) !== key) summary = translate(key)
           }
         }
@@ -117,9 +125,13 @@ export function featureGroups(character, index, translate) {
       icon = id.startsWith('spellcasting_') || id === 'arcane_recovery' ? 'spell' : id === 'ritual_adept' ? 'book' : 'class'
       if (kind === 'class') summary = classHint(character, owner, id, translate)
       const anchor = 'level-' + feature.level
-      const section = index.get(source)?.sections.find(section => section.id === anchor)
-      if (section?.featureIds?.includes(id)) reference = { type: kind, id: owner, anchor, feature: id }
-      else if (findFeature(id) || findSubclassFeature(id)) reference = { type: findFeature(id) ? 'classFeature' : 'subclassFeature', id }
+      const section = chapter?.sections?.find(section => section.id === anchor)
+      const group = kind === 'subclass' ? 'subclassFeatures' : 'features'
+      if (section?.featureIds?.includes(baseId(id)) && matchesChapter(sourceAddress(kind, owner)[0], owner, group, id)) {
+        reference = { type: kind, id: owner, anchor, feature: baseId(id) }
+      } else if (findFeature(id) || findSubclassFeature(id)) {
+        reference = { type: findFeature(id) ? 'classFeature' : 'subclassFeature', id }
+      }
     }
     if (feature.customRef && !feature.customFeat) reference = customReference(feature.customRef.group, feature.customRef)
     if (reference && !reference.article && !index.has(referenceKey(reference.type, reference.id))) reference = null

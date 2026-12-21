@@ -1,5 +1,6 @@
 import { abilityMod } from './dndCalc.js'
 import { rechargeAfterRest } from './resources.js'
+import { finishCombat } from './combatSupplies.js'
 
 const freshSaves = () => ({ successes: 0, failures: 0 })
 
@@ -66,17 +67,19 @@ export function spendHitDie(c, index, roll) {
   return { hitDice, ...setHitPoints(c, c.hp.current + healing) }
 }
 
-export function restPatch(c, type) {
+export function restPatch(c, type, recovery) {
   if (c.hp.current <= 0) return {}
+  const ending = c.combat ? finishCombat(c, recovery) : { combat: null }
+  if (!ending) return null
   const slots = { ...c.spellcasting.slots }
   const resources = rechargeAfterRest(c, type)
   if (type === 'short') {
     if (slots.pact) slots.pact = { ...slots.pact, used: 0 }
-    return { combat: null, resources, spellcasting: { ...c.spellcasting, slots } }
+    return { ...ending, resources, spellcasting: { ...c.spellcasting, slots } }
   }
   for (const level of Object.keys(slots)) slots[level] = { ...slots[level], used: 0 }
   return {
-    combat: null, resources, spellcasting: { ...c.spellcasting, slots },
+    ...ending, resources, spellcasting: { ...c.spellcasting, slots },
     ...setHitPoints(c, c.hp.max),
     hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
     exhaustion: Math.max(0, c.exhaustion - 1),

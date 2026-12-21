@@ -158,7 +158,7 @@
         {/if}
         {#if includeGear}<p class="copy-hint">{$t('sheet.linked')}</p>{/if}
         <div class="fields">
-          {#if includeGear}<label>{$t('inventory.quantityTitle')}<input type="number" min="1" required bind:value={qty} /></label>{/if}
+          {#if includeGear}<label>{$t('inventory.quantityTitle')}<input type="number" min={gear?.qty === 0 ? 0 : 1} required bind:value={qty} /></label>{/if}
           <label>{$t('inventory.weightTitle')}<input type="number" min="0" step="any" required bind:value={weight} /></label>
         </div>
       {:else if kind === 'spell'}

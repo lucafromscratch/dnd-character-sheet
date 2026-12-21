@@ -3,7 +3,7 @@
   import { format, t } from '../../i18n/index.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { PackageConflictError } from '../../lib/data/packageStorage.js'
-  import { bundledSource } from '../../lib/data/sourceIndex.js'
+  import { bundledSource, phbId } from '../../lib/data/sourceIndex.js'
 
   const manager = getContext('packageManager')
   const { manifests, problem, srdEnabled } = manager
@@ -82,9 +82,12 @@
     try {
       const { save, restoreSrd } = manager.prepareToggle(index)
       const pack = manifests[index]
+      const enabling = manager.disabled.has(pack.id)
+      const useSrd = !enabling && pack.id === phbId && (srdEnabled || restoreSrd)
       const message = format($t('custom.toggle'), { name: pack.name })
         + (restoreSrd ? ' ' + $t('dataPackages.restoreSrd') : '')
-      const action = manager.disabled.has(pack.id) ? 'custom.enable' : 'custom.disable'
+        + (useSrd ? ' ' + $t('dataPackages.phbToSrd') : '')
+      const action = enabling ? 'custom.enable' : 'custom.disable'
       if (await askConfirm(message, { danger: false, confirmLabel: $t(action) })) await saveAndReload(save)
     } catch (error) {
       await report(srdEnabled ? 'required' : 'reactivateSrd', error.message)

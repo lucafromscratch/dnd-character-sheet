@@ -4,6 +4,9 @@
   import { v4 as uuidv4 } from 'uuid'
   import { character, updateCharacter, addArrayItem, removeArrayItem, updateArrayItem } from '../../stores/character.js'
   import { getCarryingCapacity } from '../../lib/dndCalc.js'
+  import { canDeplete, itemSupply } from '../../lib/combatSupplies.js'
+  import { combatEquipment } from '../../lib/combatEquipment.js'
+  import { combatPatch } from '../../lib/combat.js'
   import { t, format, locale } from '../../i18n/index.js'
   import ItemPicker from '../popups/ItemPicker.svelte'
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
@@ -21,6 +24,7 @@
   $: maxWeight = getCarryingCapacity(c)
   $: equippedItems = c.equipment.filter(item => item.equipped)
   $: storedItems = c.equipment.filter(item => !item.equipped)
+  $: handItems = new Map(combatEquipment(c).items.filter(row => row.key && row.field === 'equipment').map(row => [row.item.id, row]))
   let editingInventory = false
 
   const CURRENCY_KEYS = ['pp', 'gp', 'ep', 'sp', 'cp']
@@ -29,6 +33,32 @@
 
   const updateCurrency = (key, value) => {
     updateCharacter({ currency: { ...c.currency, [key]: Math.max(0, Number(value)) } })
+  }
+
+  function toggleEquipment(item) {
+    const row = handItems.get(item.id)
+    if (row && c.combat) return
+    // Outside combat, use an available hand without displacing another weapon.
+    if (row && !item.equipped) {
+      const change = combatPatch(c, 'draw/' + row.key)
+      if (change) return updateCharacter(change)
+    }
+    updateArrayItem('equipment', item.id, { equipped: !item.equipped })
+  }
+
+  function setQuantity(item, input) {
+    const qty = Math.max(Number(input.min), Math.floor(input.valueAsNumber))
+    if (!Number.isSafeInteger(qty)) {
+      input.value = item.qty ?? 1
+      return
+    }
+    input.value = qty
+    const updates = { qty }
+    if (!qty) {
+      updates.equipped = false
+      if (item.kitUsesSpent) updates.kitUsesSpent = 0
+    }
+    updateArrayItem('equipment', item.id, updates)
   }
 
   let showPicker = false
@@ -107,6 +137,7 @@
           <div class="inventory-items">
             {#each group.items as item (item.id)}
               {@const itemName = item.name || $t('common.unnamed')}
+              {@const supply = itemSupply(item)}
               <div class="inventory-item-row" data-id={item.id}>
                 <div class="item-info">
                   {#if item.ref}
@@ -116,21 +147,25 @@
                     {#if item.description}<p>{item.description}</p>{/if}
                     {#if item.notes}<p>{item.notes}</p>{/if}
                   {/if}
+                  {#if supply?.charges}<p>{format($t('turn.uses'), { n: supply.remaining })}</p>{/if}
                 </div>
                 <div class="amount">
                   {#if editingInventory}
-                    <input type="number" min="1" value={item.qty} aria-label={$t('inventory.quantityTitle') + ' · ' + itemName}
-                      on:change={e => updateArrayItem('equipment', item.id, { qty: Math.max(1, Math.floor(Number(e.target.value))) })} />
+                    <input type="number" min={item.qty === 0 || canDeplete(item) ? 0 : 1} value={item.qty} aria-label={$t('inventory.quantityTitle') + ' · ' + itemName}
+                      on:change={e => setQuantity(item, e.target)} />
                   {:else}
                     <span>×{item.qty}</span>
                   {/if}
                   <span>{nf.format(item.weight ?? 0)} kg</span>
                 </div>
-                <button type="button" class="item-equip-toggle" class:active={item.equipped} aria-pressed={item.equipped}
-                  aria-label={format($t('sheet.toggleEquip'), { name: itemName })}
-                  on:click={() => updateArrayItem('equipment', item.id, { equipped: !item.equipped })}>
-                  {item.equipped ? $t('inventory.stowAction') : $t('inventory.equipAction')}
-                </button>
+                {#if c.combat && handItems.has(item.id)}
+                  <small>{handItems.get(item.id).sides.map(side => $t('turn.hands.' + side)).join(' · ') || $t('turn.hands.manage')}</small>
+                {:else}
+                  <button type="button" class="item-equip-toggle" class:active={item.equipped} aria-pressed={item.equipped} disabled={item.qty === 0}
+                    aria-label={format($t('sheet.toggleEquip'), { name: itemName })} on:click={() => toggleEquipment(item)}>
+                    {item.equipped ? $t('inventory.stowAction') : $t('inventory.equipAction')}
+                  </button>
+                {/if}
                 {#if editingInventory}
                   <div class="row-actions">
                     <EntryActions official={!!item.ref || !item.custom} name={itemName} on:copy={() => editItem(item, true)}
@@ -167,7 +202,8 @@
     .item-info { grid-column: 1 / -1; }
   }
   .item-equip-toggle { min-height:40px; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2); color:var(--text-muted); font:600 12px var(--font-body); white-space:nowrap; cursor:pointer; }
-  .item-equip-toggle:hover, .item-equip-toggle:focus-visible { border-color:var(--accent); color:var(--accent); }
+  .item-equip-toggle:disabled { opacity:.55; cursor:default; }
+  .item-equip-toggle:enabled:hover, .item-equip-toggle:focus-visible { border-color:var(--accent); color:var(--accent); }
   .item-equip-toggle.active { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent); }
   .weight-total { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
   .weight-total.over { color: var(--danger); }

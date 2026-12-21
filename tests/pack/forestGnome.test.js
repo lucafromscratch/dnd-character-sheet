@@ -3,7 +3,8 @@ import { customSchema } from '../../src/lib/customContent.js'
 import { changeFeat, previousFeat } from '../../src/lib/libraryFeats.js'
 import { describe, it, expect } from 'vitest'
 import { gnome, gnomeDraft, mastery, sentinel } from './forestGnome.js'
-import { isDraftComplete } from '../../src/lib/characterBuilder.js'
+import { autofillDraft, draftTools, isDraftComplete, STEPS, validateStep } from '../../src/lib/characterBuilder.js'
+import { updateProgression, wizardState, wizardToolOptions } from '../../src/components/wizard/wizardState.js'
 import { levelUpDraft, applyLevelUp, validateLevelUp, hpGain } from '../../src/lib/levelUp.js'
 import { normalizeCharacter } from '../../src/lib/characterModel.js'
 import { getCharacterResourcePools } from '../../src/lib/resources.js'
@@ -13,6 +14,50 @@ import { restPatch } from '../../src/lib/health.js'
 import { inspectCharacterCatalog } from '../../src/lib/characterCatalog.js'
 
 describe('Gnomo delle foreste, guerriero 4', () => {
+  it('disabilita lo strumento già scelto e lo libera se si rinuncia alla sottoclasse', () => {
+    const draft = { ...gnomeDraft(), bgTool: '' }
+    const smithsTools = d => wizardToolOptions(draftTools(d), 'bgTool', ['artisan'], key => key)
+      .find(option => option.value === 'smiths_tools')
+    expect(smithsTools(draft)).toMatchObject({ disabled: true, hint: 'wizard.toolTaken' })
+    expect(smithsTools(updateProgression(draft, { level: 2 }, [])).disabled).toBeFalsy()
+  })
+
+  it('non permette di riprendere con il background lo strumento del Maestro di Battaglia', () => {
+    const draft = { ...gnomeDraft(), bgTool: 'smiths_tools' }
+    const state = wizardState(draft, 'background', STEPS)
+    expect(state.issues).toEqual([{ step: 'background', code: 'toolConflict' }])
+    expect(state.canPreview).toBe(false)
+    expect(state.reachable).not.toContain('review')
+    expect(wizardState(draft, 'class', STEPS).reachable).toContain('background')
+    expect(isDraftComplete(draft)).toBe(false)
+
+    const fixed = autofillDraft(draft)
+    expect(fixed.profChoices).toEqual(mastery.profChoices)
+    expect(fixed.bgTool).not.toBe('smiths_tools')
+    expect(isDraftComplete(fixed)).toBe(true)
+    expect(gnome(fixed).toolProficiencies).toHaveLength(2)
+  })
+
+  it('tiene distinti gli strumenti della sottoclasse, del background e del talento di origine', () => {
+    const draft = { ...gnomeDraft(), useCustomFeat: false, bgTool: '' }
+    const ready = autofillDraft(draft)
+    expect(isDraftComplete(ready)).toBe(true)
+    expect(gnome(ready).toolProficiencies).toHaveLength(5)
+
+    for (const duplicate of ['smiths_tools', ready.bgTool]) {
+      const changed = structuredClone(ready)
+      changed.featChoices['background:artisan'].tools[0] = duplicate
+      expect(validateStep(changed, 'background')).toContain('toolConflict')
+    }
+  })
+
+  it('riconosce lo strumento del background anche quando si sceglie la sottoclasse al passaggio di livello', () => {
+    const fighter = gnome({ ...gnomeDraft(2), bgTool: 'smiths_tools' })
+    const next = { ...levelUpDraft(fighter, 'fighter'), ...mastery }
+    expect(validateLevelUp(next)).toEqual(['toolConflict'])
+    expect(validateLevelUp(autofillDraft(next))).toEqual([])
+  })
+
   it('conserva le scelte, anche nel JSON', () => {
     const draft = gnomeDraft()
     expect(isDraftComplete(draft)).toBe(true)

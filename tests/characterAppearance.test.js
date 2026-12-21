@@ -1,7 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { classTheme } from '../src/lib/classTheme.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
-import { encodePortrait, isPortrait, portraitCrop } from '../src/lib/portrait.js'
+import { encodePortrait, isPortrait, PORTRAIT_SIZE, portraitCrop, renderPortrait } from '../src/lib/portrait.js'
 import CLASSES from '../src/data/classes.json'
 
 // A small, valid PNG for imported sheets.
@@ -28,6 +28,8 @@ describe('Testata del personaggio', () => {
 })
 
 describe('Ritratto', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('rimane facoltativo e sopravvive al passaggio da JSON', () => {
     expect(defaultCharacter().portrait).toBe('')
     expect(normalizeCharacter({ name: 'Livia' }).portrait).toBe('')
@@ -49,6 +51,15 @@ describe('Ritratto', () => {
     expect(portraitCrop(600, 800, 2, 700, 0)).toEqual({ left: 300, top: 0, size: 300 })
   })
 
+  it.each([[180, 180], [1500, PORTRAIT_SIZE]])('adatta un ritaglio di %i px senza ingrandire le immagini piccole', (size, expected) => {
+    const context = { drawImage: vi.fn(), fillRect: vi.fn() }
+    const canvas = { getContext: () => context }
+    const image = {}
+    renderPortrait(canvas, image, { left: 17, top: 3, size })
+    expect(canvas).toMatchObject({ width: expected, height: expected })
+    expect(context.drawImage).toHaveBeenCalledWith(image, 17, 3, size, size, 0, 0, expected, expected)
+  })
+
   it('riduce la qualità quando il primo ritaglio supera lo spazio previsto', () => {
     const jpeg = 'data:image/jpeg;base64,/9j/AAAA'
     const toDataURL = vi.fn().mockReturnValueOnce(jpeg + 'A'.repeat(100000)).mockReturnValue(jpeg)
@@ -56,5 +67,18 @@ describe('Ritratto', () => {
     expect(toDataURL.mock.calls[0][0]).toBe('image/jpeg')
     expect(toDataURL).toHaveBeenCalledTimes(2)
     expect(toDataURL.mock.calls[1][1]).toBeLessThan(toDataURL.mock.calls[0][1])
+  })
+
+  it('ridimensiona il ritaglio se la sola compressione non basta, senza cambiare l’anteprima', () => {
+    const jpeg = 'data:image/jpeg;base64,/9j/AAAA'
+    const canvas = { width: PORTRAIT_SIZE, height: PORTRAIT_SIZE, toDataURL: () => jpeg + 'A'.repeat(100000) }
+    const context = { drawImage: vi.fn() }
+    const copy = { getContext: () => context, toDataURL: () => jpeg }
+    vi.stubGlobal('document', { createElement: () => copy })
+    expect(encodePortrait(canvas)).toBe(jpeg)
+    expect(canvas.width).toBe(PORTRAIT_SIZE)
+    expect(copy.width).toBeLessThan(canvas.width)
+    expect(copy.width).toBe(copy.height)
+    expect(context.drawImage).toHaveBeenCalledWith(canvas, 0, 0, copy.width, copy.height)
   })
 })

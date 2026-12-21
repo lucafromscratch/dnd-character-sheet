@@ -91,6 +91,7 @@ export function createBook(name, tr) {
       items.push({ type: 'line', x, y, x2, y2, thickness, color })
     const bar = (x, y, w) => line(x, y, x + w, y, 0.75, ink)
     const path = (d, filled = false) => items.push({ type: 'path', d, color: ink, thickness: filled ? 0.3 : 0.9, filled })
+    const image = (src, x, y, width, height) => items.push({ type: 'image', src, x, y, width, height })
     function box(x, y, w, h, heading, radius = 4) {
       const right = x + w, bottom = y + h, r = radius
       path(`M${x+r} ${y} H${right-r} Q${right} ${y} ${right} ${y+r} V${bottom-r} Q${right} ${bottom} ${right-r} ${bottom} H${x+r} Q${x} ${bottom} ${x} ${bottom-r} V${y+r} Q${x} ${y} ${x+r} ${y} Z`)
@@ -138,7 +139,7 @@ export function createBook(name, tr) {
     }
     text(name, 20, 824, 200, 8, 'bold')
     mid(title.toUpperCase(), 220, 824, A4[0] - 440, 7, 'label')
-    return { text, mid, line, bar, path, box, dot, field, stat, ruled }
+    return { text, mid, line, bar, path, image, box, dot, field, stat, ruled }
   }
 
   // Flow long free text and item notes into lined sheets, retaining headings

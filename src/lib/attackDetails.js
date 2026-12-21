@@ -1,4 +1,4 @@
-import { WEAPONS, WEAPON_PROPERTIES, MASTERY_RULES, getWeapon } from './dataAccess.js'
+import { WEAPONS, WEAPON_PROPERTIES, getRecord, getWeapon } from './dataAccess.js'
 import { baseId } from './data/sourceIndex.js'
 import { distanceTextToFeet, formatDistance } from './distance.js'
 
@@ -61,10 +61,10 @@ export const attackProperties = (attack) => {
  * personalizzato vale quanto impostato dall'utente.
  */
 export const attackMastery = (attack, character) => {
-  const rule = MASTERY_RULES.find((m) => m.id === attack.mastery)
-  if (!rule) return null
   const weapon = attackWeapon(attack)
-  const training = weapon?.id ?? attack.baseWeaponId
+  const rule = getRecord('masteryRules', attack.mastery ?? weapon?.mastery)
+  if (!rule) return null
+  const training = weapon?.id ?? attack.weaponId ?? attack.baseWeaponId
   const active = training ? (character.weaponMasteries || []).some(id => baseId(id) === baseId(training)) : true
   return { ...rule, active }
 }

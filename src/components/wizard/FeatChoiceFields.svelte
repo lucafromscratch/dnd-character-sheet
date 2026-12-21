@@ -6,16 +6,19 @@
   import Multi from './Multi.svelte'
   import { featChoiceCount } from '../../lib/effectAdapter.js'
   import { customFeatSummary } from '../../lib/customFeat.js'
+  import { markTakenTools } from './wizardState.js'
 
   export let feat
   export let selectionKey
   export let level = 1
   export let selections = {}
   export let skillProficiencies = []
+  export let tools = null
   export let skillExpertise = []
   export let savingThrowProficiencies = []
 
   const dispatch = createEventDispatcher()
+  $: takenTools = tools?.takenExcept(selectionKey) ?? new Set()
 
   const abilityIds = new Set(ABILITIES.map(({ id }) => id))
   const skillById = new Map(SKILLS.map((skill) => [skill.id, skill]))
@@ -152,7 +155,7 @@
     {/if}
     {#each feat.choices as choice (choice.id)}
       {@const count = featChoiceCount(choice, level)}
-      {@const options = baseOptions(choice, selections, skillProficiencies, skillExpertise, $t)}
+      {@const options = markTakenTools(baseOptions(choice, selections, skillProficiencies, skillExpertise, $t), takenTools, $t, choice.type)}
       {@const label = $t(choice.level === 0 ? 'customFeat.cantrips' : choiceLabels[choice.type] ?? 'wizard.featChoiceGeneric')}
       {#if feat.model}
         <strong>{label} · {[selections[choice.id]].flat().filter(Boolean).length}/{count}</strong>

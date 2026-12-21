@@ -49,6 +49,31 @@ describe('Pacchetto completo v2', () => {
     expect(standalone.registry.books.map(book => book.id)).toEqual([pack.manifest.id])
     expectCatalog(standalone.registry.catalog, expected)
     expectCatalog(standalone.registry.legacyIds, expectedAliases)
+    const { getRecord } = await import('../../src/lib/dataAccess.js')
+    for (const [group, rows] of Object.entries({ ...base, ...base.equipment })) {
+      if (!Array.isArray(rows)) continue
+      for (const { id } of rows) {
+        expect(getRecord(group, id + '@#srd')?.id, group + '/' + id).toBe(id + '@' + pack.manifest.id)
+      }
+    }
+  })
+
+  it('con il manuale disattivato collega all’SRD solo le voci condivise', async () => {
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    const initial = await boot()
+    await initial.manager.prepareImport(pack).save()
+    const installed = await boot()
+    await installed.manager.prepareToggle(0).save()
+    const { registry } = await boot()
+    expect(registry.books.map(book => book.id)).toEqual(['#srd'])
+    const { getRecord } = await import('../../src/lib/dataAccess.js')
+    for (const [group, rows] of Object.entries({ ...expected, ...expected.equipment })) {
+      if (!Array.isArray(rows)) continue
+      for (const { id } of rows) {
+        const linked = getRecord(group, id + '@' + pack.manifest.id)
+        expect(linked === registry.get(group, id + '@#srd'), group).toBe(true)
+      }
+    }
   })
 
   it('riconosce i vecchi ID italiani e inglesi con e senza pacchetto', async () => {

@@ -3,24 +3,25 @@
   import { t, format, skillName, abilityName } from '../../i18n/index.js'
   import { SKILLS, FIGHTING_STYLES, EPIC_BOONS, MANEUVERS, getClass, getFeat, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import {
-    ABILITY_IDS, getRequirements, classSkillOptions, takenSkills, toolChoiceOptions, masteryOptions, pruneDraft, skillConflicts, eligibleGeneralFeats,
+    ABILITY_IDS, getRequirements, classSkillOptions, takenSkills, draftProficiencies, masteryOptions, pruneDraft, skillConflicts, eligibleGeneralFeats,
   } from '../../lib/characterBuilder.js'
+  import { wizardToolOptions } from './wizardState.js'
   import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import Section from './Section.svelte'
   import Benefit from '../ui/Benefit.svelte'
   import FeatChoiceFields from './FeatChoiceFields.svelte'
+  import ProficiencyNotices from './ProficiencyNotices.svelte'
 
   // Scelte che una classe richiede: sottoclasse, abilità, strumenti, maestria, padronanze, stili, manovre,
   // aumenti dei punteggi e dono epico. Serve sia alla creazione sia al passaggio di livello e al multiclasse:
   // `getRequirements` conta solo ciò che è nuovo rispetto al livello di partenza della bozza.
-  const toolOptions = groups => toolChoiceOptions(groups).map(option => ({ ...option, reference: { type: 'tool', id: option.value.split(':')[0] } }))
-
   export let draft
   export let showMasteries = true
 
   $: cls = getClass(draft.classId)
   $: req = getRequirements(draft)
+  $: ({ tools, warnings, savingThrowsFor } = draftProficiencies(draft, req?.progression))
   $: conflicts = skillConflicts(draft)
   $: skillOpts = cls ? classSkillOptions(draft).map((id) => ({ value: id, label: skillName(id) })) : []
   $: proficient = [...takenSkills(draft)]
@@ -52,6 +53,7 @@
 
 {#if cls && req}
 <div class="choices">
+  <ProficiencyNotices bind:draft {warnings} />
   {#if req.chooseSubclass}
     <Section title={$t('wizard.subclass')} count={draft.subclassId ? '1/1' : '0/1'} done={Boolean(draft.subclassId)}>
       <Choice label={$t('wizard.subclass')} value={draft.subclassId}
@@ -71,7 +73,7 @@
 
   {#if req.toolChoice}
     <Section title={$t('wizard.toolChoice')} count={`${draft.toolChoices.length}/${req.toolChoice.count}`} done={draft.toolChoices.length === req.toolChoice.count}>
-      <Multi label={$t('wizard.toolChoice')} options={toolOptions(req.toolChoice.groups)} value={draft.toolChoices} max={req.toolChoice.count}
+      <Multi label={$t('wizard.toolChoice')} options={wizardToolOptions(tools, 'class-tools', req.toolChoice.groups, $t)} value={draft.toolChoices} max={req.toolChoice.count}
         on:change={(e) => draft = { ...draft, toolChoices: e.detail }} />
     </Section>
   {/if}
@@ -96,7 +98,7 @@
           on:change={(e) => setProf(f.id, { skill: e.detail })} />
       {/if}
       {#if need.tools}
-        <Choice compact label={$t('wizard.tool')} value={draft.profChoices[f.id]?.tool ?? ''} options={toolOptions(['artisan'])}
+        <Choice compact label={$t('wizard.tool')} value={draft.profChoices[f.id]?.tool ?? ''} options={wizardToolOptions(tools, `prof-tool:${f.id}`, [need.tools.group], $t)}
           on:change={(e) => setProf(f.id, { tool: e.detail })} />
       {/if}
     </Section>
@@ -148,9 +150,10 @@
             level={draft.knownCharacterLevel ?? draft.level}
             selectionKey={`asi:${level}:${selectedFeat.id}`}
             selections={draft.featChoices?.[`asi:${level}:${selectedFeat.id}`] ?? draft.featChoices?.[selectedFeat.id] ?? {}}
+            {tools}
             skillProficiencies={proficient}
             skillExpertise={[...(draft.knownExpertise ?? []), ...(draft.expertise ?? [])]}
-            savingThrowProficiencies={draft.knownSavingThrows ?? []}
+            savingThrowProficiencies={savingThrowsFor(`asi:${level}:${selectedFeat.id}`)}
             on:change={(event) => setFeatChoices(event.detail)}
           />
         {/if}
@@ -181,9 +184,10 @@
           level={draft.knownCharacterLevel ?? draft.level}
           selectionKey={`boon:${boon.id}`}
           selections={draft.featChoices?.[`boon:${boon.id}`] ?? draft.featChoices?.[boon.id] ?? {}}
+          {tools}
           skillProficiencies={proficient}
           skillExpertise={[...(draft.knownExpertise ?? []), ...(draft.expertise ?? [])]}
-          savingThrowProficiencies={draft.knownSavingThrows ?? []}
+          savingThrowProficiencies={savingThrowsFor(`boon:${boon.id}`)}
           on:change={(event) => setFeatChoices(event.detail)}
         />
       {/if}

@@ -224,54 +224,9 @@ textarea { min-height: unset; line-height: 1.5; }
   box-shadow: var(--shadow);
 }
 
-/* Structured campaign journal */
-.notes-page { display: flex; flex-direction: column; gap: 14px; }
-.notes-top, .notes-list, .notes-editor { padding: 14px; min-width: 0; }
-.notes-intro { margin: -4px 0 12px; color: var(--text-muted); font-size: 13px; }
-.notes-tabs, .notes-tools, .notes-tag-filters, .notes-tag-list, .notes-add-tag { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.notes-tabs { border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-.notes-tabs button { padding: 9px 12px; min-height: 44px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-muted); cursor: pointer; }
-.notes-tabs button.active { border-bottom-color: var(--accent); color: var(--accent); font-weight: 700; }
-.notes-tools > input { width: min(100%, 360px); }
-.notes-workspace { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.7fr); gap: 14px; align-items: start; }
-.notes-list-heading, .notes-editor-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-.notes-editor-heading h2 { margin: 0; font: 600 18px var(--font-heading); overflow-wrap: anywhere; }
-.notes-list-item { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px; border: 1px solid transparent; border-bottom-color: var(--border); background: transparent; color: var(--text); text-align: left; cursor: pointer; border-radius: var(--radius-sm); }
-.notes-list-item:hover, .notes-list-item.selected { background: var(--surface-2); border-color: var(--border); }
-.notes-list-item span, .notes-list-item small { color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
-.notes-fields { display: grid; gap: 12px; }
-.notes-fields.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.notes-fields label { display: flex; flex-direction: column; gap: 5px; color: var(--text-muted); font-size: 12px; }
-.notes-fields input, .notes-fields textarea { width: 100%; }
-.notes-fields textarea { resize: vertical; }
-.notes-mention-hint { color: var(--text-muted); font-size: 12px; font-weight: 400; }
-.notes-highlight-editor { display: grid; position: relative; width: 100%; min-width: 0; }
-.notes-highlight-layer, .notes-highlight-input { grid-area: 1 / 1; box-sizing: border-box; width: 100%; min-height: 240px; margin: 0; padding: 7px 11px; font-family: var(--font-body); font-size: 13px; line-height: 1.5; letter-spacing: normal; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
-.notes-highlight-layer { z-index: 2; overflow: hidden; border: 1px solid transparent; color: var(--text); pointer-events: none; }
-.notes-npc-mention { display: inline; margin: 0; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--info) 25%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--info) 35%, transparent); color: inherit; font: inherit; line-height: inherit; vertical-align: baseline; cursor: pointer; pointer-events: auto; }
-.notes-npc-mention:hover, .notes-npc-mention:focus-visible { background: color-mix(in srgb, var(--info) 45%, transparent); outline: 2px solid var(--info); outline-offset: 1px; }
-.notes-npc-backdrop { z-index: 1100; }
-.notes-npc-detail { padding: 18px; }
-.notes-npc-detail-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.notes-highlight-input { z-index: 1; resize: vertical; background: transparent; color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--text); }
-.notes-highlight-input::placeholder { color: var(--text-muted); -webkit-text-fill-color: var(--text-muted); }
-.notes-highlight-input::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); -webkit-text-fill-color: transparent; }
-.notes-wide { grid-column: 1 / -1; }
-.notes-tags-editor { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
-.notes-tag-list { margin: 6px 0 10px; }
-.tag-chip { min-height: 32px; padding: 4px 9px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-2); color: var(--text-muted); cursor: pointer; font-size: 12px; }
-.tag-chip.active { border-color: var(--accent); color: var(--accent); }
-.tag-person { border-color: color-mix(in srgb, var(--info) 55%, var(--border)); }
-.tag-visited { border-color: color-mix(in srgb, var(--success) 55%, var(--border)); }
-.tag-todo { border-color: color-mix(in srgb, var(--warning) 55%, var(--border)); }
-.notes-add-tag input { flex: 1; min-width: 150px; }
-.notes-empty, .notes-empty-state { color: var(--text-muted); font-size: 13px; }
-.notes-empty-state { padding: 32px 12px; text-align: center; }
-.notes-empty-state h2 { color: var(--text); font: 600 18px var(--font-heading); }
-
 /* ---------------- Touch-friendly tablet controls ---------------- */
 @media (min-width: 601px) and (max-width: 1100px), (pointer: coarse) and (min-width: 601px) {
-  button:not(.dot-toggle):not(.notes-npc-mention):not(.manual-info), .btn, select, input:not([type="checkbox"]):not([type="radio"]) {
+  button:not(.dot-toggle):not(.manual-info), .btn, select, input:not([type="checkbox"]):not([type="radio"]) {
     min-height: 46px !important;
   }
   button.dot-toggle {
@@ -281,10 +236,8 @@ textarea { min-height: unset; line-height: 1.5; }
   }
   .panel-edit-toggle { width: 46px; height: 46px; flex-basis: 46px; }
   .tab-btn { min-height: 50px; padding-inline: 16px; }
-  :where(.btn, button:not(.dot-toggle):not(.notes-npc-mention):not(.panel-edit-toggle):not(.manual-info)) { padding-inline: 14px; }
+  :where(.btn, button:not(.dot-toggle):not(.panel-edit-toggle):not(.manual-info)) { padding-inline: 14px; }
   .panel-edit-toggle { box-sizing: border-box; width: 46px; height: 46px; min-width: 46px; flex-basis: 46px; padding: 0 !important; }
-  .notes-list-item { min-height: 56px; padding: 13px; }
-  .tag-chip, .notes-tabs button { min-height: 44px; padding-inline: 12px; }
   .skill-editor input { min-height: 46px; }
 }
 
@@ -302,12 +255,10 @@ textarea { min-height: unset; line-height: 1.5; }
   input[type="checkbox"], input[type="radio"] { min-width: 20px; min-height: 20px; }
   label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { min-height: 46px !important; padding-block: 8px; }
   /* Same treatment the tablet layout already had, now for every touch screen. */
-  button:not(.dot-toggle):not(.notes-npc-mention):not(.manual-info),
+  button:not(.dot-toggle):not(.manual-info),
   .btn,
   select,
-  input:not([type="checkbox"]):not([type="radio"]),
-  .tag-chip,
-  .notes-list-item {
+  input:not([type="checkbox"]):not([type="radio"]) {
     min-height: 46px !important;
   }
   .panel-edit-toggle { width: 46px !important; height: 46px !important; min-width: 46px !important; flex-basis: 46px !important; padding: 0 !important; }
@@ -318,7 +269,6 @@ textarea { min-height: unset; line-height: 1.5; }
   .grid-2col {
     grid-template-columns: 1fr;
   }
-  .notes-workspace { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------------- Phone ---------------- */
@@ -345,10 +295,6 @@ textarea { min-height: unset; line-height: 1.5; }
   .inventory-item-row { display: grid !important; grid-template-columns: 30px minmax(0, 1fr) 64px 72px 44px; gap: 6px !important; }
   .inventory-header { align-items: flex-start !important; flex-wrap: wrap; }
   .inventory-header-actions { width: 100%; justify-content: space-between; }
-  .notes-fields.two-col { grid-template-columns: minmax(0, 1fr); }
-  .notes-wide { grid-column: auto; }
-  .notes-list-heading { align-items: flex-start; flex-wrap: wrap; }
-  .notes-add-tag select, .notes-add-tag input, .notes-add-tag .btn { width: 100%; }
   .modal-box {
     max-width: 100%;
     max-height: calc(100dvh - 24px);

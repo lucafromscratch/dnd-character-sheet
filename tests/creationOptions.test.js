@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CLASSES, ORIGIN_FEATS, SPELLS, getBackground } from '../src/lib/dataAccess.js'
-import { createDraft, autofillDraft, buildCharacter, validateStep, STEPS, resetClassChoices, backgroundAlternatives, chooseBackgroundFeat } from '../src/lib/characterBuilder.js'
+import { createDraft, autofillDraft, buildCharacter, draftTools, validateStep, STEPS, resetClassChoices, backgroundAlternatives, chooseBackgroundFeat } from '../src/lib/characterBuilder.js'
 import { hpMethod, rollHitDice, startingHp } from '../src/lib/creationHp.js'
-import { updateProgression, wizardState } from '../src/components/wizard/wizardState.js'
+import { updateProgression, wizardState, wizardToolOptions } from '../src/components/wizard/wizardState.js'
 import { customSchema } from '../src/lib/customContent.js'
 import example from '../docs/examples/homebrew.json'
 
@@ -12,6 +12,50 @@ const draft = (backgroundId = 'soldier') => autofillDraft({
   languages: ['Gnomesco', 'Gigante'],
 }, SPELLS)
 const build = d => buildCharacter(d, SPELLS, { strictFeatChoices: true })
+
+describe('Competenze negli strumenti', () => {
+  it('segnala lo strumento fisso del background e lascia modificabile la scelta di classe', () => {
+    const d = autofillDraft({ ...createDraft(), speciesId: 'dwarf', classId: 'monk', backgroundId: 'sage' }, SPELLS)
+    const fixed = getBackground('sage').toolProficiency.id
+    const options = wizardToolOptions(draftTools(d), 'class-tools', ['artisan'], key => key)
+    expect(options.find(o => o.value === fixed)).toMatchObject({ disabled: true, hint: 'wizard.toolTaken' })
+    expect(options.find(o => o.value === d.toolChoices[0]).disabled).toBeFalsy()
+    d.toolChoices = [fixed]
+    expect(validateStep(d, 'class')).toContain('toolConflict')
+    expect(validateStep(d, 'background')).toContain('toolConflict')
+    expect(autofillDraft(d, SPELLS).toolChoices).not.toContain(fixed)
+  })
+
+  it('avvisa il ladro criminale senza bloccare né regalare una sostituzione', () => {
+    const d = autofillDraft({ ...createDraft(), speciesId: 'dwarf', classId: 'rogue', backgroundId: 'criminal' }, SPELLS)
+    for (const step of ['class', 'background', 'review']) {
+      const state = wizardState(d, step, STEPS)
+      expect(state.issues).toEqual([])
+      expect(state.canPreview).toBe(true)
+      expect(state.warnings).toMatchObject([{
+        type: 'tool', id: 'thieves_tools', first: 'Ladro', source: 'Criminale', options: undefined,
+      }])
+    }
+    const [warning] = wizardState(d, 'background', STEPS).warnings
+    d.proficiencyReplacements[warning.key] = 'smiths_tools'
+    expect(build(d).toolProficiencies).toEqual(['thieves_tools'])
+    expect(wizardState({ ...d, backgroundId: 'sage' }, 'background', STEPS).warnings).toEqual([])
+  })
+
+  it('distingue le varianti dello strumento anche nelle scelte fra abilità e strumenti', () => {
+    const d = chooseBackgroundFeat(draft(), 'skilled')
+    d.bgTool = 'gaming_set:dice'
+    d.featChoices['background:soldier'] = { proficiencies: ['tool:gaming_set:dice', 'skill:arcana', 'skill:history'] }
+    expect(validateStep(d, 'background')).toContain('toolConflict')
+    const fixed = autofillDraft(d, SPELLS)
+    expect(validateStep(fixed, 'background')).toEqual([])
+    expect(build(fixed).toolProficiencies).toContain('gaming_set:dice')
+
+    d.featChoices['background:soldier'].proficiencies[0] = 'tool:gaming_set:playing_cards'
+    expect(validateStep(d, 'background')).toEqual([])
+    expect(build(d).toolProficiencies.sort()).toEqual(['gaming_set:dice', 'gaming_set:playing_cards'])
+  })
+})
 
 describe('Talento di origine', () => {
   it('conserva la lingua del talento quando si completano le lingue di partenza', () => {

@@ -2,11 +2,12 @@
 import { getSpecies, getClass, getSubclass, findFeature, findSubclassFeature, getFeat, SPELLS } from './dataAccess.js'
 import { speciesBenefits } from './speciesGrants.js'
 import { isLibraryFeat, sheetKnowledge } from './libraryFeats.js'
+import { featureTraining } from './proficiencyOverlaps.js'
 import { abilityMod } from './dndCalc.js'
 import { meetsMulticlassPrerequisites } from './multiclass.js'
 import {
   abilityChoices, createDraft, featChoiceSelections, featChoiceState, getRequirements, getProgression, getSpellRequirements,
-  selectedFeat, validateClassSelections, applyLibraryFeats,
+  selectedFeat, validateClassSelections, applyLibraryFeats, draftProficiencies,
 } from './characterBuilder.js'
 import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
 import {
@@ -60,6 +61,8 @@ const hpStatisticBonusPerLevel = (features) =>
       ? bonus + effect.value
       : bonus, 0)
 
+const knownSavingThrows = character => Object.keys(character.savingThrowProfs ?? {}).filter(id => character.savingThrowProfs[id])
+
 /** Bozza per prendere un livello in più in una classe che il personaggio ha già. */
 export const levelUpDraft = (character, classId, libraryFeats = []) => {
   const entry = character.classes.find((c) => c.classId === classId)
@@ -71,7 +74,7 @@ export const levelUpDraft = (character, classId, libraryFeats = []) => {
     ...createDraft(libraryFeats), knownBenefits: sheetKnowledge(character), classId, level, fromLevel: level, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), subclassId: entry.subclassId || '', knownSubclass: entry.subclassId || '', backgroundId: '',
     knownSkills: Object.keys(character.skillProfSources ?? {}),
     knownExpertise: Object.entries(character.skillProfSources ?? {}).filter(([, list]) => list.some((s) => s.level >= 2)).map(([skill]) => skill),
-    knownSavingThrows: Object.entries(character.savingThrowProfs ?? {}).filter(([, proficient]) => proficient).map(([ability]) => ability),
+    knownSavingThrows: knownSavingThrows(character),
     knownMasteries: [...(character.weaponMasteries ?? [])], knownStyles: choices,
     knownManeuvers: maneuverFeature ? [...character.featureChoices[maneuverFeature]] : [],
   }
@@ -80,6 +83,7 @@ export const levelUpDraft = (character, classId, libraryFeats = []) => {
 /** Bozza per aggiungere una nuova classe (primo livello come multiclasse). */
 export const multiclassDraft = (character, classId) => ({
   ...createDraft(), classId, level: 1, multiclass: true, knownAbilities: { ...character.abilities }, knownCharacterLevel: totalLevel(character) + 1, knownArmorProficiencies: [...(character.armorProficiencies ?? [])], knownSpellcasting: Boolean(character.spellcasting?.ability), backgroundId: '',
+  knownBenefits: sheetKnowledge(character), knownSavingThrows: knownSavingThrows(character),
   knownSkills: Object.keys(character.skillProfSources ?? {}), knownMasteries: [...(character.weaponMasteries ?? [])],
   knownStyles: Object.values(character.featureChoices ?? {}).flat(),
 })
@@ -87,6 +91,7 @@ export const multiclassDraft = (character, classId) => ({
 /** Bozza per la prima classe di una scheda ancora senza classi (scheda vuota). */
 export const firstClassDraft = (character, classId) => ({
   ...createDraft(), classId, level: 1, backgroundId: '', knownSkills: Object.keys(character.skillProfSources ?? {}),
+  knownBenefits: sheetKnowledge(character), knownSavingThrows: knownSavingThrows(character),
 })
 
 /** Le classi che si possono aggiungere, con il motivo se non si può (requisiti di caratteristica non soddisfatti). */
@@ -138,9 +143,10 @@ export const newFeatures = (character, draft) => {
 export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || inspectCharacterCatalog(character).blockLevelUp) return {}
   const normalizeInput = (input) => normalizeEffectsInput(input, { onDiagnostic })
-  const applyEffectsWithDiagnostics = (effects) => applyEffects(effects, { onDiagnostic })
   const cls = getClass(draft.classId)
   const req = getRequirements(draft)
+  const { resolveEffects } = draftProficiencies(draft, req.progression)
+  const applyEffectsWithDiagnostics = (effects) => applyEffects(resolveEffects(effects), { onDiagnostic })
   const existing = character.classes.find((c) => c.classId === draft.classId)
   const classSource = `class:${cls.id}`
 
@@ -155,10 +161,11 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   const gainedFeatures = newFeatures(character, draft)
   const features = [...character.features, ...gainedFeatures.map((f) => ({ id: f.id, name: f.name, source: f.source, level: f.level }))]
   const gainedFeatureGrantEffects = gainedFeatures.flatMap((feature) => {
-    const record = findFeature(feature.id) ?? findSubclassFeature(feature.id)
-    if (!record?.grants) return []
+    const { grants } = featureTraining(feature)
+    if (!grants) return []
     return normalizeInput({
-      grants: record.grants,
+      grants,
+      choiceId: feature.id,
       source: feature.source,
       level: feature.level,
     })
@@ -176,7 +183,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
       source: `feat:${feat.id}`,
       level: characterLevelAfter,
       choiceId: feat.id,
-    }, featChoiceState(draft), onDiagnostic))
+    }, featChoiceState(draft, `asi:${level}:${feat.id}`), onDiagnostic))
   }
   if (draft.boon) {
     const boon = getFeat(draft.boon)
@@ -186,7 +193,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
       source: `feat:${boon.id}`,
       level: characterLevelAfter,
       choiceId: boon.id,
-    }, featChoiceState(draft), onDiagnostic))
+    }, featChoiceState(draft, `boon:${boon.id}`), onDiagnostic))
   }
 
   // Gli ASI passano dagli effects; i PF si adeguano poi al nuovo modificatore di Costituzione.
@@ -396,6 +403,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
     { savingThrowProfs },
     gainedFeatureGrantResult.patch.savingThrowProfs,
   ).savingThrowProfs
+  savingThrowProfs = applySavingThrowPatch({ savingThrowProfs }, featBenefitEffectResult.patch.savingThrowProfs).savingThrowProfs
 
   const featureChoices = { ...character.featureChoices }
   for (const [featureId, styleId] of Object.entries(draft.styles)) featureChoices[featureId] = [...(featureChoices[featureId] ?? []), styleId]

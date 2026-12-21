@@ -5,6 +5,7 @@
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
   import { manualCatalog, openManual } from './manual.js'
+  import { referenceKey } from '../../lib/catalogChoices.js'
   import RuleIcon from './RuleIcon.svelte'
 
   export let grants
@@ -25,7 +26,7 @@
           <th scope="row">{level > currentLevel ? format($t('sheet.fromLevel'), { level }) : level}</th>
           <td>
             {#each grants.filter(grant => (grant.level ?? 1) === level) as grant}
-              {@const key = 'spell:' + grant.spell}
+              {@const key = grant.spell && referenceKey('spell', grant.spell)}
               {#if grant.spell && index.has(key)}
                 <button type="button" aria-haspopup={inManual ? undefined : 'dialog'} data-ref={key}
                   on:click={event => inManual ? dispatch('navigate', key) : openManual(key, event.currentTarget)}>
@@ -34,7 +35,7 @@
               {:else if grant.speedChange}
                 <span>{$t('reference.movement')} {grant.speedChange > 0 ? '+' : ''}{formatDistance(grant.speedChange, $distanceUnit)}</span>
               {:else if grant.spellChoice}
-                {format($t('reference.cantripChoice'), { name: index.get('class:' + grant.spellChoice.class)?.name ?? grant.spellChoice.class })}
+                {format($t('reference.cantripChoice'), { name: index.get(referenceKey('class', grant.spellChoice.class))?.name ?? grant.spellChoice.class })}
               {:else}
                 <span>{formatDistance(grant.text ?? grant.spell, $distanceUnit)}</span>
               {/if}

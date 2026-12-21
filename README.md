@@ -93,6 +93,11 @@ Per usare solo i manuali importati scegli **Disattiva** accanto a **SRD 5.2.1**.
 La scelta resta salvata nel browser. I pacchetti attivi devono fornire insieme un catalogo
 completo. Se disattivi o rimuovi l'ultimo pacchetto attivo, l'app riattiva l'SRD dopo la conferma.
 
+Se è attivo solo uno tra **SRD** e **Manuale del Giocatore 2024**, la scheda usa le sue voci
+anche per i collegamenti all'altro manuale. Devono coincidere categoria e ID, anche se il
+nome cambia. Le voci esclusive della fonte disattivata risultano mancanti. La scheda conserva
+le tue scelte e torna ai collegamenti originali quando riattivi la fonte.
+
 Se una scheda usa voci assenti dal catalogo, **Contenuti mancanti** compare anche nell'elenco
 dei personaggi recenti. Apri la scheda per vedere le voci e accedere a **Pacchetti dati**.
 Puoi continuare a consultare, modificare ed esportare il personaggio. Se mancano le regole
@@ -121,6 +126,29 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
+### Diario di campagna
+
+Apri **Diario → Nuovo appunto**. Le sessioni ricevono il numero successivo e la data di oggi,
+entrambi modificabili. Puoi anche scegliere **Capitolo** o **Giorno**. Le frecce sotto il testo
+passano alla sessione precedente o successiva in ordine di data e, a parità di data, di numero.
+
+- **PNG e luoghi**. Scrivi `@Eldrin` per scegliere o creare una scheda. Una volta salvato il nome,
+  basta scriverlo nel testo. Il Diario riconosce le parole intere, anche negli appunti precedenti.
+  Seleziona un nome evidenziato per vedere **Compare in** e apri un estratto per tornare alla citazione.
+  Nomi identici mostrano una scelta tra le schede e condividono le apparizioni nel testo.
+- **Collegamenti manuali**. Usa **Collega appunto** o digita `[[` e scegli un titolo.
+  Puoi anche scrivere `[[Sessione 3]]` se il numero identifica una sola sessione.
+  Troverai il rimando su entrambi gli appunti. Cambiare titolo conserva il collegamento.
+  Scollegando due appunti, il testo fra doppie parentesi resta leggibile.
+- **Indizi**. Aggiungili nel pannello dei collegamenti. La sezione **Indizi** raccoglie quelli aperti
+  e quelli risolti e permette di tornare all’appunto di origine.
+- **Ricerca e mappa**. Cerca in tutta la campagna e restringi i risultati con le categorie.
+  In **Mappa** seleziona un nodo per vedere i suoi collegamenti e il nodo centrale per aprirlo.
+
+Il nome accanto a **Diario** apre la gestione delle campagne. Il diario precedente si trova in
+**La mia campagna**. I dati si salvano nel browser e restano separati dalla scheda del personaggio.
+**Esporta diario** e **Stampa diario** includono solo la campagna attiva.
+
 ### Punti ferita alla creazione
 
 Scegli il metodo in **Classe → Punti Ferita**. Puoi cambiarlo anche nel riepilogo.
@@ -141,11 +169,18 @@ Lo sfondo e lo stemma seguono la prima classe del personaggio, anche se acquisis
 livelli in altre classi. Le schede vuote e le classi senza un tema dedicato usano la rocca.
 
 Tocca lo stemma accanto al nome e scegli un JPG, PNG o WebP fino a 12 MB.
-Trascina l'immagine o usa le frecce della tastiera per spostarla, regola lo zoom e
-premi **Salva ritratto**. Per cambiarlo o rimuoverlo tocca la matita sul ritratto.
+Per riempire il riquadro della scheda consigliamo **800 × 900 pixel** (proporzioni 8:9).
+Puoi usare qualsiasi dimensione. L'immagine resta intera e centrata, con un po' di
+spazio libero se le proporzioni sono diverse.
 
-Il browser conserva il ritaglio di 320 × 320 pixel e lo mostra anche nei personaggi
-recenti. **Esporta JSON** include il ritaglio. Il file originale resta sul dispositivo.
+In **Profilo** trascina l'immagine o usa le frecce e regola lo zoom, poi premi
+**Salva ritratto**. Il cerchio indica la parte visibile nel profilo e tra i personaggi
+recenti. L'anteprima **Scheda e PDF** mostra sempre l'immagine intera.
+
+Il browser conserva l'originale in IndexedDB. **Esporta JSON** include l'originale,
+il ritaglio e la sua posizione. Tocca la matita per modificare l'inquadratura o
+rimuovere entrambe le immagini. Se una vecchia scheda contiene solo il ritaglio,
+usa **Aggiungi originale** una volta per completarla mantenendo il profilo attuale.
 
 ## Punti ferita e combattimento
 
@@ -172,22 +207,94 @@ Un 1 naturale conta come due fallimenti. Con tre fallimenti o danno massiccio co
 la scena di morte. **Vedi scheda** conserva il personaggio. Se torna in vita durante
 la partita, tocca la barra dei PF e scegli **Riporta in vita**.
 
-In **Combattimento** trovi gli attacchi e le condizioni. Apri **Gestisci condizioni**
-per regolare l’esaurimento. In **Caratteristiche → Competenze e maestrie** puoi
-modificare l’addestramento del personaggio. Ogni attacco mostra la propria competenza
-e le eventuali maestrie attive.
+In **Combattimento** puoi preparare l’equipaggiamento e vedere le opzioni del primo
+turno. La prima volta la scheda assegna le armi equipaggiate alle mani in ordine
+di inventario, dando la precedenza allo scudo nella sinistra. Prima dello scontro
+puoi cambiare liberamente **Mano destra** e **Mano sinistra**. Le scelte restano
+salvate anche tra un combattimento e l’altro.
+
+Nel menu di una mano libera scegli cosa impugnare. Un’arma equipaggiata può
+restare a portata di mano mentre ne impugni un’altra. Per le reazioni in
+mischia puoi scegliere solo tra le armi che impugni. Per il lancio puoi
+anche estrarre un’arma a portata di mano se hai una mano libera.
+Per attaccare con un’arma a due mani devi avere l’altra mano disponibile.
+Con un’arma versatile puoi scegliere il dado a due mani per i colpi in
+mischia. La scheda controlla anche la mano necessaria per caricare le armi
+a una mano con munizioni.
+
+Tocca una maestria per leggerne la regola. Per modificare l’addestramento apri
+**Caratteristiche → Competenze e maestrie**. In fondo a **Combattimento** trovi
+**Gestisci attacchi** per aggiungere armi e modificare i valori dei tiri.
+Apri **Gestisci condizioni** per regolare anche l’esaurimento.
 
 ### Gestire il turno
 
-In **Combattimento → Inizia combattimento** la scheda tiene il conto delle azioni,
-dell’azione bonus, della reazione e del movimento del singolo personaggio.
+Con **Inizia combattimento** la scheda tiene il conto delle azioni e del movimento.
+Puoi riaprire **Equipaggiamento** anche a turno iniziato. Armi, incantesimi,
+manovre e privilegi compaiono sotto **Azione**, **Azione bonus**, **Reazione**,
+**Dopo l’attacco** o **Senza azione**, secondo il costo e il momento di utilizzo.
 
 - Segna ogni spostamento, attiva **Terreno difficile** per i tratti interessati
   o tocca il movimento rimasto per correggerlo. Apri l’ultima voce per vedere il
   registro del turno, inclusi i costi per rialzarsi o usare una manovra.
-- Scegli **Attacco** e l’arma. Se ci sono due armi leggere, dopo il primo attacco
-  la scheda propone le alternative valide per il colpo extra. **Graffio** lascia
-  libera l’azione bonus. L’attacco extra si può usare una sola volta nel turno.
+- Scegli l’arma in **Azione**, tira al tavolo e segna **Colpito** o **Mancato**.
+  Risolvi le opzioni di **Dopo l’attacco** prima di registrare il colpo seguente.
+  Per esempio, un colpo con l’alabarda può sbloccare **Doppio fendente**.
+  Con due armi leggere, **Graffio** e il colpo bonus sono alternative per lo
+  stesso attacco extra, utilizzabile una sola volta nel turno.
+- Il guerriero può sferrare 2 attacchi per azione al 5° livello, 3 all’11° e 4
+  al 20°. **Azione impetuosa** concede un’altra azione, esclusa Magia. Dal 17°
+  livello hai due usi per riposo, da spendere in turni diversi.
+  Se scegli due azioni di Attacco, **Attacco extra** si applica a entrambe
+  e puoi sferrare rispettivamente 4, 6 e 8 attacchi.
+- Con il pacchetto del Maestro di Battaglia, le manovre scelte condividono i
+  dadi di superiorità. Per esempio, **Colpo del comandante** sostituisce un
+  attacco e **Replica** spende la reazione. Il registro conserva il dado tirato.
+- Per pugnali, giavellotti, asce, lance, martelli leggeri e tridenti scegli
+  **Mischia** o **Lancio** prima di segnare l’esito. In mischia conservi
+  l’arma. Se la lanci, la scheda mostra la gittata e scala un esemplare
+  equipaggiato anche se manchi il bersaglio. I dardi si usano solo con
+  **Lancio**. Se l’arma compare solo tra gli attacchi, al primo lancio la
+  scheda registra nello Zaino un esemplare e ne scala la quantità.
+- **Riponi** libera la mano e conserva l’arma nello Zaino. **Lascia cadere**
+  libera la mano e sposta un esemplare sul campo. Per riprendere un’arma a
+  portata, scegli **Raccogli** nel menu della mano libera. Il pulsante tra le
+  azioni usa la prima mano libera a partire dalla destra. Se ti resta un
+  attacco puoi rilanciare l’arma subito. **Annulla** ripristina mani, Zaino
+  e armi sul campo.
+- Per ogni colpo dell’[azione Attacco](https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#AttackAction)
+  puoi impugnare, riporre, lasciar cadere o raccogliere un’arma una volta,
+  prima o dopo il colpo. La scheda usa prima l’opportunità subito dopo un
+  colpo, poi l’[interazione gratuita del turno](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game#InteractingwithObjects)
+  e infine l’opportunità prima del prossimo colpo. Quando serve un’azione,
+  puoi confermare **Utilizzare** oppure iniziare **Attacco** e conservare
+  tutti i colpi. Per indossare o togliere lo [scudo](https://www.dndbeyond.com/sources/dnd/br-2024/equipment#Armor)
+  devi usare **Utilizzare**. La CA automatica si aggiorna insieme allo scudo.
+- Se usi l’interazione gratuita per aprire una porta o per un altro oggetto,
+  segna **Interagisci con un altro oggetto** in **Senza azione**. La scheda
+  ne tiene conto per i cambi d’arma successivi.
+- A fine scontro indica quante armi hai ritrovato tra quelle ancora sul campo.
+  Se hai lanciato, raccolto e rilanciato lo stesso pugnale puoi recuperarne
+  uno solo. La scheda aggiorna lo Zaino. Se avevi lanciato l’ultimo esemplare,
+  puoi equipaggiarlo di nuovo dopo il recupero di fine scontro.
+- Ogni tiro con arco, balestra, fionda, cerbottana o arma da fuoco scala una
+  munizione dallo Zaino, anche se manca il bersaglio. La scheda usa prima le
+  munizioni equipaggiate, poi quelle riposte. A zero, modifica la quantità
+  in **Inventario** per tornare a usare l’arma.
+- Con **Termina combattimento** puoi dedicare 1 minuto a recuperare metà delle
+  munizioni usate nell’intero scontro, arrotondando per difetto. Per esempio,
+  dopo 7 tiri con l’arco puoi recuperare 3 frecce. Se hai usato più tipi di
+  munizioni, puoi modificare la ripartizione proposta entro il limite totale.
+  **Recupera e termina** aggiorna lo Zaino. **Termina senza recupero** lascia
+  le quantità invariate. La scheda ti offre la stessa scelta quando un riposo
+  chiude lo scontro.
+- Equipaggia i consumabili del catalogo per usarli nel turno. Confermare una
+  pozione di guarigione spende l’azione bonus e una pozione. Puoi inserire o
+  tirare 2d4 + 2 per aggiornare i PF, oppure lasciare vuoto il campo. Se la
+  somministri a un alleato, seleziona **Applica a un alleato**.
+  La scheda scala anche fiale, olio, reti, triboli e sfere metalliche.
+  Una borsa del guaritore dura dieci usi. Segna a mano il recupero di reti,
+  triboli e sfere metalliche.
 - Con **Prepararsi** indica l’evento e la risposta. Dopo **Fine turno** puoi
   ancora reagire. Usare un’altra reazione fa perdere quella preparata.
   **Inizia turno successivo** ripristina la reazione e fa scadere la preparazione.
@@ -195,14 +302,15 @@ dell’azione bonus, della reazione e del movimento del singolo personaggio.
   Scegli se mostrarli tra azioni, azioni bonus o reazioni. Puoi anche tenere il
   contatore solo in Capacità, ad esempio per un talento di esplorazione.
 
-Il turno si salva nella scheda. **Annulla** è disponibile finché il pannello resta
-aperto e i dati interessati non sono cambiati. **Termina combattimento** conserva i
-PF e le risorse spese. Un riposo chiude il combattimento e ricarica le risorse previste.
+Il turno si salva nella scheda. **Annulla** ripristina anche le quantità e i PF
+finché il pannello resta aperto e i dati interessati non sono cambiati.
+**Termina combattimento** conserva le modifiche a PF, risorse e Zaino. Un riposo
+chiude il combattimento e ricarica le risorse previste.
 
 La gestione del turno è comune alle classi. Le opzioni automatiche dipendono da
 privilegi supportati, scelte, attacchi, incantesimi e risorse della scheda.
-Il tavolo verifica bersagli, distanze, mani libere, condizioni di attivazione e
-risultati dei tiri per colpire. Per una magia preparata con **Prepararsi** segna
+Il tavolo verifica bersagli, distanze, interazioni con altri oggetti, condizioni
+di attivazione e risultati dei tiri per colpire. Per una magia preparata con **Prepararsi** segna
 subito il costo e gestisci la concentrazione. Le capacità senza pulsante dedicato
 richiedono la registrazione manuale dei costi.
 
@@ -230,8 +338,9 @@ Le liste lunghe e gli appunti del personaggio proseguono su fogli aggiuntivi anc
 opzioni disattivate. Il diario di campagna si stampa separatamente dalla sezione **Diario**.
 
 La disposizione dei campi si ispira a [Schede DnD di Harclock](https://github.com/Harclock/Schede-DnD---MACLM).
-L'app disegna testo, righe e riquadri in locale, senza incorporare loghi o illustrazioni.
-Il riquadro del ritratto resta libero.
+L'app genera la scheda in locale. A pagina 3 l'anteprima, il PDF e la stampa mostrano
+l'immagine intera del personaggio. Le schede che hanno solo il ritaglio usano quello.
+Senza ritratto il riquadro resta libero.
 
 ## Struttura
 

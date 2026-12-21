@@ -1,7 +1,6 @@
-import { getDataRegistry } from './data/dataRegistry.js'
 import { bundledSource } from './data/sourceIndex.js'
+import { getRecord, provider } from './dataAccess.js'
 
-const { get, provider } = getDataRegistry()
 // The sheet holds IDs only for these fields, so keep their display names even
 // when today's built-in catalog is replaced by a smaller one.
 const keepLabel = new Set(['classes', 'subclasses', 'species', 'backgrounds', 'choice', 'conditions', 'weapons', 'tools'])
@@ -26,8 +25,8 @@ const savedRef = (character, group, id) => character.meta?.catalogRefs?.[group +
 
 function resolve(group, id, collection) {
   const candidates = groups[group] ?? [group]
-  const target = candidates.includes(collection) ? collection : candidates.find(g => get(g, id))
-  return { target, row: get(target, id) }
+  const target = candidates.includes(collection) ? collection : candidates.find(g => getRecord(g, id))
+  return { target, row: getRecord(target, id) }
 }
 
 export function characterLabel(character, group, id) {
@@ -51,9 +50,10 @@ export function inspectCharacterCatalog(character) {
     const option = variant && row?.variants?.find(entry => entry.id === variant)
     const available = row && (!variant || option)
     if (!available && optional && !saved) return
-    const source = baseId.endsWith('@' + bundledSource.id)
+    const sourceId = available ? row.id : baseId
+    const source = sourceId.endsWith('@' + bundledSource.id)
       ? { packageId: bundledSource.id, packageName: bundledSource.name }
-      : available ? provider(target, baseId) : saved
+      : available ? provider(target, sourceId) : saved
     const label = available ? (option ? row.name + ' (' + option.name + ')' : row.name)
       : text(saved?.name) || text(name) || missing.get(key)?.name
     // Only copy labels and provenance, never a package payload or arbitrary imported metadata.

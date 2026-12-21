@@ -1,8 +1,30 @@
 import { getDataRegistry } from './data/dataRegistry.js'
+import { baseId, bundledSource, phbId } from './data/sourceIndex.js'
 
-const { catalog, get } = getDataRegistry()
+const registry = getDataRegistry()
+const { catalog } = registry
+export const { books, variants } = registry
 
-export const { books, origins, visibleId, pinnedId, relatedId, variants } = getDataRegistry()
+// Keep the original ID on the sheet and the registry exact. Match by collection
+// as well as ID (e.g. "shield" is both a spell and a piece of armor).
+const coreBooks = books.filter(book => book.id === bundledSource.id || book.id === phbId)
+const fallback = coreBooks.length === 1 && !coreBooks[0].supplement ? coreBooks[0] : null
+const inactiveSuffix = '@' + (fallback?.id === bundledSource.id ? phbId : bundledSource.id)
+
+export function sheetRecordId(group, id) {
+  if (!fallback || typeof id !== 'string' || !id.endsWith(inactiveSuffix)) return id
+  const target = id.slice(0, -inactiveSuffix.length) + '@' + fallback.id
+  return registry.get(group, target) ? target : id
+}
+
+// Manual links, badges and game rules must all follow the same edition.
+const forSheet = lookup => (group, id, ...args) => lookup(group, sheetRecordId(group, id), ...args)
+const get = forSheet(registry.get)
+export const visibleId = forSheet(registry.visibleId)
+export const origins = forSheet(registry.origins)
+export const provider = forSheet(registry.provider)
+export const pinnedId = forSheet(registry.pinnedId)
+export const relatedId = forSheet(registry.relatedId)
 export const getRecord = get
 export const RULES = catalog.rules
 export const REFERENCE_SECTIONS = catalog.referenceSections
@@ -32,7 +54,7 @@ export const GEAR = catalog.equipment.gear
 
 export const getClass = (id) => get('classes', id)
 export const getSubclass = (id) => get('subclasses', id)
-export const getSubclassesForClass = (classId) => SUBCLASSES.filter((s) => s.classId === classId)
+export const getSubclassesForClass = (classId) => SUBCLASSES.filter((s) => s.classId === baseId(classId))
 export const getSpecies = (id) => get('species', id)
 export const getBackground = (id) => get('backgrounds', id)
 export const getSkill = (id) => get('skills', id)
@@ -40,7 +62,7 @@ export const getWeapon = (id) => get('weapons', id)
 export const getTool = (id) => get('tools', id)
 export const findFeature = (id, classId) => {
   const feature = get('features', id)
-  const variant = feature?.byClass?.[classId]
+  const variant = feature?.byClass?.[baseId(classId)]
   return variant ? { ...feature, ...variant } : feature
 }
 export const findSubclassFeature = (id) => get('subclassFeatures', id)

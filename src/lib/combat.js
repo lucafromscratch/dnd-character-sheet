@@ -1,5 +1,8 @@
-import { combatOptions } from './combatOptions.js'
+import { combatOptions, superiority } from './combatOptions.js'
 import { newTurn, movement } from './combatState.js'
+import { finishCombat, putWeaponOnGround, recordShot, spendSupply } from './combatSupplies.js'
+import { changeHand, handSides } from './combatHands.js'
+import { combatEquipment } from './combatEquipment.js'
 import { setHitPoints } from './health.js'
 import { getSpent } from './resources.js'
 
@@ -15,6 +18,7 @@ function travel(c, t, id, feet) {
   if (t.waiting) return null
   const m = movement(c)
   if (id === 'terrain') return { combat: { ...t, difficult: !t.difficult } }
+  if (id !== 'correct') t.canPickUpAfter = false
   if (id === 'stand') {
     if (!m.prone || !m.speed || m.remaining < m.stand) return null
     t.spent += m.stand
@@ -34,23 +38,26 @@ function travel(c, t, id, feet) {
 // Re-evaluate the menu at commit time. A stale dialog or a double tap
 // must never spend a second resource or grant a free action.
 export function combatPatch(c, id, input = {}) {
-  if (id === 'start') return c.combat ? null : { combat: newTurn() }
-  if (!c.combat) return null
+  if (id === 'start') return c.combat ? null : { combat: newTurn(), hands: combatEquipment(c).hands }
+  if (!c.combat && !/^(draw|stow)\//.test(id)) return null
   const t = { ...c.combat }
-  if (id === 'finish') return { combat: null }
+  if (id === 'finish') return finishCombat(c, input.recovery)
   if (id === 'end') {
     if (t.waiting) return null
-    return { combat: { ...t, waiting: true, stationary: false, canSweep: false, stoppedTarget: false } }
+    return { combat: { ...t, waiting: true, stationary: false, strike: null, canSweep: false,
+      stoppedTarget: false, cleaved: false, relentless: false } }
   }
-  if (id === 'next') return t.waiting ? { combat: newTurn(t.turn + 1) } : null
+  if (id === 'next') return t.waiting ? { combat: newTurn(t.turn + 1, t) } : null
   if (['move', 'correct', 'stand', 'terrain'].includes(id)) return travel(c, t, id, input.feet)
   if (id === 'cancelReady') return t.ready ? { combat: { ...t, ready: null } } : null
 
-  const { options, pools, attacksPerAction } = combatOptions(c)
+  const view = combatOptions(c)
+  const { options, pools, attackCount } = view
   const row = options.find(o => o.id === id)
   if (!row || row.reason) return null
   const entry = { id, name: row.name ?? '', detail: '' }
   const patch = {}
+  let supply = row.supply
   let resource = row.pool
   let amount = 1
 
@@ -63,21 +70,90 @@ export function combatPatch(c, id, input = {}) {
   if (row.cost === 'reaction') {
     t.reaction = true
     t.ready = null
+  }
+  if (row.cost !== 'free') t.canPickUpAfter = false
+  if (row.operation) {
+    const change = changeHand(c, t, view, row, input, entry)
+    return change && c.combat ? record(t, entry, change) : change
+  }
+  if (row.usesAttack || id === 'nick') {
+    t.canPickUpAfter = (id === 'attack' || id === 'nick') && !t.pickedUpBefore
+    t.pickedUpBefore = false
+  }
+  if (row.usesAttack) {
+    if (!t.attacks) t.fired = []
+    t.attacks = attackCount - 1
+    t.strike = null
     t.canSweep = false
   }
   if (row.weapons) {
-    const weapon = row.weapons.find(w => w.id === input.weapon)
-    if (!weapon && (id !== 'attack' || input.weapon !== 'unarmed')) return null
-    entry.name = weapon?.name ?? ''
-    t.canSweep = weapon?.melee ?? true
-    if (id === 'attack') {
-      t.attacks = (t.attacks || attacksPerAction) - 1
-      if (weapon?.light) t.light = [...new Set([...t.light, weapon.id])]
-    } else t.extra = true
+    // Older reaction calls did not select a weapon or report an outcome.
+    const selected = input.weapon ?? (row.cost === 'reaction' ? 'unarmed' : null)
+    const weapon = row.weapons.find(w => w.id === selected)
+    if (!weapon && !(row.unarmed && selected === 'unarmed')) return null
+    if (input.hit !== undefined && typeof input.hit !== 'boolean') return null
+    if (input.mode !== undefined && !['throw', 'melee'].includes(input.mode)) return null
+    const thrown = input.mode === 'throw' || (input.mode === undefined && !!weapon?.throwing && !weapon.melee)
+    if (thrown && (!row.allowThrow || !weapon?.throwing)) return null
+    if (input.mode === 'melee' && weapon && !weapon.melee) return null
+    const second = (id === 'nick' || id === 'light') && t.strike?.weapon === selected && weapon?.held.length > 1
+    const available = weapon?.drawThrow ? handSides.filter(side => !view.hands[side]) : weapon?.held
+    const hand = input.hand ?? (second ? available.find(side => side !== t.strike.hand) : available?.[0])
+    if (hand != null && !available?.includes(hand)) return null
+    if (second && hand === t.strike.hand) return null
+    if (input.twoHands && (!weapon?.versatile || thrown)) return null
+    if (hand) entry.hand = hand
+    if (input.twoHands) entry.detail = weapon.versatile
+    if (weapon?.throwing) entry.mode = thrown ? 'throw' : 'melee'
+    if (weapon) entry.name = [entry.name, weapon.name].filter(Boolean).join(' · ')
+    if (thrown) {
+      const result = putWeaponOnGround(c, weapon.throws[hand] ?? weapon.throwing)
+      if (!result) return null
+      Object.assign(patch, result.patch)
+      patch.hands = { ...view.hands }
+      if (hand) patch.hands[hand] = null
+      t.thrownWeapons = result.thrownWeapons
+      const count = weapon.throwing.remaining
+      entry.detail = count + ' → ' + (count - 1)
+      if (id === 'attack' && weapon.light) t.thrownLight = [...new Set([...t.thrownLight, selected])]
+    } else supply = weapon?.supply
+    if (input.hit !== undefined) entry.hit = input.hit
+    const grantsNick = id === 'attack' && weapon?.nick && !t.nickSources.includes(selected)
+    t.strike = {
+      weapon: selected, ...(hand && { hand }), thrown, hit: input.hit ?? null, maneuver: id === 'riposte',
+      mastery: id === 'nick' && !!weapon?.nick, grantsNick: !!grantsNick,
+    }
+    t.canSweep = !thrown && (weapon?.melee ?? true) && input.hit !== false && !t.strike.maneuver
+    if (id === 'attack' && weapon?.light) t.light = [...new Set([...t.light, weapon.id])]
+    if (grantsNick) t.nickSources = [...t.nickSources, selected]
+    if ((id === 'attack' || id === 'nick') && weapon?.loading) t.fired = [...t.fired, weapon.sourceId]
+    if (id === 'light' || id === 'nick') t.extra = true
+    if (row.mastery === 'cleave') t.cleaved = true
+  } else if (row.mastery) {
+    // Tactical Master replaces the original mastery for this strike only.
+    if (t.strike.grantsNick) t.nickSources = t.nickSources.filter(id => id !== t.strike.weapon)
+    t.strike = { ...t.strike, mastery: true }
+    entry.detail = row.weaponName
   }
   if (row.die) {
-    if (!inRange(input.roll, 1, row.die)) return null
-    entry.detail = 'd' + row.die + ' → ' + input.roll
+    let die = row.die
+    if (input.relentless) {
+      if (!row.relentless) return null
+      die = 8
+      resource = null
+      t.relentless = true
+    }
+    if (!inRange(input.roll, 1, die)) return null
+    entry.detail = 'd' + die + ' → ' + input.roll
+    if (row.pool === superiority && row.group === 'followUp') {
+      if (id === 'precision_attack') {
+        if (typeof input.hit !== 'boolean') return null
+        t.strike = { ...t.strike, hit: input.hit }
+        entry.hit = input.hit
+      }
+      if (t.strike) t.strike = { ...t.strike, maneuver: true }
+      t.canSweep = false
+    }
   }
   if (row.spell) {
     const way = row.ways.find(w => w.key === input.payment)
@@ -94,6 +170,10 @@ export function combatPatch(c, id, input = {}) {
     }
   }
   switch (id) {
+    case 'interact':
+      t.interactionUsed = true
+      t.canPickUpAfter = false
+      break
     case 'ready': {
       const trigger = text(input.trigger)
       const response = text(input.response)
@@ -109,6 +189,7 @@ export function combatPatch(c, id, input = {}) {
       t.surge = true
       break
     case 'dash':
+    case 'lunging_attack':
     case 'quickDash':
       t.dashes++
       break
@@ -136,8 +217,8 @@ export function combatPatch(c, id, input = {}) {
       if (input.ally) t.allyDefense = Math.max(input.roll, t.allyDefense)
       else t.defense = Math.max(input.roll, t.defense)
       break
-    case 'sweep':
-      t.canSweep = false
+    case 'evasive_footwork':
+      t.evasive = input.roll
       break
     case 'protection':
       t.protecting = true
@@ -149,13 +230,26 @@ export function combatPatch(c, id, input = {}) {
         t.stoppedTarget = true
         entry.detail = '→ 0'
       }
-      t.canSweep = Boolean(input.hit)
       break
   }
   if (resource) {
     const used = getSpent(c, resource) + amount
     if (!pools[resource] || used > pools[resource].total) return null
     patch.resources = { ...c.resources, [resource]: { ...c.resources[resource], used } }
+  }
+  if (row.potion && input.roll != null) {
+    if (!inRange(input.roll, 4, 10)) return null
+    if (!input.ally) Object.assign(patch, setHitPoints(c, c.hp.current + input.roll))
+    entry.detail = '2d4 + 2 → ' + input.roll
+    if (patch.hp) entry.detail += ' (+' + (patch.hp.current - c.hp.current) + ')'
+  }
+  if (supply) {
+    patch.equipment = spendSupply(c.equipment, supply)
+    if (!patch.equipment) return null
+    if (supply.ammo) t.ammoSpent = recordShot(t.ammoSpent, supply)
+    const change = supply.remaining + ' → ' + (supply.remaining - 1)
+    const detail = supply.name ? supply.name + ' ' + change : change
+    entry.detail = [entry.detail, detail].filter(Boolean).join(' · ')
   }
   return record(t, entry, patch)
 }

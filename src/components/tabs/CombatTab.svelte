@@ -119,9 +119,13 @@
 {/if}
 
 <CombatTurn />
-<AttacksPanel />
+<details class="profiles">
+  <summary>{$t('turn.manageAttacks')} ({c.attacks.length})</summary>
+  <AttacksPanel />
+</details>
 
 <style>
+  .profiles summary { padding: 12px 4px; cursor: pointer; color: var(--ink); font: 600 14px var(--font-body); }
   .exhaustion { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 2px 0 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
   .exhaustion strong { display: flex; gap: 8px; align-items: center; font-size: 15px; }
   .exhaustion strong :global(svg) { color: var(--ink); }

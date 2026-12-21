@@ -9,6 +9,12 @@ const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/)
 // Resolve historical spell IDs before duplicate and reference checks.
 const spellId = id.overwrite(canonicalSpellId)
 const ids = z.array(id)
+// Le alternative sono locali alla fonte. Il solo ruleset del manuale non basta.
+const proficiencyAlternatives = z.array(z.strictObject({
+  type: z.enum(['skill', 'tool', 'savingThrow']),
+  id,
+  options: z.union([z.literal('any'), z.literal('artisan'), z.array(text).min(1)]),
+})).optional()
 const count = z.int().nonnegative()
 const level = z.int().min(1).max(20)
 const named = z.looseObject({
@@ -35,6 +41,7 @@ const equipmentOption = z.looseObject({
   items: z.array(z.looseObject({ name: text, ref: id.optional(), toolChoice: z.boolean().optional(), quantity: z.int().positive() })).optional(),
 })
 const characterClass = named.extend({
+  proficiencyAlternatives,
   hitDie: z.string().regex(/^d(6|8|10|12)$/),
   primaryAbility: ids, primaryMode: text, savingThrows: ids,
   armorProficiencies: ids, weaponProficiencies: ids, toolProficiencies: ids,
@@ -52,11 +59,13 @@ const subclass = named.extend({
   spellcasting: z.looseObject({ ability: id, cantripList: id, levels: z.array(z.looseObject({ level })) }).optional(),
 })
 const background = named.extend({
+  proficiencyAlternatives,
   abilityScoreOptions: ids, skillProficiencies: ids, feat: id, featChoice: id.optional(),
   toolProficiency: z.union([z.looseObject({ id }), z.looseObject({ choice: id })]),
   equipment: z.looseObject({ a: equipmentOption, b: equipmentOption }),
 })
 const feature = named.extend({
+  proficiencyAlternatives,
   upgradeOf: id.optional(), sharesPool: id.optional(),
   byClass: z.record(id, z.strictObject({ page: z.int().positive(), description: text })).optional(),
 })
@@ -77,6 +86,7 @@ const spell = named.extend({
   range: text, duration: text, components: text,
 })
 const feat = named.extend({
+  proficiencyAlternatives,
   category: z.enum(['origin', 'general', 'fighting_style', 'epic_boon']),
   variants: collection(named).optional(),
   prerequisiteFeature: id.optional(),

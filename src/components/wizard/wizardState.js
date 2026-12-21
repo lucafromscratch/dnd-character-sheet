@@ -1,4 +1,18 @@
-import { STEPS, getSpellRequirements, pruneDraft, spellOptions, validateStep } from '../../lib/characterBuilder.js'
+import { STEPS, choiceToolId, draftProficiencies, getSpellRequirements, pruneDraft, spellOptions, toolChoiceOptions, validateStep } from '../../lib/characterBuilder.js'
+
+export function markTakenTools(options, taken, translate, type = 'tool') {
+  if (type !== 'tool' && type !== 'skillOrTool') return options
+  return options.map(option => taken.has(choiceToolId(type, option.value))
+    ? { ...option, disabled: true, hint: translate('wizard.toolTaken') }
+    : option)
+}
+
+export function wizardToolOptions(tools, source, groups, translate) {
+  const options = toolChoiceOptions(groups).map(option => ({
+    ...option, reference: { type: 'tool', id: option.value.split(':')[0] },
+  }))
+  return markTakenTools(options, tools.takenExcept(source), translate)
+}
 
 // Conserva le scelte ancora disponibili quando si torna indietro a modificare il livello.
 export function updateProgression(draft, changes, spells) {
@@ -24,7 +38,7 @@ export function wizardState(draft, current, visited) {
   const errors = Object.fromEntries(steps.map(step => [step, [...new Set(validateStep(draft, step))]]))
   const reachable = steps.filter((step, i) => i <= index || (
     visited.includes(step) && steps.slice(0, i).every(previous =>
-      errors[previous].every(error => step === 'background' && error === 'skillConflict')
+      errors[previous].every(error => step === 'background' && ['skillConflict', 'toolConflict'].includes(error))
     )
   ))
   // Una scelta può invalidare un passo precedente (ad es. competenze duplicate).
@@ -34,7 +48,8 @@ export function wizardState(draft, current, visited) {
   // HP can be edited on the review step itself. Keep that step mounted while typing.
   const canPreview = ['species', 'class', 'background', 'abilities'].every(step =>
     errors[step].every(issue => issue === 'hpRolls' || issue === 'hpTotal'))
-  return { steps, index, reachable, errors, issues, canPreview }
+  const warnings = ['class', 'background', 'review'].includes(current) ? draftProficiencies(draft).warnings : []
+  return { steps, index, reachable, errors, issues, warnings, canPreview }
 }
 
 // Se il valore appartiene già a un'altra caratteristica, le passa il vecchio punteggio.

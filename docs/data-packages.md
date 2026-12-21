@@ -145,10 +145,17 @@ Espandi **Voci mancanti** per vedere nomi, ID e pacchetti di provenienza conosci
 Con **Pacchetti dati** puoi importare di nuovo il file, anche dal telefono.
 La scheda rimane consultabile, modificabile ed esportabile.
 
-- I nuovi riferimenti scelti dai selettori di armi, inventario e incantesimi includono
-  la fonte. Se questa viene disattivata, la scheda segnala la voce mancante anche
-  se un altro manuale usa lo stesso ID. I riferimenti storici privi di fonte e le
-  regole automatiche continuano a usare l’ID generico del catalogo composto.
+- Se disattivi il **Manuale del Giocatore 2024** (`phb-2024-it`) e lasci attivo l'SRD,
+  la scheda usa la voce dell'SRD con lo stesso ID nella stessa collezione. Il collegamento
+  funziona anche nella direzione opposta e sulle schede importate se è disponibile una sola
+  delle due fonti. Per esempio, `shield@phb-2024-it` negli incantesimi apre l'incantesimo
+  Scudo e nell'inventario apre lo scudo nella sezione delle armature. La scheda mostra la
+  fonte attiva, conserva l'ID originale anche nel JSON esportato e torna alla voce scelta
+  quando la fonte originale è di nuovo attiva.
+  Le copie personali e le voci Homebrew restano indipendenti.
+- Se nessuna delle due fonti è attiva o manca la voce corrispondente, la scheda mostra l'avviso.
+  I riferimenti espliciti ad altri manuali continuano a richiedere la fonte scelta.
+  I riferimenti storici privi di fonte e le regole automatiche usano l’ID generico del catalogo composto.
 - Quando mancano classi, sottoclassi, privilegi o relative scelte, l'app sospende l'avanzamento
   e conserva la classe armatura salvata. Anche un oggetto equipaggiato mancante sospende
   il calcolo automatico della CA. Un incantesimo mancante da solo lascia disponibile l'avanzamento.
@@ -314,6 +321,33 @@ resta valida la definizione già presente. Un supplemento non può sostituire
 `rules`, `referenceSections` o le tabelle di migrazione. Il valore `ruleset` può essere
 `2014` per un supplemento già adattato al formato dati v2. Le regole di creazione
 e avanzamento del personaggio rimangono quelle 2024.
+
+### Competenze sovrapposte
+
+Se due fonti assegnano la stessa competenza fissa, il wizard le indica entrambe
+e permette di proseguire. Per autorizzare una sostituzione, aggiungi
+`proficiencyAlternatives` alla classe, al background, al privilegio di classe o
+sottoclasse oppure al talento che concede l'alternativa. Usa questo campo solo
+se la regola di quella fonte lo prevede.
+
+In questo esempio ipotetico un background concede gli arnesi da scasso.
+Se il personaggio li possiede già può scegliere uno dei due strumenti elencati.
+
+```json
+{
+  "toolProficiency": { "id": "thieves_tools" },
+  "proficiencyAlternatives": [
+    { "type": "tool", "id": "thieves_tools", "options": ["smiths_tools", "forgery_kit"] }
+  ]
+}
+```
+
+`type` identifica una competenza in uno strumento (`tool`), in un'abilità
+(`skill`) o in un tiro salvezza (`savingThrow`). `id` è la competenza originale.
+`options` accetta un elenco di ID dello stesso tipo, anche con variante come
+`gaming_set:dice`, oppure `any` per tutta la categoria. Per i soli strumenti
+è disponibile anche `artisan`. Le alternative già possedute sono escluse.
+La compilazione automatica lascia la decisione al giocatore.
 
 ## Composizione
 

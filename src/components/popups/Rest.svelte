@@ -6,6 +6,8 @@
   import { restPatch, spendHitDie } from '../../lib/health.js'
   import Modal from '../ui/Modal.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
+  import CombatRecovery from './CombatRecovery.svelte'
+  import { hasRecovery } from '../../lib/combatSupplies.js'
 
   const dispatch = createEventDispatcher()
   const close = () => dispatch('close')
@@ -13,6 +15,7 @@
   let dieIndex = -1
   let roll
   let result = ''
+  let recovering = false
   // La spesa dei dadi è provvisoria finché non viene confermato il riposo.
   let draft = $character
   $: groups = [...new Set(draft.hitDice.map(d => d.die))].map(die => {
@@ -36,11 +39,21 @@
   }
 
   function finish() {
-    updateCharacter({ hp: draft.hp, hitDice: draft.hitDice, ...restPatch(draft, type) })
+    if (hasRecovery(draft.combat)) recovering = true
+    else complete()
+  }
+
+  function complete(recovery) {
+    const patch = restPatch(draft, type, recovery)
+    if (!patch) return
+    updateCharacter({ hp: draft.hp, hitDice: draft.hitDice, ...patch })
     close()
   }
 </script>
 
+{#if recovering}
+  <CombatRecovery character={draft} resting confirm={complete} close={() => recovering = false} />
+{:else}
 <Modal title={$t(type === 'short' ? 'combat.shortRest' : type === 'long' ? 'combat.longRest' : 'combat.rest')} on:close={close}>
   <div class="summary">
     <span><RuleIcon type="heart" /> {draft.hp.current} / {draft.hp.max} {$t('combat.hpShort')}</span>
@@ -85,6 +98,7 @@
     {/if}
   {/if}
 </Modal>
+{/if}
 
 <style>
   .summary, .summary span, .choices, label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }

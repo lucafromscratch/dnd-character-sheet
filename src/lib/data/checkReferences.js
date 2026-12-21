@@ -85,6 +85,25 @@ export function checkReferences(data) {
   const toolOptions = new Set((data.equipment?.tools ?? []).flatMap(tool => [
     tool.id, ...(tool.variants ?? []).map(variant => tool.id + ':' + variant.id),
   ]))
+  const proficiencyGroups = { skill: 'skills', tool: 'tools', savingThrow: 'abilities' }
+  for (const group of ['classes', 'features', 'subclassFeatures', 'backgrounds', 'feats']) {
+    for (const row of data[group] ?? []) {
+      const seen = new Set()
+      for (const { type, id, options } of row.proficiencyAlternatives ?? []) {
+        const path = group + '/' + row.id + '/proficiencyAlternatives/' + id
+        check(proficiencyGroups[type], id, path)
+        if (seen.has(type + ':' + id)) throw new Error(path + ': regola duplicata')
+        seen.add(type + ':' + id)
+        if (options === 'artisan' && type !== 'tool') throw new Error(path + ': gruppo riservato agli strumenti')
+        if (!Array.isArray(options)) continue
+        if (new Set(options).size !== options.length) throw new Error(path + ': opzione duplicata')
+        for (const option of options) {
+          if (type === 'tool' && toolOptions.has(option)) continue
+          check(proficiencyGroups[type], option, path)
+        }
+      }
+    }
+  }
   const choiceGroups = new Map([
     ['ability', 'abilities'], ['skill', 'skills'], ['spellList', 'classes'], ['spell', 'spells'],
   ])

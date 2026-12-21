@@ -1,12 +1,12 @@
 <script>
   import { draftFeat, featOption, libraryOptions } from '../../lib/libraryFeats.js'
   import { t, format, skillName, abilityName } from '../../i18n/index.js'
-  import { SPECIES, SKILLS, ORIGIN_FEATS, getClass } from '../../lib/dataAccess.js'
+  import { SPECIES, SKILLS, ORIGIN_FEATS } from '../../lib/dataAccess.js'
   import { traitSection } from '../../lib/reference.js'
   import { speciesBenefits, lineageSpellChoice, optionGrants } from '../../lib/speciesGrants.js'
   import { formatDistance } from '../../lib/distance.js'
   import { distanceUnit } from '../../stores/distance.js'
-  import { takenSkills } from '../../lib/characterBuilder.js'
+  import { draftTools, featChoiceState, takenSkills } from '../../lib/characterBuilder.js'
   import Choice from '../ui/Choice.svelte'
   import Section from './Section.svelte'
   import FeatChoiceFields from './FeatChoiceFields.svelte'
@@ -116,9 +116,8 @@
                   level={draft.knownCharacterLevel ?? draft.level}
                   selectionKey={`species:${tr.id}`}
                   selections={draft.featChoices?.[`species:${tr.id}`] ?? draft.featChoices?.[feat.id] ?? {}}
-                  skillProficiencies={[...taken]}
-                  skillExpertise={[...(draft.knownExpertise ?? []), ...(draft.expertise ?? [])]}
-                  savingThrowProficiencies={getClass(draft.classId)?.savingThrows ?? []}
+                  tools={draftTools(draft)}
+                  {...featChoiceState(draft, `species:${tr.id}`)}
                   on:change={(event) => setFeatChoices(event.detail)}
                 />
               {/if}

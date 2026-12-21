@@ -19,7 +19,6 @@
   import BiographyTab from './components/tabs/BiographyTab.svelte'
   import NotesTab from './components/tabs/NotesTab.svelte'
   import ReferenceTab from './components/tabs/ReferenceTab.svelte'
-  import { notesData, exportNotesJson } from './stores/notes.js'
 
   export let packageManager
   setContext('packageManager', packageManager)
@@ -112,13 +111,6 @@
           <h1 class="section-heading font-heading">{$t('appSection.encyclopedia')}</h1>
           <ReferenceTab />
         {:else if active === 'notes'}
-          <div class="section-bar">
-            <h1 class="section-heading font-heading">{$t('appSection.notes')}</h1>
-            <div class="notes-actions no-print" role="toolbar" aria-label={$t('notes.actions')}>
-              <button class="btn" on:click={() => exportNotesJson($notesData)}>{$t('notes.export')}</button>
-              <button class="btn" on:click={() => window.print()}>{$t('notes.print')}</button>
-            </div>
-          </div>
           <NotesTab />
         {:else}
           {#if catalogStatus.missing.length}
@@ -164,9 +156,7 @@
   }
   .wizard-host { min-height: 100dvh; }
   .host-message { padding: 24px; text-align: center; }
-  .section-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
   .section-heading { margin: 6px 0 10px; font-size: 22px; }
-  .notes-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .tab-content { padding-top: 16px; }
   .tab-content :global(.section-title) {
     display: flex;

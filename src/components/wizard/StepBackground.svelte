@@ -4,7 +4,8 @@
   import { localFeatReference } from '../../lib/reference.js'
   import { t, format, skillName, abilityName, toolName } from '../../i18n/index.js'
   import { RULES as rules, BACKGROUNDS, getBackground, getFeat, getTool } from '../../lib/dataAccess.js'
-  import { LANGUAGE_COUNT, startingLanguages, backgroundAlternatives, chooseBackgroundFeat, toolChoiceOptions, skillConflicts, featChoiceState } from '../../lib/characterBuilder.js'
+  import { LANGUAGE_COUNT, startingLanguages, backgroundAlternatives, chooseBackgroundFeat, draftTools, skillConflicts, featChoiceState } from '../../lib/characterBuilder.js'
+  import { wizardToolOptions } from './wizardState.js'
   import Choice from '../ui/Choice.svelte'
   import Multi from './Multi.svelte'
   import Section from './Section.svelte'
@@ -30,11 +31,8 @@
       .map((spell) => ({ value: spell.id, label: spell.name, hint: spell.school, reference: { type: 'spell', id: spell.id } }))
     : []
   $: tp = bg?.toolProficiency
-  const withToolReferences = (options) => options.map((option) => ({
-    ...option,
-    reference: { type: 'tool', id: option.value.split(':')[0] },
-  }))
-  $: toolOpts = tp?.choice ? withToolReferences(toolChoiceOptions(['artisan'])) : tp?.variant ? withToolReferences(toolChoiceOptions([tp.id])) : []
+  $: tools = draftTools(draft)
+  $: toolOpts = tp?.choice || tp?.variant ? wizardToolOptions(tools, 'bgTool', [tp.choice || tp.id], $t) : []
   $: selected = toolOpts.find(option => option.value === draft.bgTool)
   $: conflicts = skillConflicts(draft)
   $: abilityOpts = (bg?.abilityScoreOptions ?? []).map((id) => ({ value: id, label: abilityName(id) }))
@@ -75,12 +73,13 @@
           {@const key = 'background:' + bg.id}
           <Section title={alternative.name}>
             <FeatChoiceFields feat={alternative} level={draft.level} selectionKey={key} selections={draft.featChoices[key] ?? {}}
-              {...featChoiceState(draft)}
+              {tools}
+              {...featChoiceState(draft, key)}
               on:change={event => draft = { ...draft, featChoices: { ...draft.featChoices, [key]: event.detail.selections } }} />
           </Section>
         {:else if draft.useCustomFeat}
           <Section title={$t('customFeat.title')}>
-            <CustomFeatEditor value={draft.customFeat} {spells}
+            <CustomFeatEditor value={draft.customFeat} {spells} takenTools={tools.takenExcept('customFeat')}
               on:change={(event) => draft = { ...draft, customFeat: event.detail }} />
           </Section>
         {/if}
@@ -115,13 +114,18 @@
           <Section title={featLabel}>
             <FeatChoiceFields {feat} level={draft.level} selectionKey={key}
               selections={draft.featChoices[key] ?? draft.featChoices[feat.id] ?? {}}
-              {...featChoiceState(draft)}
+              {tools}
+              {...featChoiceState(draft, key)}
               on:change={event => draft = { ...draft, featChoices: { ...draft.featChoices, [key]: event.detail.selections } }} />
           </Section>
         {/if}
 
+        {#if tools.conflicts.length}
+          <p class="warn" role="alert" data-issue="toolConflict" tabindex="-1">{format($t('wizard.toolConflict'), { tools: tools.conflicts.map(toolName).join(', ') })}</p>
+        {/if}
         {#if toolOpts.length}
-          <Section issue="bgTool" title={$t('wizard.toolChoice')} count={draft.bgTool ? '1/1' : '0/1'} done={Boolean(draft.bgTool)}>
+          {@const validTool = selected && !selected.disabled}
+          <Section issue="bgTool" title={$t('wizard.toolChoice')} count={validTool ? '1/1' : '0/1'} done={Boolean(validTool)}>
             <Choice label={$t('wizard.toolChoice')} value={draft.bgTool} options={toolOpts} on:change={(e) => draft = { ...draft, bgTool: e.detail }} />
           </Section>
         {/if}

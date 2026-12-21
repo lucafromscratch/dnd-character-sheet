@@ -24,7 +24,7 @@ export function manualCatalog(translate, library = get(customLibrary)) {
 
 // Una variante trovata nell'indice apre la regola madre, con la scelta in evidenza.
 export function manualPage(index, reference) {
-  const target = typeof reference === 'string' ? { key: reference } : reference
+  const target = typeof reference === 'string' ? { key: referenceKey(...reference.split(':')) } : reference
   const key = target.key ?? referenceKey(target.type, target.id)
   const entry = target.article ?? index.get(key)
   if (!entry) return null

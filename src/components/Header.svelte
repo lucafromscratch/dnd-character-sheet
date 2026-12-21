@@ -285,7 +285,8 @@
   }
 </style>
 {#if editingPortrait && c}
-  <PortraitEditor portrait={c.portrait} theme={banner} on:close={() => editingPortrait = false} />
+  <PortraitEditor portrait={c.portrait} original={c.portraitOriginal} frame={c.portraitFrame}
+    theme={banner} on:close={() => editingPortrait = false} />
 {/if}
 {#if showLevelUp && !blockLevelUp}
   <LevelUpModal on:close={() => showLevelUp = false} />

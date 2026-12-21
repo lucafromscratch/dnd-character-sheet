@@ -1,9 +1,9 @@
 <script>
   import { draftFeat, featOption } from '../../lib/libraryFeats.js'
-  import { t, format, abilityName, skillName } from '../../i18n/index.js'
+  import { t, format, abilityName, skillName, toolName } from '../../i18n/index.js'
   import { CLASSES, EPIC_BOONS, FIGHTING_STYLES, MANEUVERS, SKILLS, getClass, getFeat, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
-  import { hasValidFeatChoices, resetClassChoices, getRequirements, masteryOptions, classSkillOptions, takenSkills, toolChoiceOptions, eligibleGeneralFeats } from '../../lib/characterBuilder.js'
-  import { updateProgression } from './wizardState.js'
+  import { hasValidFeatChoices, resetClassChoices, getRequirements, masteryOptions, classSkillOptions, takenSkills, draftProficiencies, eligibleGeneralFeats } from '../../lib/characterBuilder.js'
+  import { updateProgression, wizardToolOptions } from './wizardState.js'
   import Choice from '../ui/Choice.svelte'
   import Section from './Section.svelte'
   import CreationHp from './CreationHp.svelte'
@@ -15,10 +15,6 @@
 
   export let draft
   export let spells
-  const withToolReferences = (options) => options.map((option) => ({
-    ...option,
-    reference: { type: 'tool', id: option.value.split(':')[0] },
-  }))
 
   $: cls = getClass(draft.classId)
   $: requirements = cls ? getRequirements(draft) : null
@@ -27,7 +23,8 @@
     return { value: weapon.id, label: weapon.name, reference: { type: 'weapon', id: weapon.id } }
   }) : []
   $: skillChoices = requirements?.skills ? classSkillOptions(draft).map((id) => ({ value: id, label: skillName(id) })) : []
-  $: toolChoices = requirements?.toolChoice ? withToolReferences(toolChoiceOptions(requirements.toolChoice.groups)) : []
+  $: ({ tools, savingThrowsFor } = draftProficiencies(draft, progression))
+  $: toolChoices = requirements?.toolChoice ? wizardToolOptions(tools, 'class-tools', requirements.toolChoice.groups, $t) : []
   $: availableFeats = eligibleGeneralFeats(draft).map(featOption)
   $: abilityChoices = ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((id) => ({ value: id, label: abilityName(id) }))
   $: knownSkills = [...takenSkills(draft)]
@@ -79,7 +76,7 @@
         const need = record?.choice ?? {}
         const pick = draft.profChoices[feature.id] ?? {}
         if (need.type === 'skill') {
-          const options = (need.options === 'any' ? SKILLS.map((item) => item.id) : need.options ?? []).map((id) => ({ value: id, label: skillName(id), disabled: knownSkills.includes(id) && pick.skill !== id }))
+          const options = (need.options === 'any' ? SKILLS.map((item) => item.id) : need.options ?? []).map((id) => ({ value: id, label: skillName(id), disabled: knownSkills.includes(id) && pick.skill !== id && !pick.skills?.includes(id) }))
           const count = need.count ?? 1
           controls.push({
             id: `prof-skill:${feature.id}`,
@@ -90,7 +87,10 @@
           })
         }
         if (need.skills) controls.push({ id: `prof-skill:${feature.id}`, label: $t('wizard.skill'), options: cls.skillChoices.options.map((id) => ({ value: id, label: skillName(id), disabled: knownSkills.includes(id) && pick.skill !== id })), value: pick.skill ? [pick.skill] : [], max: 1 })
-        if (need.tools) controls.push({ id: `prof-tool:${feature.id}`, label: $t('wizard.tool'), options: withToolReferences(toolChoiceOptions(['artisan'])), value: pick.tool ? [pick.tool] : [], max: 1 })
+        if (need.tools) {
+          const id = `prof-tool:${feature.id}`
+          controls.push({ id, label: $t('wizard.tool'), options: wizardToolOptions(tools, id, [need.tools.group], $t), value: pick.tool ? [pick.tool] : [], max: 1 })
+        }
       }
       const level = groups.find((group) => group.level === feature.level)
       const item = {
@@ -131,14 +131,14 @@
   $: gains = featuresByLevel.flatMap(group => group.items
     .filter(item => !hasChoice(item))
     .map(item => ({ ...item, level: group.level })))
-  const isComplete = (item, draft) => {
-    if (item.featChoice && !hasValidFeatChoices(draft, item.featChoice.feat, item.featChoice.selectionKey)) return false
+  const isComplete = (item, draft, tools) => {
+    if (item.featChoice && (tools.hasConflict(item.featChoice.selectionKey) || !hasValidFeatChoices(draft, item.featChoice.feat, item.featChoice.selectionKey))) return false
     if (item.asi) {
       const pick = item.asi.pick
       if (pick.choice === 'feat') return Boolean(pick.feat)
       return Boolean(pick.a && (pick.mode === 'plus2' || (pick.b && pick.b !== pick.a)))
     }
-    return (item.controls ?? []).every((control) => (control.value ?? []).length === control.max)
+    return (item.controls ?? []).every(control => control.value.length === control.max && !tools.hasConflict(control.id))
   }
   const updateSelection = (event) => {
     const { id, value, field, level } = event.detail
@@ -203,10 +203,13 @@
 
     {#if decisions.length}
       <Section title={$t('reference.classChoices')}>
+        {#if tools.conflicts.length}
+          <p class="warn" role="alert" data-issue="toolConflict" tabindex="-1">{format($t('wizard.toolConflict'), { tools: tools.conflicts.map(toolName).join(', ') })}</p>
+        {/if}
         <div class="level-gains">
           {#each decisions as group (group.level)}
             {@const choices = group.items.filter(hasChoice)}
-            {@const done = choices.filter(item => isComplete(item, draft)).length}
+            {@const done = choices.filter(item => isComplete(item, draft, tools)).length}
             <details class="level-gain" open={choices.length > done}>
               <summary>
                 {$t('wizard.level')} {group.level}
@@ -223,9 +226,10 @@
                     level={draft.knownCharacterLevel ?? draft.level}
                     selectionKey={item.featChoice.selectionKey}
                     selections={draft.featChoices?.[item.featChoice.selectionKey] ?? draft.featChoices?.[item.featChoice.feat.id] ?? {}}
+                    {tools}
                     skillProficiencies={knownSkills}
                     skillExpertise={[...knownExpertise, ...(draft.expertise ?? [])]}
-                    savingThrowProficiencies={cls.savingThrows}
+                    savingThrowProficiencies={savingThrowsFor(item.featChoice.selectionKey)}
                     on:change={(event) => setFeatChoices(event.detail)}
                   />
                 {/if}
@@ -257,6 +261,7 @@
 
 <style>
   .step { display: grid; gap: 14px; }
+  .warn { margin: 0; padding: 8px 10px; border-left: 3px solid var(--danger); color: var(--danger); font-size: 13px; }
   .level-picker { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
   .level-gains { display: grid; gap: 6px; }
   .level-gain { padding-bottom: 4px; border-top: 1px solid var(--border); min-width: 0; }

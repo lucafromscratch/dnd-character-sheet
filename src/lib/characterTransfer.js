@@ -26,6 +26,7 @@ function references(sheet) {
 export function exportSheet(character, library, attribution) {
   const sheet = withCatalogReferences(character)
   const output = { ...sheet, meta: { ...sheet.meta, srdAttribution: attribution.trim() } }
+  delete output.portraitKey
   const embedded = emptyCustom()
   const refs = references(sheet)
   for (const group of customGroups) {

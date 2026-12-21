@@ -11,6 +11,7 @@ import {
   getPsionicDice,
   getClassLevelValue,
 } from './dataAccess.js'
+import { baseId } from './data/sourceIndex.js'
 import { abilityMod, proficiencyBonus, totalLevel } from './dndCalc.js'
 import { normalizeEffectsInput } from './effectAdapter.js'
 import { normalizeUses } from './resourceDefinitions.js'
@@ -37,15 +38,18 @@ for (const sub of SUBCLASSES) {
   }
 }
 
+// Class tables store bare IDs. Spent uses stay keyed by the original sheet ID.
+const featureOwner = id => classFeatureOwners.get(baseId(id)) || subclassFeatureOwners.get(baseId(id))
+
 /** The class feature, subclass feature, or feat record for an id, or null. */
 export const getResourceFeatureRecord = (featureId) =>
   findFeature(featureId) || findSubclassFeature(featureId) || findFeat(featureId) || null
 
 /** Character level in the class that grants this feature (0 when the class isn't taken). */
 export const getFeatureClassLevel = (char, featureId) => {
-  const owner = classFeatureOwners.get(featureId) || subclassFeatureOwners.get(featureId)
+  const owner = featureOwner(featureId)
   if (!owner) return 0
-  const entry = (char?.classes || []).find(cl => cl.classId === owner.classId)
+  const entry = (char?.classes || []).find(cl => baseId(cl.classId) === owner.classId)
   return entry?.level ?? 0
 }
 
@@ -57,16 +61,16 @@ export const getCharacterResourceDefinitions = (char, { onDiagnostic } = {}) => 
     if (!stored || typeof stored.id !== 'string') return []
     const record = getResourceFeatureRecord(stored.id)
     if (!record?.uses) return []
-    const owner = classFeatureOwners.get(stored.id) || subclassFeatureOwners.get(stored.id)
+    const owner = featureOwner(stored.id)
     const source = stored.source ?? (
       owner && 'subclassId' in owner
         ? `subclass:${owner.subclassId}`
         : owner
           ? `class:${owner.classId}`
-          : `feat:${record.id}`
+          : `feat:${stored.id}`
     )
     const definition = normalizeUses(record.uses, {
-      id: record.id,
+      id: stored.id,
       resourceId: stored.resourceId ?? record.resourceId ?? record.uses.resourceId,
       name: record.name,
       source,
@@ -135,7 +139,7 @@ export const getCharacterResourcePools = (char) => {
     }
     const record = getResourceFeatureRecord(stored.id)
     if (!record) continue
-    const owner = classFeatureOwners.get(stored.id) || subclassFeatureOwners.get(stored.id)
+    const owner = featureOwner(stored.id)
     const level = owner ? getFeatureClassLevel(char, stored.id) : (char.classes?.[0]?.level ?? 0)
     if (owner && level === 0) continue // feature listed but the class was removed
 
@@ -156,7 +160,7 @@ export const getCharacterResourcePools = (char) => {
     if (record.dice) {
       // Some dice pools are described by the subclass table instead of the
       // feature itself (Psi Warrior's Psionic Energy Dice).
-      const ownerSubclass = owner && subclassFeatureOwners.get(stored.id) ? getSubclass(subclassFeatureOwners.get(stored.id).subclassId) : null
+      const ownerSubclass = owner?.subclassId ? getSubclass(owner.subclassId) : null
       const fromSubclassTable = ownerSubclass?.psionicDice ? getPsionicDice(ownerSubclass.id, level) : null
       const total = fromSubclassTable?.count ?? pickByLevel(record.dice.base ?? 0, record.dice.byLevel, level)
       const die = fromSubclassTable?.die ?? pickByLevel(record.dice.die, record.dice.dieByLevel, level)

@@ -2,6 +2,7 @@
 // and pickers also have a source-qualified address for every edition, even if
 // a later import changes which record the old bare ID would resolve to.
 export const bundledSource = { id: '#srd', name: 'SRD 5.2.1', label: 'SRD' }
+export const phbId = 'phb-2024-it'
 export const customSource = { id: '#homebrew', name: 'Homebrew', label: 'HOMEBREW' }
 export const baseId = id => id?.split('@')[0]
 const sourceLabel = id => id.replace(/-it$/, '').toUpperCase()

@@ -1,303 +1,351 @@
 <script>
-  import Choice from '../ui/Choice.svelte'
+  import { tick } from 'svelte'
+  import { t, locale } from '../../i18n/index.js'
+  import { journals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
   import { askConfirm } from '../../stores/dialog.js'
-  import { v4 as uuidv4 } from 'uuid'
-  import { notesData, updateNotesData } from '../../stores/notes.js'
-  import { t } from '../../i18n/index.js'
+  import {
+    journalIndex, searchJournal, keyFor, sections, excerpt, fold, newItem,
+    updateItem, deleteItem, linkEntries, unlinkEntries,
+  } from '../../lib/journal.js'
+  import Campaigns from '../notes/Campaigns.svelte'
+  import JournalMap from '../notes/JournalMap.svelte'
+  import JournalPrint from '../notes/JournalPrint.svelte'
+  import JournalEntry from '../notes/JournalEntry.svelte'
+  import JournalProfile from '../notes/JournalProfile.svelte'
+  import Icon from '../notes/JournalIcon.svelte'
+  import Clues from '../notes/Clues.svelte'
 
-  let section = 'journal'
-  let selectedEntryId = ''
-  let selectedNpcId = ''
-  let selectedPlaceId = ''
-  let search = ''
-  let highlightLayer
+  const tabs = [...sections, 'clues']
+  const addLabel = { entries: 'newEntry', npcs: 'newNpc', places: 'newPlace' }
+  const emptyLabel = { entries: 'noEntrySelected', npcs: 'noNpcSelected', places: 'noPlaceSelected' }
+  const hint = { entries: 'createEntryHint', npcs: 'createNpcHint', places: 'createPlaceHint' }
+  const deleteLabel = { entries: 'deleteEntryConfirm', npcs: 'deleteNpcConfirm', places: 'deletePlaceConfirm' }
+  let kind = 'entries'
+  let selected = {}
+  let trail = []
+  let query = ''
+  let category = 'all'
+  let overlay = ''
+  let listOpen = false
+  let panel = true
+  let workspace
+  let editor
+  let activeId = $journals.activeId
+  $: if (activeId !== $journals.activeId) reset($journals.activeId)
+  $: campaign = $journals.campaigns.find(c => c.id === $journals.activeId)
+  $: index = journalIndex(campaign, $t, $locale)
+  $: node = kind === 'clues' ? null : index.nodes.get(selected[kind]) || index[kind][0]
+  $: searching = !!query.trim()
+  $: results = searching ? searchJournal(index, query) : index
+  $: groups = category === 'all' ? tabs : [category]
+  $: resultCount = groups.reduce((sum, group) => sum + results[group].length, 0)
+  $: recent = index.entries[0] || index.npcs[0] || index.places[0]
 
-  const normalizedData = (saved) => {
-    const hasLegacyText = typeof saved.legacyText === 'string' && saved.legacyText.trim()
-    if (saved && Array.isArray(saved.entries) && Array.isArray(saved.npcs)
-      && (saved.entries.length > 0 || saved.npcs.length > 0 || saved.places?.length > 0 || !hasLegacyText)) {
-      return {
-        ...saved,
-        places: Array.isArray(saved.places) ? saved.places : [],
-        entries: saved.entries.map(({ date, session, context, ...entry }) => ({
-          ...entry,
-          type: entry.type || 'session',
-          title: entry.title || context || session || '',
-          body: entry.body || '',
-          tags: entry.tags || [],
-        })),
-      }
-    }
-    const legacy = hasLegacyText
-      ? [{ id: 'legacy-notes', type: 'day', title: $t('notes.importedTitle'), body: saved.legacyText, tags: [] }]
-      : []
-    return { entries: legacy, npcs: [], places: [] }
+  function reset(id) {
+    activeId = id
+    kind = 'entries'
+    selected = {}
+    trail = []
+    listOpen = false
+    clearSearch()
   }
-  $: data = normalizedData($notesData)
-  $: if (section === 'journal' && !data.entries.some(entry => entry.id === selectedEntryId)) selectedEntryId = data.entries[0]?.id ?? ''
-  $: if (section === 'npcs' && !data.npcs.some(npc => npc.id === selectedNpcId)) selectedNpcId = data.npcs[0]?.id ?? ''
-  $: if (section === 'places' && !data.places.some(place => place.id === selectedPlaceId)) selectedPlaceId = data.places[0]?.id ?? ''
-  $: selectedEntry = data.entries.find(entry => entry.id === selectedEntryId)
-  $: selectedNpc = data.npcs.find(npc => npc.id === selectedNpcId)
-  $: selectedPlace = data.places.find(place => place.id === selectedPlaceId)
-  $: visibleEntries = data.entries.filter(item => matchesFilter(item, search))
-  $: visibleNpcs = data.npcs.filter(item => matchesFilter(item, search))
-  $: visiblePlaces = data.places.filter(item => matchesFilter(item, search))
-  $: mentionParts = splitNpcMentions(selectedEntry?.body || '', data.npcs, data.entries, data.places)
-
-  const persist = (next) => updateNotesData(next)
-  const addEntry = () => {
-    const entry = { id: uuidv4(), type: 'session', title: '', body: '', tags: [] }
-    search = ''
-    persist({ ...data, entries: [entry, ...data.entries] })
-    selectedEntryId = entry.id
-    section = 'journal'
+  function clearSearch() {
+    query = ''
+    category = 'all'
   }
-  const updateEntry = (id, changes) => {
-    const current = normalizedData($notesData)
-    persist({ ...current, entries: current.entries.map(entry => entry.id === id ? { ...entry, ...changes } : entry) })
-  }
-  const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const splitNpcMentions = (text, npcs, entries = data.entries, savedPlaces = data.places) => {
-    const unique = [...new Map(npcs.filter(npc => npc.name?.trim()).map(npc => [npc.name.trim().toLocaleLowerCase(), npc])).values()]
-      .sort((a, b) => b.name.trim().length - a.name.trim().length)
-    const npcNames = new Set(unique.map(npc => npc.name.trim().toLocaleLowerCase()))
-    const places = [...new Map([
-      ...savedPlaces.map(place => place.name?.trim()).filter(Boolean),
-      ...npcs.map(npc => npc.location?.trim()).filter(Boolean),
-      ...entries.flatMap(entry => entry.tags || [])
-        .filter(tag => ['visited', 'todo'].includes(tag.type) && tag.name?.trim())
-        .map(tag => tag.name.trim()),
-    ].filter(name => !npcNames.has(name.toLocaleLowerCase())).map(name => [name.toLocaleLowerCase(), name])).values()]
-      .sort((a, b) => b.length - a.length)
-    const targets = [...unique.map(npc => ({ name: npc.name.trim(), npcId: npc.id, placeName: null, placeId: null })), ...places.map(name => ({ name, npcId: null, placeName: name, placeId: savedPlaces.find(place => place.name?.trim().toLocaleLowerCase() === name.toLocaleLowerCase())?.id || null }))]
-      .sort((a, b) => b.name.length - a.name.length)
-    if (!targets.length || !text) return [{ text, npcId: null, placeName: null }]
-    const pattern = new RegExp(`(?<![\\p{L}\\p{N}_])(${targets.map(target => escapeRegex(target.name)).join('|')})(?![\\p{L}\\p{N}_])`, 'giu')
-    const parts = []
-    let last = 0
-    for (const match of text.matchAll(pattern)) {
-      if (match.index > last) parts.push({ text: text.slice(last, match.index), npcId: null, placeName: null, placeId: null })
-      const target = targets.find(item => item.name.toLocaleLowerCase() === match[0].toLocaleLowerCase())
-      parts.push({ text: match[0], npcId: target?.npcId || null, placeName: target?.placeName || null, placeId: target?.placeId || null })
-      last = match.index + match[0].length
-    }
-    if (last < text.length) parts.push({ text: text.slice(last), npcId: null, placeName: null, placeId: null })
-    return parts.length ? parts : [{ text, npcId: null, placeName: null, placeId: null }]
-  }
-  const openMention = (part) => {
-    search = ''
-    if (part.npcId) {
-      section = 'npcs'
-      selectedNpcId = part.npcId
-      return
-    }
-    if (part.placeName) {
-      if (part.placeId) {
-        section = 'places'
-        selectedPlaceId = part.placeId
-        return
-      }
-      section = 'journal'
-      const linked = data.entries.find(entry => (entry.tags || []).some(tag => ['visited', 'todo'].includes(tag.type) && tag.name.toLocaleLowerCase() === part.placeName.toLocaleLowerCase()))
-      search = part.placeName
-      selectedEntryId = linked?.id || data.entries.find(entry => `${entry.title || ''} ${entry.body || ''}`.toLocaleLowerCase().includes(part.placeName.toLocaleLowerCase()))?.id || ''
+  function chooseTab(tab) {
+    if (searching) category = tab
+    else {
+      kind = tab
+      listOpen = false
+      trail = []
     }
   }
-  const onBodyInput = (event, id) => {
-    const body = event.currentTarget.value
-    updateEntry(id, { body })
+  function savePosition() {
+    trail = [...trail.slice(-49), { kind, key: node?.key, query, category,
+      scroll: window.scrollY, bodyScroll: workspace?.querySelector('textarea')?.scrollTop || 0 }]
   }
-  const syncHighlightScroll = (event) => {
-    if (highlightLayer) {
-      highlightLayer.scrollTop = event.currentTarget.scrollTop
-      highlightLayer.scrollLeft = event.currentTarget.scrollLeft
+  async function go(target, remember = true, mention = null) {
+    overlay = ''
+    if (remember && (searching || node?.key !== target.key)) savePosition()
+    clearSearch()
+    listOpen = false
+    kind = target.kind
+    selected = { ...selected, [kind]: target.key }
+    await tick()
+    if (workspace?.getBoundingClientRect().top < 0) workspace.scrollIntoView({ block: 'start' })
+    if (mention) editor?.reveal(mention)
+    const row = workspace?.querySelector('[aria-current="true"]')
+    if (row && row.offsetParent) {
+      const parent = row.parentElement
+      const diff = row.getBoundingClientRect().top - parent.getBoundingClientRect().top
+      if (diff < 0 || diff + row.offsetHeight > parent.clientHeight) parent.scrollTop += diff
     }
   }
-  const deleteEntry = async (id) => {
-    if (!(await askConfirm($t('notes.deleteEntryConfirm')))) return
-    persist({ ...data, entries: data.entries.filter(entry => entry.id !== id) })
-    selectedEntryId = ''
+  async function back() {
+    const prev = trail.at(-1)
+    trail = trail.slice(0, -1)
+    kind = prev.kind
+    selected = { ...selected, [kind]: prev.key }
+    query = prev.query
+    category = prev.category
+    listOpen = false
+    await tick()
+    const area = workspace?.querySelector('textarea')
+    if (area) area.scrollTop = prev.bodyScroll
+    window.scrollTo(0, prev.scroll)
   }
-  const addNpc = () => {
-    const npc = { id: uuidv4(), name: '', role: '', location: '', notes: '', tags: [] }
-    search = ''
-    persist({ ...data, npcs: [npc, ...data.npcs] })
-    selectedNpcId = npc.id
-    section = 'npcs'
+  async function add(name = '') {
+    const created = newItem(kind, campaign, name)
+    const key = keyFor(kind, created.id)
+    editCampaign(current => ({ ...current, [kind]: [created, ...current[kind]] }))
+    await go({ key, kind }, false)
+    workspace.querySelector('.heading')?.focus()
   }
-  const updateNpc = (id, changes) => persist({
-    ...normalizedData($notesData),
-    npcs: normalizedData($notesData).npcs.map(npc => npc.id === id ? { ...npc, ...changes } : npc),
-  })
-  const deleteNpc = async (id) => {
-    if (!(await askConfirm($t('notes.deleteNpcConfirm')))) return
-    persist({ ...data, npcs: data.npcs.filter(npc => npc.id !== id) })
-    selectedNpcId = ''
+  function createProfile(type, name, fields) {
+    const profile = newItem(type, campaign, name)
+    editCampaign(current => {
+      const next = updateItem(current, 'entries', node.item.id, fields)
+      return { ...next, [type]: [profile, ...next[type]] }
+    })
   }
-  const addPlace = () => {
-    const place = { id: uuidv4(), name: '', description: '', notes: '' }
-    search = ''
-    persist({ ...data, places: [place, ...data.places] })
-    selectedPlaceId = place.id
-    section = 'places'
+  function update(target, fields) {
+    // Editing a session's date can reorder the directory. Keep the same editor open.
+    if (kind === target.kind && selected[kind] !== target.key) selected = { ...selected, [kind]: target.key }
+    editCampaign(current => updateItem(current, target.kind, target.item.id, fields))
   }
-  const updatePlace = (id, changes) => {
-    const current = normalizedData($notesData)
-    persist({ ...current, places: current.places.map(place => place.id === id ? { ...place, ...changes } : place) })
+  const link = target => editCampaign(current => linkEntries(current, node.item.id, target.item.id))
+  async function unlink(target) {
+    if (await askConfirm($t('notes.confirmUnlink'), { confirmLabel: $t('notes.unlink') })) {
+      editCampaign(current => unlinkEntries(current, node.item.id, target.item.id))
+    }
   }
-  const deletePlace = async (id) => {
-    if (!(await askConfirm($t('notes.deletePlaceConfirm')))) return
-    persist({ ...data, places: data.places.filter(place => place.id !== id) })
-    selectedPlaceId = ''
-  }
-  const matchesFilter = (item, query = search) => {
-    const text = `${item.title || ''} ${item.type || ''} ${item.body || ''} ${item.name || ''} ${item.role || ''} ${item.location || ''} ${item.description || ''} ${item.notes || ''} ${(item.tags || []).map(tag => tag.name).join(' ')}`.toLocaleLowerCase()
-    return !query.trim() || text.includes(query.trim().toLocaleLowerCase())
+  async function remove() {
+    if (!await askConfirm($t('notes.' + deleteLabel[kind]))) return
+    trail = trail.filter(p => p.key !== node.key)
+    editCampaign(current => deleteItem(current, kind, node.item.id))
+    selected = { ...selected, [kind]: '' }
   }
 </script>
 
-<div class="notes-page notes-screen">
-  <div class="notes-top card">
-    <div>
-      <div class="section-title">{$t('notes.title')}</div>
-      <p class="notes-intro">{$t('notes.intro')}</p>
+<div class="journal no-print">
+  <header>
+    <div class="identity">
+      <h1>{$t('appSection.notes')}</h1>
+      <button class="campaign" on:click={() => overlay = 'campaigns'} title={$t('notes.campaigns')} aria-haspopup="dialog">
+        <span>{campaign.name || $t('notes.defaultCampaign')}</span><Icon name="down" size={16} />
+      </button>
     </div>
-    <div class="notes-tabs" role="tablist" aria-label={$t('notes.sections')}>
-      <button class:active={section === 'journal'} role="tab" aria-selected={section === 'journal'} on:click={() => section = 'journal'}>{$t('notes.journal')}</button>
-      <button class:active={section === 'npcs'} role="tab" aria-selected={section === 'npcs'} on:click={() => section = 'npcs'}>{$t('notes.npcs')}</button>
-      <button class:active={section === 'places'} role="tab" aria-selected={section === 'places'} on:click={() => section = 'places'}>{$t('notes.places')}</button>
+    <div class="actions" role="group" aria-label={$t('notes.actions')}>
+      <button class="tool map" disabled={!recent} on:click={() => overlay = 'map'}><Icon name="map" />{$t('notes.map')}</button>
+      <button class="tool" aria-label={$t('notes.export')} title={$t('notes.export')} on:click={() => exportNotesJson(campaign)}><Icon name="export" /></button>
+      <button class="tool" aria-label={$t('notes.print')} title={$t('notes.print')} on:click={() => window.print()}><Icon name="print" /></button>
     </div>
-    <div class="notes-tools">
-      <input aria-label={$t('notes.search')} placeholder={$t('notes.search')} bind:value={search} />
+  </header>
+  {#if $notesProblem}<p class="problem" role="alert">{$t('notes.' + $notesProblem)}</p>{/if}
+  <div class="bar">
+    <div class="tabs" role="group" aria-label={$t(searching ? 'notes.filter' : 'notes.sections')}>
+      {#each (searching ? ['all', ...tabs] : tabs) as tab}
+        <button data-kind={tab} aria-pressed={(searching ? category : kind) === tab} on:click={() => chooseTab(tab)}>
+          {#if tab !== 'all'}<Icon name={tab} size={17} />{/if}
+          {$t('notes.' + tab)}
+          {#if tab !== 'all'}<small>{results[tab].length}</small>{/if}
+        </button>
+      {/each}
     </div>
+    <label class="search">
+      <Icon name="search" size={17} />
+      <input type="search" aria-label={$t('notes.search')} placeholder={$t('notes.search')} value={query}
+        on:input={e => { if (!e.target.value.trim() || !searching) category = 'all'; query = e.target.value }}
+        on:keydown={e => { if (e.key === 'Escape') clearSearch() }} />
+    </label>
   </div>
 
-  {#if section === 'journal'}
-    <div class="notes-workspace">
-      <aside class="notes-list card">
-        <div class="notes-list-heading"><strong>{$t('notes.journal')}</strong><button class="btn btn-accent" on:click={addEntry}>+ {$t('notes.newEntry')}</button></div>
-        {#if visibleEntries.length === 0}<p class="notes-empty">{$t('notes.noEntries')}</p>{/if}
-        {#each visibleEntries as entry (entry.id)}
-          <button class="notes-list-item" class:selected={selectedEntryId === entry.id} on:click={() => selectedEntryId = entry.id}>
-            <strong>{entry.title || $t('notes.untitled')}</strong>
-            <span>{$t(`notes.type_${entry.type || 'session'}`)}</span>
-          </button>
-        {/each}
-      </aside>
-
-      <section class="notes-editor card">
-        {#if selectedEntry}
-          <div class="notes-editor-heading"><h2>{selectedEntry.title || $t('notes.untitled')}</h2><button class="btn btn-danger" on:click={() => deleteEntry(selectedEntry.id)}>{$t('common.delete')}</button></div>
-          <div class="notes-fields two-col">
-            <div class="entry-type">
-              <span class="field-label">{$t('notes.entryType')}</span>
-              <Choice compact label={$t('notes.entryType')} value={selectedEntry.type || 'session'}
-                options={['session', 'chapter', 'day'].map(value => ({ value, label: $t('notes.type_' + value) }))}
-                on:change={event => updateEntry(selectedEntry.id, { type: event.detail })} />
-            </div>
-            <label>{$t('notes.entryTitle')}<input value={selectedEntry.title} on:change={e => updateEntry(selectedEntry.id, { title: e.target.value })} placeholder={selectedEntry.type === 'day' ? $t('notes.dayTitlePlaceholder') : selectedEntry.type === 'chapter' ? $t('notes.chapterTitlePlaceholder') : $t('notes.sessionTitlePlaceholder')} /></label>
-            <label class="notes-wide">{$t('notes.body')}<span class="notes-mention-hint">{$t('notes.mentionHint')}</span><span class="notes-highlight-editor"><span class="notes-highlight-layer" bind:this={highlightLayer}>{#each mentionParts as part, i}{#if part.npcId || part.placeName}<button type="button" class="notes-npc-mention" aria-label={`${$t('notes.openMention')}: ${part.text}`} on:click={() => openMention(part)} title={$t('notes.openMention')}>{part.text}</button>{:else}<span aria-hidden="true">{part.text}</span>{/if}{/each}{selectedEntry.body.endsWith('\n') ? '\n' : ''}</span><textarea class="notes-highlight-input" aria-label={$t('notes.body')} rows="12" value={selectedEntry.body} on:input={e => onBodyInput(e, selectedEntry.id)} on:scroll={syncHighlightScroll} placeholder={$t('notes.bodyPlaceholder')}></textarea></span></label>
-          </div>
-        {:else}
-          <div class="notes-empty-state"><h2>{$t('notes.noEntrySelected')}</h2><p>{$t('notes.createEntryHint')}</p><button class="btn btn-accent" on:click={addEntry}>+ {$t('notes.newEntry')}</button></div>
+  {#if searching}
+    <section class="search-results card">
+      <div class="result-head">
+        <h2 aria-live="polite">{$t('notes.results')} · {resultCount}</h2>
+        <button class="tool" on:click={clearSearch} aria-label={$t('notes.clear')}><Icon name="close" /></button>
+      </div>
+      {#if !resultCount}<p>{$t('notes.noResults')}</p>{/if}
+      {#each groups as group}
+        {#if results[group].length}
+          <h3 data-kind={group}><Icon name={group} size={17} />{$t('notes.' + group)}</h3>
+          {#each results[group] as result}
+            {@const target = group === 'clues' ? result.source : result}
+            <button class="result" on:click={() => go(target)}>
+              <strong>{group === 'clues' ? result.text : target.label}</strong>
+              <span>{target.meta}{group === 'clues' ? ' · ' + target.label : ''}</span>
+              {#if target.content && group !== 'clues'}
+                <span>{excerpt(target.content, fold(target.content).indexOf(fold(query)))}</span>
+              {/if}
+            </button>
+          {/each}
         {/if}
-      </section>
-    </div>
-  {:else if section === 'npcs'}
-    <div class="notes-workspace">
-      <aside class="notes-list card">
-        <div class="notes-list-heading"><strong>{$t('notes.npcs')}</strong><button class="btn btn-accent" on:click={addNpc}>+ {$t('notes.newNpc')}</button></div>
-        {#if visibleNpcs.length === 0}<p class="notes-empty">{$t('notes.noNpcs')}</p>{/if}
-        {#each visibleNpcs as npc (npc.id)}
-          <button class="notes-list-item" class:selected={selectedNpcId === npc.id} on:click={() => selectedNpcId = npc.id}>
-            <strong>{npc.name || $t('notes.unnamedNpc')}</strong><span>{npc.role || $t('notes.noRole')}{npc.location ? ` · ${npc.location}` : ''}</span>
-          </button>
-        {/each}
-      </aside>
-
-      <section class="notes-editor card">
-        {#if selectedNpc}
-          <div class="notes-editor-heading"><h2>{selectedNpc.name || $t('notes.unnamedNpc')}</h2><button class="btn btn-danger" on:click={() => deleteNpc(selectedNpc.id)}>{$t('common.delete')}</button></div>
-          <div class="notes-fields two-col">
-            <label>{$t('notes.npcName')}<input value={selectedNpc.name} on:change={e => updateNpc(selectedNpc.id, { name: e.target.value })} /></label>
-            <label>{$t('notes.npcRole')}<input value={selectedNpc.role} on:change={e => updateNpc(selectedNpc.id, { role: e.target.value })} /></label>
-            <label class="notes-wide">{$t('notes.npcLocation')}<input value={selectedNpc.location} on:change={e => updateNpc(selectedNpc.id, { location: e.target.value })} /></label>
-            <label class="notes-wide">{$t('notes.npcNotes')}<textarea rows="10" value={selectedNpc.notes} on:change={e => updateNpc(selectedNpc.id, { notes: e.target.value })}></textarea></label>
-          </div>
-        {:else}
-          <div class="notes-empty-state"><h2>{$t('notes.noNpcSelected')}</h2><p>{$t('notes.createNpcHint')}</p><button class="btn btn-accent" on:click={addNpc}>+ {$t('notes.newNpc')}</button></div>
-        {/if}
-      </section>
-    </div>
+      {/each}
+    </section>
   {:else}
-    <div class="notes-workspace">
-      <aside class="notes-list card">
-        <div class="notes-list-heading"><strong>{$t('notes.places')}</strong><button class="btn btn-accent" on:click={addPlace}>+ {$t('notes.newPlace')}</button></div>
-        {#if visiblePlaces.length === 0}<p class="notes-empty">{$t('notes.noPlaces')}</p>{/if}
-        {#each visiblePlaces as place (place.id)}
-          <button class="notes-list-item" class:selected={selectedPlaceId === place.id} on:click={() => selectedPlaceId = place.id}>
-            <strong>{place.name || $t('notes.unnamedPlace')}</strong>{#if place.description}<span>{place.description}</span>{/if}
-          </button>
-        {/each}
-      </aside>
-      <section class="notes-editor card">
-        {#if selectedPlace}
-          <div class="notes-editor-heading"><h2>{selectedPlace.name || $t('notes.unnamedPlace')}</h2><button class="btn btn-danger" on:click={() => deletePlace(selectedPlace.id)}>{$t('common.delete')}</button></div>
-          <div class="notes-fields two-col">
-            <label>{$t('notes.placeName')}<input value={selectedPlace.name} on:change={e => updatePlace(selectedPlace.id, { name: e.target.value })} /></label>
-            <label>{$t('notes.placeDescription')}<input value={selectedPlace.description} on:change={e => updatePlace(selectedPlace.id, { description: e.target.value })} /></label>
-            <label class="notes-wide">{$t('notes.placeNotes')}<textarea rows="10" value={selectedPlace.notes} on:change={e => updatePlace(selectedPlace.id, { notes: e.target.value })}></textarea></label>
-          </div>
-        {:else}
-          <div class="notes-empty-state"><h2>{$t('notes.noPlaceSelected')}</h2><p>{$t('notes.createPlaceHint')}</p><button class="btn btn-accent" on:click={addPlace}>+ {$t('notes.newPlace')}</button></div>
-        {/if}
+    {#if trail.length}
+      <button class="tool back" on:click={back}>
+        <Icon name="back" size={16} />
+        <span>{trail.at(-1).query ? $t('notes.results') : index.nodes.get(trail.at(-1).key)?.label || $t('notes.' + trail.at(-1).kind)}</span>
+      </button>
+    {/if}
+    {#if kind === 'clues'}
+      <section class="card"><Clues items={index.clues} {go} {update} /></section>
+    {:else if !node}
+      <section class="empty card" data-kind={kind}>
+        <div class="emblem"><Icon name={kind} size={34} /></div>
+        <h2>{$t('notes.' + emptyLabel[kind])}</h2>
+        <p>{$t('notes.' + hint[kind])}</p>
+        <button class="btn btn-accent keep-label" on:click={() => add()}><Icon name="add" />{$t('notes.' + addLabel[kind])}</button>
       </section>
-    </div>
+    {:else}
+      <div class="workspace" bind:this={workspace}>
+        <aside class="directory card" aria-label={$t('notes.' + kind)}>
+          <div class="list-tools">
+            <button class="tool show-list" aria-expanded={listOpen} on:click={() => listOpen = !listOpen}>
+              <Icon name="list" />{$t('notes.list')} <Icon name="down" size={14} />
+            </button>
+            <button class="btn btn-accent keep-label" on:click={() => add()}><Icon name="add" />{$t('notes.' + addLabel[kind])}</button>
+          </div>
+          <div class="rows" class:listOpen>
+            {#each index[kind] as n (n.key)}
+              <button class="row-item" aria-current={node.key === n.key ? 'true' : undefined} on:click={() => go(n, false)}>
+                {#if kind === 'entries'}<small>{n.meta}</small>{/if}
+                <strong>{n.label}</strong>
+                {#if n.content || (kind !== 'entries' && n.meta)}
+                  <span>{kind === 'entries' ? excerpt(n.content) : n.meta || excerpt(n.content)}</span>
+                {/if}
+              </button>
+            {/each}
+          </div>
+        </aside>
+        {#key node.key}
+          {#if kind === 'entries'}
+            <JournalEntry bind:this={editor} {node} {index} {go} {update} {remove} {link} {unlink} {createProfile} bind:panel />
+          {:else}
+            <JournalProfile {node} {index} {go} {update} {remove} materialize={add} />
+          {/if}
+        {/key}
+      </div>
+    {/if}
+  {/if}
+  {#if overlay === 'campaigns'}
+    <Campaigns close={() => overlay = ''} />
+  {:else if overlay === 'map' && recent}
+    <JournalMap {index} initial={node || recent} {go} close={() => overlay = ''} />
   {/if}
 </div>
 
-<div class="print-only notes-print">
-  <h1>{$t('notes.title')}</h1>
-  {#if data.entries.length}
-    <section>
-      <h2>{$t('notes.journal')}</h2>
-      {#each data.entries as entry (entry.id)}
-        <article>
-          <h3>{entry.title || $t('notes.untitled')}</h3>
-          <p class="notes-print-meta">{$t(`notes.type_${entry.type || 'session'}`)}</p>
-          {#if entry.tags?.length}<p class="notes-print-meta">{#each entry.tags as tag, i}{#if i} · {/if}{$t(`notes.tagType_${tag.type}`)}: {tag.name}{/each}</p>{/if}
-          <p class="notes-print-body">{entry.body}</p>
-        </article>
-      {/each}
-    </section>
-  {/if}
-  {#if data.npcs.length}
-    <section>
-      <h2>{$t('notes.npcs')}</h2>
-      {#each data.npcs as npc (npc.id)}
-        <article><h3>{npc.name || $t('notes.unnamedNpc')}</h3>{#if npc.role}<p><strong>{$t('notes.npcRole')}:</strong> {npc.role}</p>{/if}{#if npc.location}<p><strong>{$t('notes.npcLocation')}:</strong> {npc.location}</p>{/if}<p class="notes-print-body">{npc.notes}</p></article>
-      {/each}
-    </section>
-  {/if}
-  {#if data.places.length}
-    <section>
-      <h2>{$t('notes.places')}</h2>
-      {#each data.places as place (place.id)}
-        <article><h3>{place.name || $t('notes.unnamedPlace')}</h3>{#if place.description}<p>{place.description}</p>{/if}<p class="notes-print-body">{place.notes}</p></article>
-      {/each}
-    </section>
-  {/if}
-</div>
-
+<JournalPrint {campaign} {index} />
 <style>
-  .notes-print { color: #111; font: 11pt/1.45 Arial, sans-serif; }
-  .notes-print h1 { margin: 0 0 18px; font-size: 22pt; }
-  .notes-print h2 { margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #888; font-size: 15pt; }
-  .notes-print article { margin: 0 0 12px; break-inside: avoid; }
-  .notes-print h3 { margin: 0 0 4px; font-size: 12pt; }
-  .notes-print p { margin: 3px 0; white-space: pre-wrap; }
-  .notes-print-meta { color: #555; font-size: 9pt; }
-  .notes-print-body { margin-top: 6px !important; }
-  @media print { .notes-screen { display: none !important; } }
+  .journal {
+    --line: color-mix(in srgb, var(--accent) 10%, var(--border));
+    --tone: var(--ink);
+    container: journal / inline-size;
+  }
+  .journal :global([data-kind="npcs"]) { --tone: color-mix(in srgb, var(--info) 68%, var(--text)); }
+  .journal :global([data-kind="places"]) { --tone: color-mix(in srgb, var(--success) 60%, var(--text)); }
+  .journal :global([data-kind="clues"]) { --tone: color-mix(in srgb, var(--warning) 56%, var(--text)); }
+  .journal :global([data-kind="entries"]) { --tone: var(--ink); }
+  .journal :global(.card) { min-width: 0; border-color: var(--line); border-radius: var(--radius-lg); }
+  .journal :global(.paper) { padding: clamp(14px, 2cqi, 26px); }
+  .journal :global(input.heading) {
+    display: block; min-width: 0; width: 100%; padding: 5px 0; margin: 15px 0 14px; background: transparent;
+    border: 0; font: 700 clamp(23px, 2.45cqi, 32px)/1.35 var(--font-title) !important; color: var(--text);
+  }
+  .journal :global(input.heading::placeholder) { color: var(--text-muted); opacity: .8; }
+  .journal :global(button:disabled) { opacity: .45; cursor: default; }
+  .journal :global(.tool), .campaign {
+    border: 0; border-radius: var(--radius-sm); min-width: 36px; min-height: 36px; display: inline-flex;
+    align-items: center; justify-content: center; cursor: pointer; gap: 6px; padding: 6px;
+    color: var(--text-muted); background: transparent; font: 600 13px/1.4 var(--font-body);
+  }
+  .journal :global(.tool:hover:enabled), .campaign:hover { color: var(--ink); background: var(--selected-bg); }
+  .journal :global(.danger:hover:enabled) { color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); }
+  header, .identity, .actions, .bar, .tabs, .tabs button, .search, .list-tools, .result-head, h3 {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  header, .bar, .result-head { justify-content: space-between; }
+  header { gap: 12px; margin-bottom: 12px; }
+  h1, h2 { margin: 0; font: 700 30px/1.25 var(--font-title); }
+  h2 { font-size: 22px; }
+  .identity { gap: 14px; }
+  .campaign { min-width: 0; max-width: 40cqi; color: var(--ink); font-size: 14px; }
+  .campaign span, .back span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .actions { flex-shrink: 0; gap: 3px; }
+  .actions .tool { min-height: 40px; min-width: 40px; }
+  .actions .map { border: 1px solid var(--line); background: var(--surface); padding: 6px 12px; margin-right: 4px; color: var(--ink); }
+  .bar { border-bottom: 1px solid var(--line); margin-bottom: 18px; gap: 12px; }
+  .tabs { gap: 2px; }
+  .tabs button {
+    justify-content: center; gap: 6px; padding: 12px 13px; font: 600 14px var(--font-body); cursor: pointer;
+    margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-muted);
+  }
+  .tabs button:hover, .tabs button[aria-pressed="true"] { color: var(--tone); }
+  .tabs button[aria-pressed="true"] { border-color: var(--tone); }
+  .tabs small { font-size: 11px; background: color-mix(in srgb, currentColor 9%, transparent); padding: 2px 6px; border-radius: var(--radius-sm); }
+  .search { border: 1px solid var(--line); padding-left: 11px; width: clamp(188px, 27cqi, 340px); color: var(--text-muted); background: var(--surface); border-radius: var(--radius); margin-bottom: 8px; }
+  .search:focus-within { outline: 2px solid var(--accent); }
+  .search input { flex: 1; background: transparent; border: none; padding: 5px 6px 5px 0; outline: none; min-height: 38px; min-width: 0; font-size: 14px; }
+  .back { margin: -8px 0 8px; max-width: 100%; }
+  .workspace { display: grid; grid-template-columns: clamp(202px, 24%, 300px) minmax(0, 1fr); align-items: start; gap: 14px; scroll-margin-top: 55px; }
+  .directory { padding: 10px; }
+  .list-tools { margin-bottom: 8px; }
+  .list-tools .btn { flex: 1; padding-inline: 8px; }
+  .list-tools .show-list { display: none; }
+  .rows { max-height: max(280px, calc(100dvh - 260px)); overflow: auto; overscroll-behavior: contain; }
+  .row-item, .result {
+    display: grid; gap: 4px; width: 100%; padding: 13px 12px; background: transparent; text-align: left;
+    border: none; border-radius: 8px; color: var(--text); font: 14px/1.4 var(--font-body); cursor: pointer; overflow-wrap: anywhere;
+  }
+  .row-item + .row-item { margin-top: 3px; }
+  .row-item:hover, .result:hover { background: var(--surface-2); }
+  .row-item[aria-current="true"] { background: var(--selected-bg); box-shadow: inset 3px 0 var(--accent); }
+  .row-item[aria-current="true"] small { color: var(--ink); }
+  .row-item small { color: var(--text-muted); font: 600 12px var(--font-body); }
+  .row-item span, .result span { font-size: 13px; color: var(--text-muted); }
+  .row-item strong, .row-item span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .search-results { padding: 18px; }
+  h3 { margin: 20px 0 5px; font-size: 15px; color: var(--tone); }
+  .result { border-top: 1px solid var(--line); border-radius: 0; }
+  .empty { padding: clamp(32px, 8cqi, 100px) 20px; text-align: center; }
+  .emblem { width: 68px; height: 68px; margin: 0 auto 20px; display: grid; place-items: center; border-radius: 50%; color: var(--tone); background: color-mix(in srgb, var(--tone) 9%, var(--surface)); }
+  p { color: var(--text-muted); font: 14px/1.6 var(--font-body); }
+  .empty p { margin: 10px auto 22px; max-width: 420px; }
+  .problem { color: var(--danger); font-weight: 600; }
+  @container journal (max-width: 840px) {
+    .bar { flex-direction: column-reverse; gap: 4px; }
+    .search { width: 100%; margin-bottom: 0; }
+    .tabs { width: 100%; justify-content: space-between; }
+    .tabs button { padding-inline: 6px; flex: auto; }
+  }
+  @container journal (max-width: 660px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .directory { padding: 6px; }
+    .list-tools { margin: 0; }
+    .list-tools .show-list { display: flex; flex: 1; }
+    .rows { max-height: 38dvh; margin-top: 8px; }
+    .rows:not(.listOpen) { display: none; }
+    .bar { margin-bottom: 12px; }
+    .tabs button { padding: 10px 4px; font-size: 13px; gap: 4px; }
+    .tabs button :global(svg) { display: none; }
+    .identity { flex-direction: column; align-items: flex-start; gap: 0; }
+    h1 { font-size: 24px; }
+    .campaign { padding: 0; max-width: 100%; min-height: 26px; font-size: 13px; }
+    .actions { gap: 0; }
+    .actions .map { padding-inline: 7px; }
+  }
+  @container journal (max-width: 425px) {
+    .tabs { flex-wrap: wrap; }
+    .tabs button { min-width: 0; }
+    .tabs small { padding-inline: 3px; }
+    .list-tools .btn { flex: 1.5; font-size: 12px; }
+  }
+  @container journal (max-width: 350px) {
+    .tabs small { display: none; }
+    .tabs button { font-size: 12px; }
+    .actions .map { font-size: 12px; }
+  }
 </style>
