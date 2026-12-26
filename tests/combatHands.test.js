@@ -43,7 +43,7 @@ describe('Mani e cambi d’arma', () => {
 
   it('blocca la raccolta a mani piene, lascia cadere la spada e raccoglie il pugnale nella stessa mano', () => {
     let c = start(gear('longsword'), gear('dagger'), gear('mace', 1, false))
-    c = play(c, 'attack', { weapon: 'gear/dagger', mode: 'throw' })
+    c = play(c, 'attack', { weapon: 'gear/dagger', mode: 'throw', landingFeet: 5 })
     expect(c.hands).toEqual({ right: 'equipment/longsword', left: null })
     c = play(c, 'draw/equipment/mace')
     expect(c.combat).toMatchObject({ interactionUsed: false, canPickUpAfter: false })

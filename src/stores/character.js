@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
-import { armorRecord } from '../lib/sheetEntries.js'
+import { armorRecord, removeEquipmentPatch } from '../lib/sheetEntries.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
 import { defaultCharacter } from '../lib/characterModel.js'
@@ -230,16 +230,8 @@ export function addArrayItem(field, item) {
 export function removeArrayItem(field, id) {
   character.update(c => {
     if (!c) return c
-    const next = { ...c, [field]: c[field].filter(i => i.id !== id), meta: { ...c.meta, updatedAt: Date.now() } }
-    // Rimuovere l'oggetto dallo zaino lascia disponibile l'attacco separatamente.
-    if (field === 'equipment') {
-      next.attacks = c.attacks.map(attack => {
-        if (attack.equipmentId !== id) return attack
-        const { equipmentId, ...unlinked } = attack
-        return unlinked
-      })
-    }
-    return withAutomaticArmorClass(next)
+    const patch = field === 'equipment' ? removeEquipmentPatch(c, id) : { [field]: c[field].filter(i => i.id !== id) }
+    return patch ? withAutomaticArmorClass({ ...c, ...patch, meta: { ...c.meta, updatedAt: Date.now() } }) : c
   })
 }
 

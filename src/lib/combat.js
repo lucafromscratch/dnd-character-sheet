@@ -1,6 +1,7 @@
 import { combatOptions, superiority } from './combatOptions.js'
 import { newTurn, movement } from './combatState.js'
-import { finishCombat, putWeaponOnGround, recordShot, spendSupply } from './combatSupplies.js'
+import { finishCombat, locateWeapon, putWeaponOnGround, recordShot, spendSupply } from './combatSupplies.js'
+import { approachPlan, offset, translateWeapons } from './combatGround.js'
 import { changeHand, handSides } from './combatHands.js'
 import { combatEquipment } from './combatEquipment.js'
 import { setHitPoints } from './health.js'
@@ -15,8 +16,9 @@ function record(t, entry, patch = {}) {
   return { ...patch, combat: t }
 }
 
-function travel(c, t, id, feet) {
+function travel(c, t, id, input) {
   if (t.waiting) return null
+  const { feet, direction } = input
   const m = movement(c)
   if (id === 'terrain') return { combat: { ...t, difficult: !t.difficult } }
   if (id !== 'correct') t.canPickUpAfter = false
@@ -30,10 +32,22 @@ function travel(c, t, id, feet) {
     t.spent = m.total - feet
     return record(t, { id, feet })
   }
+  if (id === 'approach') {
+    if (!input.groundId) return null
+    const source = t.thrownWeapons.find(s => s.groundId === input.groundId)
+    if (!source) return null
+    const plan = approachPlan(source, m)
+    if (!plan.delta) return null
+    t.spent += plan.cost
+    t.thrownWeapons = translateWeapons(t.thrownWeapons, plan.delta)
+    return record(t, { id, name: source.name, feet: plan.feet, cost: plan.cost, direction: plan.direction })
+  }
   const cost = feet * m.rate
-  if (!inRange(feet, 1, m.remaining) || cost > m.remaining) return null
+  const delta = offset(feet, direction)
+  if (!delta || !inRange(feet, 1, m.remaining) || cost > m.remaining) return null
   t.spent += cost
-  return record(t, { id, feet, cost })
+  t.thrownWeapons = translateWeapons(t.thrownWeapons, delta)
+  return record(t, { id, feet, cost, ...(t.thrownWeapons.length && { direction: direction ?? 'n' }) })
 }
 
 // Re-evaluate the menu at commit time. A stale dialog or a double tap
@@ -49,7 +63,15 @@ export function combatPatch(c, id, input = {}) {
       stoppedTarget: false, cleaved: false, relentless: false } }
   }
   if (id === 'next') return t.waiting ? { combat: newTurn(t.turn + 1, t) } : null
-  if (['move', 'correct', 'stand', 'terrain'].includes(id)) return travel(c, t, id, input.feet)
+  if (['move', 'approach', 'correct', 'stand', 'terrain'].includes(id)) return travel(c, t, id, input)
+  if (id === 'locate') {
+    if (!input.groundId) return null
+    const target = t.thrownWeapons.find(s => s.groundId === input.groundId)
+    const position = offset(input.feet, input.direction)
+    if (!target || !position) return null
+    t.thrownWeapons = locateWeapon(t.thrownWeapons, target, position)
+    return record(t, { id, name: target.name, feet: input.feet, ...(input.feet && { direction: input.direction ?? 'n' }) })
+  }
   if (id === 'cancelReady') return t.ready ? { combat: { ...t, ready: null } } : null
 
   const view = combatOptions(c)
@@ -109,13 +131,17 @@ export function combatPatch(c, id, input = {}) {
     if (weapon?.throwing) entry.mode = thrown ? 'throw' : 'melee'
     if (weapon) entry.name = [entry.name, weapon.name].filter(Boolean).join(' · ')
     if (thrown) {
-      const result = putWeaponOnGround(c, weapon.throws[hand] ?? weapon.throwing)
+      const position = offset(input.landingFeet, input.direction)
+      if (input.landingFeet !== undefined && !position) return null
+      const result = putWeaponOnGround(c, weapon.throws[hand] ?? weapon.throwing, position)
       if (!result) return null
       Object.assign(patch, result.patch)
       patch.hands = { ...view.hands }
       if (hand) patch.hands[hand] = null
       t.thrownWeapons = result.thrownWeapons
       const count = weapon.throwing.remaining
+      if (position) entry.feet = input.landingFeet
+      if (input.landingFeet) entry.direction = input.direction ?? 'n'
       entry.detail = count + ' → ' + (count - 1)
       if (id === 'attack' && weapon.light) t.thrownLight = [...new Set([...t.thrownLight, selected])]
     } else supply = weapon?.supply
@@ -218,12 +244,18 @@ export function combatPatch(c, id, input = {}) {
       entry.detail = '+' + amount
       if (!input.ally) Object.assign(patch, setHitPoints(c, c.hp.current + amount))
       break
-    case 'swap':
+    case 'swap': {
+      const delta = offset(5, input.direction)
+      if (!delta) return null
+      t.thrownWeapons = translateWeapons(t.thrownWeapons, delta)
+      t.canPickUpAfter = false
       t.spent += 5
       entry.cost = 5
+      if (t.thrownWeapons.length) entry.direction = input.direction ?? 'n'
       if (input.ally) t.allyDefense = Math.max(input.roll, t.allyDefense)
       else t.defense = Math.max(input.roll, t.defense)
       break
+    }
     case 'evasive_footwork':
       t.evasive = input.roll
       break

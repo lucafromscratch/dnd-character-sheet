@@ -5,6 +5,8 @@
   import { rollDie } from '../../lib/dice.js'
   import SourceBadges from '../ui/SourceBadges.svelte'
   import Modal from '../ui/Modal.svelte'
+  import GroundPosition from '../ui/GroundPosition.svelte'
+  import GroundDirection from '../ui/GroundDirection.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import { t, format } from '../../i18n/index.js'
   import { formatMod } from '../../lib/dndCalc.js'
@@ -30,6 +32,9 @@
   let throwing = false
   let useBoth = false
   let chosenHand
+  let landingFeet
+  let direction = 'n'
+  const groundId = option.pickup?.location.source.groundId
   let relentless = option.relentless && !view.pools[option.pool].remaining
   $: die = relentless ? 8 : option.die
   const distance = n => formatDistance(n, $distanceUnit)
@@ -46,6 +51,7 @@
   $: twoHands = !!(chosen?.versatile && !thrown && useBoth)
   $: supply = thrown ? throwable : option.supply ?? chosen?.supply
   $: valid = (!option.weapons || chosen || (option.unarmed && weapon === 'unarmed'))
+    && (!thrown || landingFeet != null)
     && (!die || (Number.isInteger(roll) && roll >= 1 && roll <= die))
     && (!option.potion || roll == null || (Number.isInteger(roll) && roll >= 4 && roll <= 10))
   let attackResult
@@ -82,6 +88,7 @@
   }
   $: hint = $t('turn.hints.' + id)
   const submit = (data = {}) => apply(id, { weapon, hand: initialHand ?? chosenHand, twoHands,
+    landingFeet: thrown ? landingFeet : undefined, direction, groundId,
     mode: throwable ? (thrown ? 'throw' : 'melee') : undefined,
     attackRoll: logRoll($t(option.spell ? 'dice.spellAttack' : 'dice.attack'), attackResult),
     damageRoll: logRoll($t(option.spell ? 'dice.spell' : 'dice.damage'), damageResult),
@@ -133,8 +140,10 @@
         <p>{$t('turn.throw')}{#if throwable.range} · {$t('attacks.range')} {formatDistance(throwable.range, $distanceUnit)}{/if}
           {#if throwable.bonus} · {$t('attacks.damage')} +{throwable.bonus}{/if}</p>
         {#if throwable.standalone}<p>{$t('turn.trackThrow')}</p>{/if}
+        {#if !preview}<GroundPosition bind:feet={landingFeet} bind:direction />{/if}
       {/if}
     {/if}
+    {#if id === 'swap' && view.ground.length}<GroundDirection bind:direction movement />{/if}
     {#if chosen?.held.length > 1 && !['light', 'nick'].includes(id)}
       <div class="pair">
         {#each chosen.held as side}

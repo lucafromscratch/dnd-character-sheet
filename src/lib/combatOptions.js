@@ -90,7 +90,7 @@ export function combatOptions(c) {
     if (nick.length) add('nick', 'followUp', { weapons: nick, cost: 'free', allowThrow: true })
     if (eligible.length) add('light', 'bonus', { weapons: eligible, allowThrow: true })
   }
-  addHandOptions(c, equipment, add, preview)
+  const ground = addHandOptions(c, equipment, add, preview, move)
   if (!t.interactionUsed) add('interact', 'special')
   addItemOptions(equipment.items, add)
   for (const id of ['dash', 'disengage', 'dodge']) add(id, 'action')
@@ -144,6 +144,6 @@ export function combatOptions(c) {
     if (t.waiting && row.group !== 'reaction' && !row.offTurn) row.reason = 'waiting'
     if (disabled && row.timing !== 'setup') row.reason = 'incapacitated'
   }
-  return { options: rows, equipment: equipment.items, hands: equipment.hands, move, pools,
+  return { options: rows, equipment: equipment.items, hands: equipment.hands, ground, move, pools,
     actions, attacksPerAction, attackCount, disabled }
 }

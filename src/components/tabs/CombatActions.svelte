@@ -25,7 +25,7 @@
     { group: 'reaction', icon: 'shield' }, { group: 'special', icon: 'gem' },
   ]
   const afterAttack = { group: 'followUp', icon: 'target' }
-  $: actions = view.options.filter(o => !o.handItem)
+  $: actions = view.options.filter(o => !o.operation)
   $: hasFollowUp = actions.some(o => o.group === 'followUp' && !o.reason)
   $: ordered = (hasFollowUp ? [afterAttack, ...sections] : [...sections, afterAttack])
     .filter(s => !panel || panel === s.group || (s === afterAttack && (hasFollowUp || panel === 'special')))
@@ -47,7 +47,6 @@
       return [spell.level ? spell.level + '°' : tr('spells.cantrip'),
         requiresConcentration(spell) && tr('spells.concentrationLabel')].filter(Boolean).join(' · ')
     }
-    if (o.pickup) return format(tr('turn.throwCount'), { n: o.pickup.used }) + ' · ' + tr('turn.pickupTiming.' + o.timing)
     if (o.id === 'interact') return tr('turn.hands.interactHint')
     if (o.item) {
       const cost = tr(o.usesAttack ? 'turn.replaceAttack' : 'turn.' + o.group)
@@ -167,9 +166,6 @@
             </div>
           {/each}
         </div>
-        {#if rows.some(o => o.pickup && !o.reason)}
-          <p>{$t('turn.pickupHint')}</p>
-        {/if}
         {#if group === 'bonus' && rows.some(o => o.id === 'light' && !o.reason) && view.options.some(o => o.id === 'nick')}
           <p>{$t('turn.sameAttack')}</p>
         {/if}

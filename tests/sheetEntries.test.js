@@ -11,7 +11,7 @@ import { getCharacterResourcePools } from '../src/lib/resources.js'
 import { attackDetails, attackMastery, attackWeapon, propertyEntries } from '../src/lib/attackDetails.js'
 import { manualCatalog, manualPage } from '../src/components/ui/manual.js'
 import { featureGroups } from '../src/lib/sheetFeatures.js'
-import { personalCopy, personalWeaponPatch, itemReference } from '../src/lib/sheetEntries.js'
+import { personalCopy, personalWeaponPatch, itemReference, removeEquipmentPatch } from '../src/lib/sheetEntries.js'
 
 const tr = get(t)
 const { index } = manualCatalog(tr)
@@ -24,6 +24,48 @@ function makeElf(id = 'drow', level = 1) {
   return normalizeCharacter(buildCharacter(draft, SPELLS))
 }
 const view = character => featureGroups(character, index, tr).flatMap(group => group.items)
+
+describe('vendita dallo zaino', () => {
+  it('riduce solo la voce scelta e verifica le scorte alla conferma', () => {
+    const kit = { id: 'a', ref: 'healers_kit', qty: 3, equipped: true, kitUsesSpent: 4, notes: 'Mio' }
+    const other = { ...kit, id: 'b' }
+    const c = { ...defaultCharacter(), equipment: [kit, other] }
+    expect(removeEquipmentPatch(c, 'a', 2).equipment).toEqual([{ ...kit, qty: 1 }, other])
+    expect(removeEquipmentPatch(c, 'a', 3).equipment).toEqual([other])
+    expect(kit.qty).toBe(3)
+    for (const qty of [0, -1, 0.5, 4, NaN]) expect(removeEquipmentPatch(c, 'a', qty)).toBeNull()
+    expect(removeEquipmentPatch(c, 'missing', 1)).toBeNull()
+  })
+
+  it('non scollega gli attacchi indipendenti vendendo una voce importata senza ID', () => {
+    const c = { ...defaultCharacter(), equipment: [{ name: 'Candela' }], attacks: [{ id: 'a', name: 'Morso' }] }
+    expect(removeEquipmentPatch(c, undefined, 1)).toEqual({ equipment: [], attacks: c.attacks })
+  })
+
+  it('libera solo le mani necessarie e conserva il profilo di attacco', () => {
+    const key = 'equipment/held'
+    const c = { ...defaultCharacter(), hands: { right: key, left: key },
+      equipment: [{ id: 'held', ref: 'dagger', qty: 2, equipped: true }],
+      attacks: [{ id: 'attack', weaponId: 'dagger' }] }
+    const partial = { ...c, ...removeEquipmentPatch(c, 'held', 1) }
+    expect(partial.hands).toEqual({ right: key, left: null })
+    expect(partial.attacks).toEqual(c.attacks)
+    const last = removeEquipmentPatch(partial, 'held', 1)
+    expect(last.hands).toEqual({ right: null, left: null })
+    expect(last.equipment).toEqual([])
+    expect(last.attacks).toEqual([{ ...c.attacks[0], equipped: false }])
+    expect(c.hands).toEqual({ right: key, left: key })
+  })
+
+  it('scollega una variante personale solo quando vende l’ultimo pezzo', () => {
+    const c = { ...defaultCharacter(), equipment: [{ id: 'custom-item', custom: true, qty: 2 }],
+      attacks: [{ id: 'attack', custom: true, equipmentId: 'custom-item' }] }
+    expect(removeEquipmentPatch(c, 'custom-item', 1)).not.toHaveProperty('attacks')
+    expect(removeEquipmentPatch(c, 'custom-item', 2).attacks)
+      .toEqual([{ id: 'attack', custom: true, equipped: false }])
+    expect(removeEquipmentPatch(c, 'custom-item').attacks).toEqual([{ id: 'attack', custom: true }])
+  })
+})
 
 describe('scheda e manuale', () => {
   it('conserva il lignaggio nel salvataggio e indirizza ogni voce al suo contesto', () => {

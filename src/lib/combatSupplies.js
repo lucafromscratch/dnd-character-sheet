@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { getRecord, getWeapon } from './dataAccess.js'
 import { baseId } from './data/sourceIndex.js'
+import { inReach, positionOf } from './combatGround.js'
 
 // Use catalog IDs, never a translated property description or a personal name.
 const ammunition = new Map([
@@ -60,7 +61,7 @@ export function thrownSupply(attack, weapon, source, remaining, styles) {
 
 // A thrown or dropped weapon leaves both the hand and the backpack.
 // Materialize standalone attacks only when they actually leave the character.
-export function putWeaponOnGround(c, supply) {
+export function putWeaponOnGround(c, supply, position = { x: 0, y: 0 }) {
   let { item } = supply
   const patch = {}
   if (supply.standalone) {
@@ -78,10 +79,10 @@ export function putWeaponOnGround(c, supply) {
     if (!patch.equipment) return null
   }
   const thrown = c.combat.thrownWeapons ?? []
-  const source = thrown.find(s => s.id === item.id)
-  const thrownWeapons = source
-    ? thrown.map(s => s === source ? { ...s, used: s.used + 1 } : s)
-    : [...thrown, { id: item.id, ref: item.ref ?? null, name: item.name ?? '', used: 1 }]
+  // The backpack ID is shared by a stack. Each copy on the ground needs
+  // its own ID so moving or picking up one never moves its siblings.
+  const thrownWeapons = [...thrown, { id: item.id, ref: item.ref ?? null, name: item.name ?? '',
+    used: 1, groundId: uuid(), position }]
   return { patch, thrownWeapons }
 }
 
@@ -108,12 +109,16 @@ function normalizeSpent(data, weapons) {
   if (!Array.isArray(data)) return []
   let total = 0
   const spent = []
+  const identities = new Set()
   for (const row of data) {
     if (typeof row?.id !== 'string' || !row.id ||
         !Number.isSafeInteger(row.used) || row.used < 1 || !Number.isSafeInteger(total + row.used)) continue
     if (weapons) {
       if (row.ref !== null && !getWeapon(row.ref)) continue
-      spent.push({ ref: row.ref, id: row.id, used: row.used,
+      const groundId = typeof row.groundId === 'string' && row.groundId && !identities.has(row.groundId)
+        ? row.groundId : uuid()
+      identities.add(groundId)
+      spent.push({ ref: row.ref, id: row.id, used: row.used, groundId, position: positionOf(row.position),
         name: typeof row.name === 'string' ? row.name.slice(0, 250) : '' })
     } else {
       if (!ammoTypes.has(row.ref)) continue
@@ -127,6 +132,16 @@ function normalizeSpent(data, weapons) {
 export const normalizeAmmoSpent = data => normalizeSpent(data, false)
 export const normalizeThrownWeapons = data => normalizeSpent(data, true)
 export const hasRecovery = combat => !!(combat?.ammoSpent?.length || combat?.thrownWeapons?.length)
+
+// A pre-position save can have many identical copies in one row. Locate
+// one at a time without expanding arbitrary quantities on import.
+export function locateWeapon(weapons, target, position) {
+  return weapons.flatMap(source => {
+    if (source !== target) return [source]
+    const placed = { ...source, used: 1, position }
+    return source.used === 1 ? [placed] : [placed, { ...source, groundId: uuid(), used: source.used - 1 }]
+  })
+}
 
 export function ammoRecovery(c) {
   const spent = c.combat?.ammoSpent ?? []
@@ -218,7 +233,7 @@ function restoreSupply(equipment, row, sources, left, equip = false) {
 
 export function pickUpWeapon(c, row) {
   const [source] = row.sources
-  if (!c.combat?.thrownWeapons?.includes(source) || !Number.isSafeInteger(row.current + 1)) return null
+  if (!c.combat?.thrownWeapons?.includes(source) || !inReach(source) || !Number.isSafeInteger(row.current + 1)) return null
   const equipment = [...c.equipment]
   const item = restoreSupply(equipment, row, [source], 1, true)
   // Only copies still on the battlefield can be recovered again.

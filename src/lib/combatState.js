@@ -1,4 +1,5 @@
 import { normalizeAmmoSpent, normalizeThrownWeapons } from './combatSupplies.js'
+import { directions } from './combatGround.js'
 
 export const incapacitating = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']
 
@@ -52,6 +53,7 @@ export function normalizeCombat(data) {
       id: short(row.id), name: short(row.name), detail: short(row.detail),
       ...(['right', 'left'].includes(row.hand) && { hand: row.hand }),
       ...(['melee', 'throw'].includes(row.mode) && { mode: row.mode }),
+      ...(directions.includes(row.direction) && { direction: row.direction }),
       ...(typeof row.hit === 'boolean' && { hit: row.hit }),
       ...(valid(row.feet) && { feet: row.feet }), ...(valid(row.cost) && { cost: row.cost }),
     }))

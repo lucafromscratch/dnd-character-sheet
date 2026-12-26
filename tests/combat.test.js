@@ -567,6 +567,7 @@ describe('Armi con la proprietà Lancio', () => {
     weaponMasteries: equipment.map(item => item.ref).filter(Boolean) })
   const strike = (c, ref, mode = 'throw', hit = true) => ({
     weapon: option(c, 'attack').weapons.find(w => w.reference?.id === ref).id, mode, hit,
+    landingFeet: mode === 'throw' ? 5 : undefined,
   })
 
   it.each(['dagger', 'javelin', 'handaxe', 'light_hammer', 'spear', 'trident'])(
@@ -772,8 +773,8 @@ describe('Armi con la proprietà Lancio', () => {
       { id: 'solo', name: 'Lama', custom: true, ability: 'dex', properties: 'Lancio' }]
     expect(option(c, 'attack').weapons[1].throwing.standalone).toBe(true)
     expect(c.equipment).toHaveLength(1)
-    const hit = play(c, 'attack', { weapon: 'custom', mode: 'throw' })
-    const last = normalizeCharacter(play(hit, 'attack', { weapon: 'solo', mode: 'throw' }))
+    const hit = play(c, 'attack', { weapon: 'custom', mode: 'throw', landingFeet: 5 })
+    const last = normalizeCharacter(play(hit, 'attack', { weapon: 'solo', mode: 'throw', landingFeet: 5 }))
     expect(last.attacks[1].equipmentId).toBe(last.equipment[1].id)
     expect(option(last, 'attack').weapons).toEqual([])
     expect(combatRecovery(last)[0].rows).toHaveLength(2)

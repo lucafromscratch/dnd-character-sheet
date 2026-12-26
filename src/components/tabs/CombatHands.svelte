@@ -1,6 +1,8 @@
 <script>
   import { t } from '../../i18n/index.js'
   import { handSides } from '../../lib/combatHands.js'
+  import { distanceUnit } from '../../stores/distance.js'
+  import { formatDistance } from '../../lib/distance.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
 
   export let view
@@ -52,7 +54,10 @@
                   {#each rows as o (o.id)}
                     {@const qty = o.pickup ? o.pickup.used : (o.handItem.item.qty ?? 1) - o.handItem.sides.length}
                     <option value={o.id} disabled={!!o.reason}>
-                      {o.name || $t('common.unnamed')} ×{qty}{turn ? ' · ' + cost(o, $t) : ''}
+                      {o.name || $t('common.unnamed')} ×{qty}
+                      {#if o.pickup} · {formatDistance(o.pickup.location.distance, $distanceUnit)}
+                        {o.pickup.location.direction ? $t('turn.ground.' + o.pickup.location.direction) : ''}{/if}
+                      {turn ? ' · ' + cost(o, $t) : ''}
                     </option>
                   {/each}
                 </optgroup>

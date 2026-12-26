@@ -1,4 +1,5 @@
 import { pickUpWeapon, putWeaponOnGround, thrownRecovery } from './combatSupplies.js'
+import { approachPlan, inReach } from './combatGround.js'
 
 export const handSides = ['right', 'left']
 export const handKey = (field, item) => field + '/' + item.id
@@ -39,7 +40,7 @@ export function resolveHands(items, saved) {
 
 // All four weapon interactions share the same opportunities. A shield
 // always requires Utilize during combat, including when removing it.
-export function addHandOptions(c, { items, hands, shield }, add, preview) {
+export function addHandOptions(c, { items, hands, shield }, add, preview, move) {
   const t = c.combat
   const full = hands.right && hands.left
   const normal = t.canPickUpAfter ? 'after' : !t.interactionUsed ? 'interaction'
@@ -66,7 +67,20 @@ export function addHandOptions(c, { items, hands, shield }, add, preview) {
       offer('draw', row.key, row)
     }
   }
-  for (const pickup of thrownRecovery(c)) offer('pickup', pickup.ref, pickup)
+  const ground = []
+  for (const row of thrownRecovery(c)) {
+    let first = true
+    for (const source of row.sources) {
+      const location = { source, name: row.name, ...approachPlan(source, move) }
+      ground.push(location)
+      if (!inReach(source)) continue
+      const key = first ? row.ref : row.ref + '/' + source.groundId
+      first = false
+      location.pickupId = 'pickup/' + key
+      offer('pickup', key, { ...row, sources: [source], used: source.used, location })
+    }
+  }
+  return ground
 }
 
 function payForChange(t, row, payment, attackCount) {
@@ -93,6 +107,7 @@ export function changeHand(c, t, view, row, input, entry) {
   entry.id = row.operation
   entry.hand = side
   if (row.pickup) {
+    if (input.groundId != null && input.groundId !== row.pickup.location.source.groundId) return null
     const result = pickUpWeapon(c, row.pickup)
     if (!result) return null
     t.thrownWeapons = result.thrownWeapons

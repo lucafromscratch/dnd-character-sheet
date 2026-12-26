@@ -17,6 +17,8 @@
   import { combatArmorClass } from '../../lib/combatState.js'
   import CombatEquipment from './CombatEquipment.svelte'
   import CombatHands from './CombatHands.svelte'
+  import CombatGround from './CombatGround.svelte'
+  import GroundDirection from '../ui/GroundDirection.svelte'
   import CombatActions from './CombatActions.svelte'
   import CombatPrompt from '../popups/CombatPrompt.svelte'
   import CombatRecovery from '../popups/CombatRecovery.svelte'
@@ -37,6 +39,7 @@
   let prompt = null
   let weapon = ''
   let hand
+  let direction = 'n'
   $: c = $character
   $: turn = c.combat
   $: view = combatOptions(c)
@@ -48,7 +51,7 @@
     ...(c.exhaustion > 0 ? [$t('combat.exhaustion') + ' ' + c.exhaustion] : []),
   ]
   $: main = !panel || ['action', 'bonus', 'reaction', 'special'].includes(panel)
-  $: hasFree = view.options.some(o => o.group === 'special' && !o.handItem && (!turn?.waiting || o.offTurn))
+  $: hasFree = view.options.some(o => o.group === 'special' && !o.operation && (!turn?.waiting || o.offTurn))
   $: activePrompt = prompt === 'correct' ? { id: prompt } : view.options.find(o => o.id === prompt && !o.reason)
 
   async function reveal() {
@@ -79,7 +82,7 @@
   function apply(id, input) {
     prompt = null
     if (!session.apply(id, input)) return
-    if (['start', 'next', 'end'].includes(id) || (compact && !['move', 'terrain', 'correct', 'stand'].includes(id))) reveal()
+    if (['start', 'next', 'end'].includes(id) || (compact && !['move', 'approach', 'locate', 'terrain', 'correct', 'stand'].includes(id))) reveal()
   }
 
   function undo() {
@@ -92,7 +95,7 @@
     hand = side
     if (o.weapons || o.die || o.mastery || o.item || o.spell || (o.operation && o.cost === 'action') ||
         ['ready', 'lay_on_hands'].includes(o.id)) prompt = o.id
-    else apply(o.id, { hand })
+    else apply(o.id, { hand, groundId: o.pickup?.location.source.groundId })
   }
 
   async function finish() {
@@ -109,6 +112,7 @@
     return [name === key ? '' : name, row.name, row.hand && tr('turn.hands.' + row.hand), row.mode && tr('turn.' + row.mode),
       typeof row.hit === 'boolean' && tr(row.hit ? 'turn.hit' : 'turn.miss'), row.detail,
       row.feet != null && distance(row.feet, unit),
+      row.direction && tr('turn.ground.' + row.direction),
       row.cost != null && row.cost !== row.feet && format(tr('turn.cost'), { distance: distance(row.cost, unit) }),
     ].filter(Boolean).join(' · ')
   }
@@ -206,8 +210,9 @@
         </div>
         {#if !turn.waiting}
           <div class="walk">
+            {#if view.ground.length}<GroundDirection bind:direction movement />{/if}
             {#each [5, 10] as n}
-              <button class="btn" disabled={move.remaining < n * move.rate} on:click={() => apply('move', { feet: n })}>
+              <button class="btn" disabled={move.remaining < n * move.rate} on:click={() => apply('move', { feet: n, direction })}>
                 +{distance(n, $distanceUnit)}
               </button>
             {/each}
@@ -234,6 +239,9 @@
     {/if}
   {/if}
   <div id="turn-panel">
+    {#if turn && view.ground.length && panel !== 'conditions'}
+      <CombatGround {view} {turn} {select} {apply} />
+    {/if}
     {#if !compact || panel === 'hands'}<CombatHands {view} {turn} {select} />{/if}
     {#if panel === 'hands'}
       <CombatEquipment {view} {select} ac={combatArmorClass(c)} active />

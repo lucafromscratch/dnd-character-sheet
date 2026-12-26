@@ -1,7 +1,8 @@
 <script>
   import { createEventDispatcher } from 'svelte'
   import { t, format, locale } from '../../i18n/index.js'
-  import { coinKeys, coinTransaction, suggestedPrice } from '../../lib/currency.js'
+  import { coinKeys, coinTransaction, saleTransaction, suggestedPrice } from '../../lib/currency.js'
+  import { findItem } from '../../lib/dataAccess.js'
   import Choice from '../ui/Choice.svelte'
   import CoinFields from '../ui/CoinFields.svelte'
   import Modal from '../ui/Modal.svelte'
@@ -11,16 +12,23 @@
   export let item = null
 
   const dispatch = createEventDispatcher()
-  const listed = suggestedPrice(item?.cost)
-  const bundle = item?.bundle ?? 1
+  const selling = action === 'sell'
+  const record = selling ? findItem(item.ref) ?? item : item
+  const listed = suggestedPrice(record?.cost)
+  const bundle = record?.bundle ?? 1
+  const buyingBundle = !selling && bundle > 1
   let priceMode = listed ? 'listed' : 'custom'
   let amount = {}
   let count = 1
 
-  $: qty = count * bundle
-  $: preview = Number.isSafeInteger(qty) && qty > 0
-    ? coinTransaction(currency, priceMode === 'listed' ? listed : amount, { receive: action === 'receive', count })
-    : { error: 'invalidQuantity' }
+  $: available = item?.qty ?? 1
+  $: qty = buyingBundle ? count * bundle : count
+  $: price = priceMode === 'listed' ? listed : amount
+  $: preview = selling
+    ? saleTransaction(currency, price, qty, available, priceMode === 'listed' ? bundle : 1)
+    : Number.isSafeInteger(qty) && qty > 0
+      ? coinTransaction(currency, price, { receive: action === 'receive', count })
+      : { error: 'invalidQuantity' }
 
   function coinsText(coins) {
     return coinKeys.filter(key => coins[key] > 0)
@@ -37,16 +45,25 @@
   <form on:submit|preventDefault={confirm}>
     {#if item}
       <div class="product">
-        <strong>{item.name}{#if qty > 1 && preview.error !== 'invalidQuantity'}{' ×' + qty}{/if}</strong>
-        <label>
-          {bundle > 1 ? format($t('inventory.bundles'), { n: bundle }) : $t('inventory.quantityTitle')}
-          <input type="number" min="1" step="1" inputmode="numeric" required bind:value={count} />
-        </label>
+        <div>
+          <strong>{item.name || $t('common.unnamed')}{#if !selling && qty > 1 && preview.error !== 'invalidQuantity'}{' ×' + qty}{/if}</strong>
+          {#if selling}<p>{format($t('inventory.inStock'), { n: available })}</p>{/if}
+        </div>
+        <div class="quantity">
+          <label>
+            {buyingBundle ? format($t('inventory.bundles'), { n: bundle }) : $t('inventory.quantityTitle')}
+            <input type="number" min="1" max={selling ? available : undefined} step="1" inputmode="numeric" required bind:value={count} />
+          </label>
+          {#if selling && available > 1}
+            <button type="button" class="btn" on:click={() => count = available}>{$t('inventory.all')}</button>
+          {/if}
+        </div>
       </div>
       {#if listed}
         <Choice compact label={$t('inventory.price')} value={priceMode}
           options={[
-            { value: 'listed', label: $t('inventory.listPrice'), detail: coinsText(listed) },
+            { value: 'listed', label: $t(selling ? 'inventory.standardPrice' : 'inventory.listPrice'),
+              detail: selling && bundle > 1 ? format($t('inventory.priceFor'), { price: coinsText(listed), n: bundle }) : coinsText(listed) },
             { value: 'custom', label: $t('inventory.customPrice') },
           ]} on:change={e => priceMode = e.detail} />
       {:else}
@@ -56,17 +73,20 @@
 
     {#if priceMode === 'custom'}
       <fieldset>
-        <legend>{item ? $t(bundle > 1 ? 'inventory.bundlePrice' : 'inventory.unitPrice') : $t('inventory.amount')}</legend>
+        <legend>{item ? $t(buyingBundle ? 'inventory.bundlePrice' : 'inventory.unitPrice') : $t('inventory.amount')}</legend>
         <CoinFields draft coins={amount} on:input={e => amount = e.detail} />
       </fieldset>
     {/if}
 
     <div class="summary" aria-live="polite">
+      {#if selling && Number.isSafeInteger(qty) && qty > 0 && qty <= available}
+        <div><span>{$t('inventory.remaining')}</span><strong>{available - qty}</strong></div>
+      {/if}
       {#if preview.error !== 'invalidBalance'}
         <div><span>{$t('inventory.balance')}</span><strong>{coinsText(currency)}</strong></div>
       {/if}
       {#if item}
-        <div><span>{$t('inventory.toPay')}</span><strong>{preview.total ? coinsText(preview.total) : '—'}</strong></div>
+        <div><span>{$t(selling ? 'inventory.proceeds' : 'inventory.toPay')}</span><strong>{preview.total ? coinsText(preview.total) : '—'}</strong></div>
       {/if}
       {#if preview.error && preview.error !== 'empty'}
         <p class="error">{$t('inventory.' + preview.error)}</p>
@@ -85,7 +105,11 @@
   form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
   p, label, .summary { font-size: 13px; color: var(--text-muted); margin: 0; }
   .product, .summary div { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  .product > strong { font: 700 20px/1.2 var(--font-title); }
+  .product strong { font: 700 20px/1.2 var(--font-title); }
+  .product p { margin-top: 4px; }
+  .quantity { display: flex; align-items: flex-end; gap: 6px; flex: none; }
+  .quantity .btn { padding-inline: 10px; }
+  .quantity:has(button) input { width: 76px; }
   label { display: grid; gap: 4px; flex: none; }
   input { width: 100px; text-align: center; justify-self: end; }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }

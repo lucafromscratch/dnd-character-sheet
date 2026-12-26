@@ -1,6 +1,8 @@
 import { v4 as uuid } from 'uuid'
 import { linkedWeaponItem, linkCustom } from './customContent.js'
-import { findItem, getWeapon } from './dataAccess.js'
+import { findItem, getWeapon, visibleId } from './dataAccess.js'
+import { attackWeapon } from './attackDetails.js'
+import { handKey } from './combatHands.js'
 
 // Le copie hanno identità propria. Non ereditano fonti, consumi, concessioni
 // o identificativi usati per deduplicare il catalogo durante un avanzamento.
@@ -36,6 +38,45 @@ export function armorRecord(item) {
   if (item?.custom && item.armor?.ac) return item.armor
   const record = findItem(item?.ref)
   return record?.kind === 'armor' ? record : null
+}
+
+// A manual removal drops the whole row, including empty stacks. A sale
+// must still be covered by the selected stack when the user confirms.
+export function removeEquipmentPatch(character, id, sold) {
+  const item = character.equipment.find(row => row.id === id)
+  if (!item) return null
+  const available = item.qty ?? 1
+  const selling = sold !== undefined
+  if (selling && (!Number.isSafeInteger(available) || !Number.isSafeInteger(sold) || sold < 1 || sold > available)) return null
+  const left = selling ? available - sold : 0
+  const equipment = left
+    ? character.equipment.map(row => row === item ? { ...row, qty: left } : row)
+    : character.equipment.filter(row => row !== item)
+  const patch = { equipment }
+
+  const key = handKey('equipment', item)
+  const hands = character.hands
+  if (hands && (hands.right === key || hands.left === key)) {
+    patch.hands = { ...hands }
+    if (hands.right === key && !left) patch.hands.right = null
+    if (hands.left === key && (!left || (left === 1 && hands.right === key))) patch.hands.left = null
+  }
+  if (left) return patch
+
+  // Preserve independent attack profiles, but do not wield a sold weapon.
+  const weapon = selling && getWeapon(item.ref) && visibleId('weapons', item.ref)
+  const last = weapon && !equipment.some(row => row.ref && visibleId('weapons', row.ref) === weapon)
+  patch.attacks = character.attacks.map(attack => {
+    if (attack.equipmentId != null && attack.equipmentId === id) {
+      const { equipmentId, ...unlinked } = attack
+      return selling ? { ...unlinked, equipped: false } : unlinked
+    }
+    if (last && !attack.equipmentId && visibleId('weapons', attackWeapon(attack)?.id) === weapon) {
+      return { ...attack, equipped: false }
+    }
+    return attack
+  })
+  return patch
 }
 
 // Lo zaino contiene il peso e la quantità. I numeri per i tiri restano negli

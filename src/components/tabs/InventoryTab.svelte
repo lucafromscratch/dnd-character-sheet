@@ -18,7 +18,7 @@
   import RuleLink from '../ui/RuleLink.svelte'
   import { getWeapon } from '../../lib/dataAccess.js'
   import { attackFromWeapon, isWeaponProficient, customWeaponFor, inventoryItem } from '../../lib/characterBuilder.js'
-  import { itemReference, personalWeaponPatch, fromCustomModel } from '../../lib/sheetEntries.js'
+  import { itemReference, personalWeaponPatch, fromCustomModel, removeEquipmentPatch } from '../../lib/sheetEntries.js'
   import { revealEntry } from '../ui/revealEntry.js'
 
   $: c = $character
@@ -82,11 +82,17 @@
   }
 
   function confirmTransaction({ currency, qty }) {
-    const patch = transaction.item ? equipmentPatch(transaction.item, qty) : {}
+    const { action, item } = transaction
+    let patch = {}
+    if (action === 'buy') patch = equipmentPatch(item, qty)
+    if (action === 'sell') {
+      patch = removeEquipmentPatch(c, item.id, qty)
+      if (!patch) return
+    }
     updateCharacter({ ...patch, currency })
     transaction = null
     picker = ''
-    if (patch.equipment) revealEntry(inventory, patch.equipment.at(-1).id)
+    if (action === 'buy') revealEntry(inventory, patch.equipment.at(-1).id)
   }
 
   let editor = null
@@ -181,7 +187,7 @@
                     <input type="number" min={item.qty === 0 || canDeplete(item) ? 0 : 1} value={item.qty} aria-label={$t('inventory.quantityTitle') + ' · ' + itemName}
                       on:change={e => setQuantity(item, e.target)} />
                   {:else}
-                    <span>×{item.qty}</span>
+                    <span>×{item.qty ?? 1}</span>
                   {/if}
                   <span>{nf.format(item.weight ?? 0)} kg</span>
                 </div>
@@ -193,6 +199,11 @@
                     {item.equipped ? $t('inventory.stowAction') : $t('inventory.equipAction')}
                   </button>
                 {/if}
+                <button type="button" class="item-equip-toggle sell" aria-haspopup="dialog"
+                  aria-label={format($t('inventory.sellItem'), { name: itemName })} disabled={(item.qty ?? 1) < 1}
+                  on:click={() => transaction = { action: 'sell', item }}>
+                  {$t('inventory.sell')}
+                </button>
                 {#if editingInventory}
                   <div class="row-actions">
                     <EntryActions official={!!item.ref || !item.custom} name={itemName} on:copy={() => editItem(item, true)}
@@ -218,17 +229,20 @@
   .inventory-items { display:grid; gap:4px; }
   .backpack { container-type: inline-size; }
   .inventory-header, .inventory-header-actions { flex-wrap: wrap; }
-  .inventory-item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 112px; align-items: center; gap: 8px 14px; padding: 8px 0; border-bottom: 1px solid var(--border); scroll-margin-block: 60px 100px; }
+  .inventory-item-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 112px 78px; align-items: center; gap: 8px 14px; padding: 8px 0; border-bottom: 1px solid var(--border); scroll-margin-block: 60px 100px; }
   .item-info { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
   .item-info p { color: var(--text-muted); font: 400 13px/1.5 var(--font-body); margin: 4px 0; display: block; white-space: pre-line; }
   .amount { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 14px; }
   .amount input { width: 70px; }
   .row-actions { grid-column: 1 / -1; }
   @container (max-width: 520px) {
-    .inventory-item-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+    .inventory-item-row { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
+    .amount { flex-wrap: wrap; gap: 4px 10px; overflow-wrap: anywhere; }
+    .inventory-item-row small { max-width: 100px; }
     .item-info { grid-column: 1 / -1; }
   }
   .item-equip-toggle { min-height:40px; padding:5px 10px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface-2); color:var(--text-muted); font:600 12px var(--font-body); white-space:nowrap; cursor:pointer; }
+  .sell { background: var(--surface); color: var(--ink); }
   .item-equip-toggle:disabled { opacity:.55; cursor:default; }
   .item-equip-toggle:enabled:hover, .item-equip-toggle:focus-visible { border-color:var(--accent); color:var(--accent); }
   .item-equip-toggle.active { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent); }

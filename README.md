@@ -174,7 +174,7 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
-### Monete e acquisti
+### Monete, acquisti e vendite
 
 Apri **Inventario** (**Zaino** sul telefono). Con **Incassa** e **Spendi** inserisci
 solo l’importo del movimento, anche in più tagli. Prima di confermare puoi vedere
@@ -186,6 +186,14 @@ oppure inserire un **Prezzo personalizzato** per uno sconto o un sovrapprezzo.
 Per le confezioni, indica il prezzo di una sola confezione. La scheda calcola il
 totale e il numero di pezzi. Alla conferma scala le monete e mette gli oggetti
 nello zaino. Se il saldo non basta, l’acquisto resta bloccato.
+
+Per vendere, tocca **Vendi** accanto all’oggetto e scegli quanti pezzi cedere
+oppure premi **Tutti**. Il **Prezzo standard** è quello del manuale. Per le
+confezioni viene ripartito tra i pezzi, quindi 10 frecce di una confezione
+da 20 che costa 1 MO valgono 5 MA. Se il totale include frazioni di rame,
+cambia la quantità o inserisci un **Prezzo personalizzato** per singolo pezzo.
+Controlla l’incasso e la quantità rimasta prima di confermare. Se vendi
+l’ultimo pezzo, la voce scompare dall’inventario.
 
 Per un oggetto trovato o ricevuto in regalo, usa **+ Dal manuale** nel pannello
 **Equipaggiamento**. Se hai già oggetti, tocca prima la matita.
@@ -365,16 +373,30 @@ Se restano attacchi, accanto alla spada vedi quanti puoi ancora effettuare. Le o
   attacco e **Replica** spende la reazione. Il registro conserva il dado tirato.
 - Per pugnali, giavellotti, asce, lance, martelli leggeri e tridenti scegli
   **Mischia** o **Lancio** prima di segnare l’esito. In mischia conservi
-  l’arma. Se la lanci, la scheda mostra la gittata e scala un esemplare
-  equipaggiato anche se manchi il bersaglio. I dardi si usano solo con
+  l’arma. Se la lanci, indica la distanza e la direzione in cui cade.
+  La scheda mostra la gittata e scala un esemplare equipaggiato anche
+  se manchi il bersaglio. I dardi si usano solo con
   **Lancio**. Se l’arma compare solo tra gli attacchi, al primo lancio la
   scheda registra nello Zaino un esemplare e ne scala la quantità.
 - **Riponi** libera la mano e conserva l’arma nello Zaino. **Lascia cadere**
-  libera la mano e sposta un esemplare sul campo. Per riprendere un’arma a
-  portata, scegli **Raccogli** nel menu della mano libera. Il pulsante tra le
-  azioni usa la prima mano libera a partire dalla destra. Se ti resta un
-  attacco puoi rilanciare l’arma subito. **Annulla** ripristina mani, Zaino
-  e armi sul campo.
+  la deposita ai tuoi piedi. In **Armi sul campo** ogni esemplare ha una
+  posizione. Per la raccolta la scheda considera a portata una casella
+  (1,5 m o 5 piedi). Per un pugnale a 6 m, **Raggiungi** scala 4,5 m di
+  movimento su terreno normale. **Raccogli** compare quando sei a portata
+  e usa la prima mano libera a partire dalla destra. Puoi scegliere la mano
+  dal suo menu. Se ti resta un attacco puoi rilanciare subito l’arma.
+- Se il movimento non basta, **Avvicinati** percorre il tratto possibile
+  e conserva la distanza residua per il turno successivo. Il costo tiene
+  conto del terreno difficile e della condizione Prono. Sulla
+  [griglia](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game#PlayingonaGrid)
+  ogni passo, anche diagonale, costa una casella su terreno normale.
+  Per distanze fuori griglia la scheda arrotonda al piede superiore.
+- Con **Muoviti verso** scegli una delle otto direzioni per i passi manuali.
+  Ogni spostamento aggiorna tutte le distanze. Se ci sono ostacoli o il
+  terreno cambia, segna il percorso a tratti. Tocca il nome dell’arma per
+  correggerne la posizione senza muoverti. Nei vecchi salvataggi usa
+  **Indica posizione** prima di raccogliere l’arma. **Annulla** ripristina
+  il movimento, le posizioni, le mani e lo Zaino.
 - Per ogni colpo dell’[azione Attacco](https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#AttackAction)
   puoi impugnare, riporre, lasciar cadere o raccogliere un’arma una volta,
   prima o dopo il colpo. La scheda usa prima l’opportunità subito dopo un

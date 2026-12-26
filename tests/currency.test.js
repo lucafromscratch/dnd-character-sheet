@@ -1,7 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { coinTransaction, copperValue, suggestedPrice } from '../src/lib/currency.js'
+import { coinTransaction, copperValue, saleTransaction, suggestedPrice } from '../src/lib/currency.js'
 
 const empty = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 }
+
+describe('incasso delle vendite', () => {
+  it('moltiplica il prezzo per pezzo senza modificare il saldo di partenza', () => {
+    const wallet = Object.freeze({ ...empty, gp: 1, cp: 1 })
+    const sale = saleTransaction(wallet, { gp: 2, cp: 3 }, 3, 5)
+    expect(sale.total).toEqual({ ...empty, gp: 6, cp: 9 })
+    expect(sale.currency).toEqual({ ...empty, gp: 7, cp: 10 })
+  })
+
+  it('ripartisce il prezzo di una confezione sul numero di pezzi venduti', () => {
+    const sell = n => saleTransaction(empty, { gp: 1 }, n, 40, 20).currency
+    expect(sell(1)).toEqual({ ...empty, cp: 5 })
+    expect(sell(10)).toEqual({ ...empty, sp: 5 })
+    expect(sell(21)).toEqual({ ...empty, gp: 1, cp: 5 })
+    expect(sell(40)).toEqual({ ...empty, gp: 2 })
+    expect(saleTransaction(empty, { cp: 4 }, 1, 20, 20)).toEqual({ error: 'fractionalPrice' })
+    expect(saleTransaction(empty, { cp: 4 }, 5, 20, 20).currency).toEqual({ ...empty, cp: 1 })
+  })
+
+  it('non accredita monete per vendite impossibili', () => {
+    for (const qty of [0, -1, 1.5, 4, Infinity, NaN]) {
+      expect(saleTransaction(empty, { gp: 1 }, qty, 3)).not.toHaveProperty('currency')
+    }
+    expect(saleTransaction(empty, { gp: 1 }, 1, 0).error).toBe('insufficientItems')
+    expect(saleTransaction(empty, {}, 1, 1).error).toBe('empty')
+    expect(saleTransaction(empty, { cp: -2 }, 1, 2, 2).error).toBe('invalidAmount')
+  })
+})
 
 describe('monete dell’inventario', () => {
   it('incassa più tagli insieme senza cambiare quelli ricevuti', () => {
