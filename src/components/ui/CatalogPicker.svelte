@@ -15,6 +15,7 @@
   export let owned
   export let loading = false
   export let repeatable = false
+  export let chooseOne = false
   export let filtered = true
 
   const dispatch = createEventDispatcher()
@@ -41,7 +42,7 @@
               disabled={!repeatable && selected} on:click={() => dispatch('add', item)}>
               <span class="name">{item.name} <SourceBadges sources={item.sources} /></span>
               <span class="meta">{describe(item)}</span>
-              <span class="state" aria-hidden="true">{selected && !repeatable ? '✓' : '+'}</span>
+              <span class="state" aria-hidden="true">{chooseOne ? '›' : selected && !repeatable ? '✓' : '+'}</span>
             </button>
             <ManualInfoButton reference={{ type: item.kind, id: item.id }} name={item.name} />
           </li>
@@ -58,7 +59,7 @@
     {#if count}
       <p role="status">{format($t('common.selectedItems'), { count })} · {addedNames.join(', ')}</p>
     {/if}
-    <button type="button" class="btn btn-accent" on:click={() => dispatch('close')}>{$t('spells.pickerDone')}</button>
+    <button type="button" class="btn" class:btn-accent={!chooseOne} on:click={() => dispatch('close')}>{$t(chooseOne ? 'common.cancel' : 'spells.pickerDone')}</button>
   </div>
 </Modal>
 

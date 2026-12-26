@@ -1,7 +1,6 @@
 <script>
   import RuleIcon from '../ui/RuleIcon.svelte'
   import CustomLabel from '../ui/CustomLabel.svelte'
-  import { v4 as uuidv4 } from 'uuid'
   import { character, updateCharacter, addArrayItem, removeArrayItem, updateArrayItem } from '../../stores/character.js'
   import { getCarryingCapacity } from '../../lib/dndCalc.js'
   import { canDeplete, itemSupply } from '../../lib/combatSupplies.js'
@@ -9,13 +8,16 @@
   import { combatPatch } from '../../lib/combat.js'
   import { t, format, locale } from '../../i18n/index.js'
   import ItemPicker from '../popups/ItemPicker.svelte'
+  import CoinDialog from '../popups/CoinDialog.svelte'
+  import CoinFields from '../ui/CoinFields.svelte'
+  import { copperValue } from '../../lib/currency.js'
   import PanelEditToggle from '../ui/PanelEditToggle.svelte'
   import AddActions from '../ui/AddActions.svelte'
   import EntryActions from '../ui/EntryActions.svelte'
   import EntryEditor from '../ui/EntryEditor.svelte'
   import RuleLink from '../ui/RuleLink.svelte'
   import { getWeapon } from '../../lib/dataAccess.js'
-  import { attackFromWeapon, isWeaponProficient, customWeaponFor } from '../../lib/characterBuilder.js'
+  import { attackFromWeapon, isWeaponProficient, customWeaponFor, inventoryItem } from '../../lib/characterBuilder.js'
   import { itemReference, personalWeaponPatch, fromCustomModel } from '../../lib/sheetEntries.js'
   import { revealEntry } from '../ui/revealEntry.js'
 
@@ -27,13 +29,11 @@
   $: handItems = new Map(combatEquipment(c).items.filter(row => row.key && row.field === 'equipment').map(row => [row.item.id, row]))
   let editingInventory = false
 
-  const CURRENCY_KEYS = ['pp', 'gp', 'ep', 'sp', 'cp']
-  $: CURRENCIES = CURRENCY_KEYS.map((key) => ({ key, label: $t(`inventory.coin.${key}`) }))
-  $: nf = new Intl.NumberFormat($locale, { maximumFractionDigits: 1 })
-
-  const updateCurrency = (key, value) => {
-    updateCharacter({ currency: { ...c.currency, [key]: Math.max(0, Number(value)) } })
-  }
+  $: nf = new Intl.NumberFormat($locale)
+  $: balance = copperValue(c.currency)
+  $: gold = new Intl.NumberFormat($locale, { maximumFractionDigits: 2 }).format(balance / 100)
+  let picker = ''
+  let transaction = null
 
   function toggleEquipment(item) {
     const row = handItems.get(item.id)
@@ -61,17 +61,34 @@
     updateArrayItem('equipment', item.id, updates)
   }
 
-  let showPicker = false
-  const addFromCatalog = (item) => {
+  function equipmentPatch(item, qty) {
     if (item.customGroup === 'weapons') {
-      showPicker = false
-      editor = { kind: 'attack', adding: true, entry: customWeaponFor(c, item.model), gear: { weight: item.weight, qty: 1 } }
-      return
+      const attack = customWeaponFor(c, item.model)
+      return personalWeaponPatch(c, { ...attack, gear: { weight: item.weight, qty } })
     }
-    if (item.customGroup) return addArrayItem('equipment', fromCustomModel(item.customGroup, item.model))
-    const pack = item.pack ? `${$t('inventory.contains')}: ${item.pack.map((p) => `${p.quantity > 1 ? p.quantity + ' ' : ''}${p.name}`).join(', ')}` : ''
-    addArrayItem('equipment', { id: uuidv4(), name: item.name, qty: item.bundle ?? 1, weight: item.weight ?? 0, equipped: false, notes: pack, ref: item.id })
+    const entry = item.customGroup
+      ? { ...fromCustomModel(item.customGroup, item.model), qty }
+      : inventoryItem({ name: item.name, ref: item.id, quantity: qty })
+    return { equipment: [...c.equipment, entry] }
   }
+
+  function selectItem(item) {
+    if (picker === 'buy') {
+      transaction = { action: 'buy', item }
+    } else if (item.customGroup === 'weapons') {
+      picker = ''
+      editor = { kind: 'attack', adding: true, entry: customWeaponFor(c, item.model), gear: { weight: item.weight, qty: 1 } }
+    } else updateCharacter(equipmentPatch(item, item.bundle ?? 1))
+  }
+
+  function confirmTransaction({ currency, qty }) {
+    const patch = transaction.item ? equipmentPatch(transaction.item, qty) : {}
+    updateCharacter({ ...patch, currency })
+    transaction = null
+    picker = ''
+    if (patch.equipment) revealEntry(inventory, patch.equipment.at(-1).id)
+  }
+
   let editor = null
   let inventory
   function editItem(item, copy) {
@@ -98,15 +115,25 @@
 </script>
 
 <div class="stack" bind:this={inventory}>
-  <div class="card pad">
-    <div class="section-title"><RuleIcon type="coins" /> {$t('inventory.currency')}</div>
-    <div class="coins">
-      {#each CURRENCIES as cur}
-        <label class="coin-cell">
-          <span class="field-label" data-coin={cur.key}>{cur.label}</span>
-          <input class="fill center" type="number" min="0" value={c.currency[cur.key]} on:change={(e) => updateCurrency(cur.key, e.target.value)} />
-        </label>
-      {/each}
+  <div class="card pad wallet">
+    <div class="panel-head wrap">
+      <div class="section-title"><RuleIcon type="coins" /> {$t('inventory.currency')}</div>
+      {#if balance != null}
+        <span class="balance">{$t('inventory.total')} <strong>{gold} {$t('inventory.coin.gp')}</strong></span>
+      {/if}
+    </div>
+    <CoinFields coins={c.currency} on:change={e => updateCharacter({ currency: e.detail })} />
+    {#if balance == null}<p role="alert">{$t('inventory.invalidBalance')}</p>{/if}
+    <div class="wallet-actions">
+      <button type="button" class="btn" aria-haspopup="dialog" on:click={() => transaction = { action: 'receive' }}>
+        <span aria-hidden="true">+</span> {$t('inventory.receive')}
+      </button>
+      <button type="button" class="btn" aria-haspopup="dialog" on:click={() => transaction = { action: 'spend' }}>
+        <span aria-hidden="true">−</span> {$t('inventory.spend')}
+      </button>
+      <button type="button" class="btn btn-accent keep-label" aria-haspopup="dialog" on:click={() => picker = 'buy'}>
+        <RuleIcon type="gear" size={17} /> {$t('inventory.buy')}
+      </button>
     </div>
   </div>
 
@@ -124,7 +151,7 @@
     </div>
 
     {#if editingInventory || !c.equipment.length}
-      <AddActions weapon on:manual={() => showPicker = true} on:custom={() => editor = { kind: 'item' }}
+      <AddActions weapon on:manual={() => picker = 'add'} on:custom={() => editor = { kind: 'item' }}
         on:weapon={() => editor = { kind: 'attack', gear: { qty: 1, weight: 0 } }} />
     {/if}
     {#each [
@@ -208,30 +235,26 @@
   .weight-total { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
   .weight-total.over { color: var(--danger); }
   .inventory-actions-end { justify-content: flex-end; }
-  .coins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(4px, 1.4vw, 14px); }
-  .coin-cell { text-align: center; min-width: 0; }
-  .coin-cell .field-label {
-    display: flex; justify-content: center; align-items: center; gap: 5px;
-    color: var(--text); font-size: 12px; font-weight: 600; margin-bottom: 6px;
+  .wallet { container-type: inline-size; }
+  .balance { font-size: 13px; color: var(--text-muted); }
+  .balance strong { margin-left: 4px; color: var(--ink); font-size: 15px; }
+  .wallet p { color: var(--danger); font-size: 13px; }
+  .wallet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .wallet-actions .btn { min-width: 115px; }
+  .wallet-actions span { font-size: 18px; line-height: 1; }
+  @container (max-width: 480px) {
+    .wallet-actions .btn { min-width: 0; flex: 1; padding-inline: 3px; gap: 4px; letter-spacing: 0; }
   }
-  [data-coin="pp"] { --coin: #b7cde6; }
-  [data-coin="gp"] { --coin: #f1b942; }
-  [data-coin="ep"] { --coin: #dfcd91; }
-  [data-coin="sp"] { --coin: #b7bbc7; }
-  [data-coin="cp"] { --coin: #cf8559; }
-  [data-coin]::before {
-    content: ''; width: 14px; height: 14px; border-radius: 50%;
-    background: linear-gradient(135deg, white, var(--coin) 50%);
-    border: 1px solid color-mix(in srgb, var(--coin) 65%, black);
-    box-shadow: inset 0 0 0 2px var(--coin), inset 0 0 0 3px #0003;
-  }
-  .coin-cell input { min-width: 0; padding-inline: 1px; appearance: textfield; }
-  .coin-cell input::-webkit-inner-spin-button { appearance: none; }
 </style>
 
 {#if editor}
   <EntryEditor {...editor} on:save={e => save(e.detail)} on:close={() => editor = null} />
 {/if}
-{#if showPicker}
-  <ItemPicker on:add={(e) => addFromCatalog(e.detail)} on:close={() => showPicker = false} />
+{#if picker}
+  <div inert={!!transaction}>
+    <ItemPicker buying={picker === 'buy'} on:add={e => selectItem(e.detail)} on:close={() => picker = ''} />
+  </div>
+{/if}
+{#if transaction}
+  <CoinDialog {...transaction} currency={c.currency} on:confirm={e => confirmTransaction(e.detail)} on:close={() => transaction = null} />
 {/if}

@@ -4,6 +4,7 @@
   import { books } from '../../lib/dataAccess.js'
   import { customLibrary } from '../../stores/customLibrary.js'
   import { catalogChoices, customChoices, selectChoice } from '../../lib/catalogChoices.js'
+  import { suggestedPrice } from '../../lib/currency.js'
   import SourceFilter from '../ui/SourceFilter.svelte'
   import { normalizeSearch } from '../ui/selection.js'
   import CatalogPicker from '../ui/CatalogPicker.svelte'
@@ -12,6 +13,7 @@
   // Catalogo equipaggiamento del manuale: si tocca un oggetto per aggiungerlo.
   export let kinds = ['weapon', 'armor', 'tool', 'gear']
   export let title = ''
+  export let buying = false
 
   const dispatch = createEventDispatcher()
   let source = ''
@@ -19,15 +21,15 @@
   let kind = kinds.length > 1 ? 'all' : kinds[0]
   let added = new Map()
 
-  const coin = (c) => (c ? `${c.amount} ${$t(`inventory.coin.${c.coin}`)}` : '')
   function hint(item) {
     const ac = item.ac ?? item.armor?.ac
     const damage = item.damage ?? item.damageDice
     return [
       damage && `${damage} ${item.damageType}`,
       ac && format($t(ac.bonus != null ? 'inventory.acBonus' : 'inventory.acBase'), { value: ac.bonus ?? ac.base }),
-      coin(item.cost),
-      item.weight != null && `${new Intl.NumberFormat($locale, { maximumFractionDigits: 1 }).format(item.weight)} kg`,
+      item.bundle > 1 && '×' + item.bundle,
+      suggestedPrice(item.cost) ? `${item.cost.amount} ${$t('inventory.coin.' + item.cost.coin)}` : buying && $t('inventory.customPrice'),
+      item.weight != null && `${new Intl.NumberFormat($locale).format(item.weight * (item.bundle ?? 1))} kg`,
     ].filter(Boolean).join(' · ')
   }
 
@@ -38,6 +40,7 @@
   $: results = all.filter((i) => (!source || i.sources.some(s => s.id === source)) && (kind === 'all' || i.kind === kind) && (!q || normalizeSearch(i.name).includes(q)))
 
   const add = (item) => {
+    if (buying) return dispatch('add', selectChoice(item, source))
     const id = `${item.kind}:${item.id}`
     added = new Map(added).set(id, (added.get(id) ?? 0) + 1)
     dispatch('add', selectChoice(item, source))
@@ -49,7 +52,8 @@
   $: count = [...added.values()].reduce((sum, n) => sum + n, 0)
 </script>
 
-<CatalogPicker title={title || $t('inventory.pickerTitle')} placeholder={$t('inventory.searchCatalog')}
+<CatalogPicker title={title || $t(buying ? 'inventory.shopTitle' : 'inventory.pickerTitle')} placeholder={$t('inventory.searchCatalog')}
+  chooseOne={buying}
   bind:query {results} {addedNames} {count} owned={added} describe={hint} repeatable filtered={kinds.length > 1 || hasSources}
   on:add={event => add(event.detail)} on:close>
   <SourceFilter bind:source custom={!!custom.length} />

@@ -55,7 +55,7 @@ export const startingEquipment = (draft) => {
   return { items, gold: (classOption.gold ?? 0) + (bgOption?.gold ?? 0) }
 }
 
-const inventoryItem = (item) => {
+export const inventoryItem = (item) => {
   const found = item.ref ? findItem(item.ref) : null
   const note = found?.pack ? `${get(t)('inventory.contains')}: ${found.pack.map((p) => `${p.quantity > 1 ? p.quantity + ' ' : ''}${p.name}`).join(', ')}` : ''
   return {

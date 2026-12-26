@@ -174,6 +174,22 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
+### Monete e acquisti
+
+Apri **Inventario** (**Zaino** sul telefono). Con **Incassa** e **Spendi** inserisci
+solo l’importo del movimento, anche in più tagli. Prima di confermare puoi vedere
+quali monete ti resteranno. Se hai 10 MO e spendi 3 MR, il saldo diventa
+9 MO, 9 MA e 7 MR. Il cambio usa anche platino ed elettro, se li possiedi.
+
+Con **Acquista** scegli l’oggetto e la quantità. Puoi usare il **Prezzo consigliato**
+oppure inserire un **Prezzo personalizzato** per uno sconto o un sovrapprezzo.
+Per le confezioni, indica il prezzo di una sola confezione. La scheda calcola il
+totale e il numero di pezzi. Alla conferma scala le monete e mette gli oggetti
+nello zaino. Se il saldo non basta, l’acquisto resta bloccato.
+
+Per un oggetto trovato o ricevuto in regalo, usa **+ Dal manuale** nel pannello
+**Equipaggiamento**. Se hai già oggetti, tocca prima la matita.
+
 ### Diario di campagna
 
 Apri **Diario → Nuovo appunto**. Le sessioni ricevono il numero successivo e la data di oggi,
