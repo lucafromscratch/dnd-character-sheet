@@ -8,7 +8,7 @@ const loadSrd = () => import('./bundledCatalog.js')
 
 // A page uses one snapshot for both the registry and preferences. Changes are
 // validated against the entire proposed catalog, then committed only on confirmation.
-export async function initializePackageManager() {
+export async function initializePackageManager({ deferSpellText = false } = {}) {
   let snapshot
   let problem
   let details
@@ -23,7 +23,12 @@ export async function initializePackageManager() {
   const enabled = (list, off) => list.filter(pack => !off.has(pack?.manifest?.id))
   const active = enabled(packages, disabled)
   const useSrd = !active.length || !disabled.has(bundledSource.id)
-  let srd = useSrd ? await loadSrd() : null
+  // Source comparison includes the text, so any active package needs the
+  // complete SRD before registration. Only the single-source case can defer it.
+  const deferred = deferSpellText && !active.length
+  let srd
+  if (useSrd) srd = deferred ? await import('./bundledCatalogIndex.js') : await loadSrd()
+  let registry
   // Old saves still need the ID map when the included manual is disabled.
   const legacyIds = srd?.legacyIds ?? (await import('../../data/legacyIds.json')).default
 
@@ -42,9 +47,24 @@ export async function initializePackageManager() {
   if (!active.length || problem) {
     disabled.delete(bundledSource.id)
     srd ??= await loadSrd()
-    initializeDataRegistry({ base: srd.base, legacyIds })
+    registry = initializeDataRegistry({ base: srd.base, legacyIds })
   }
   const srdEnabled = !disabled.has(bundledSource.id)
+
+  let ready = !deferred
+  async function loadDetails() {
+    if (ready) return
+    const full = await loadSrd()
+    if (ready) return
+    srd = full
+    // Preserve all identities and indexes, including the source-qualified
+    // copies used by the manual and by characters with pinned spells.
+    for (const { id, description } of srd.base.spells) {
+      registry.get('spells', id).description = description
+      registry.get('spells', id + '@' + bundledSource.id).description = description
+    }
+    ready = true
+  }
 
   function prepare(next, off = disabled) {
     if (!snapshot) throw new Error('Package storage unavailable')
@@ -101,7 +121,7 @@ export async function initializePackageManager() {
     }
   })
   return {
-    manifests, disabled, problem, details, srdEnabled, prepareSrdToggle,
+    manifests, disabled, problem, details, srdEnabled, loadDetails, prepareSrdToggle,
     prepareToggle, prepareImport, prepareRemoval, prepareReset: () => prepare([]),
   }
 }

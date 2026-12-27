@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { PDFDocument, PDFName } from 'pdf-lib'
-import { locale } from '../src/i18n/index.js'
+import { setLocale } from '../src/i18n/index.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
 import { autofillDraft, buildCharacter, createDraft } from '../src/lib/characterBuilder.js'
 import { applyLevelUp, hpGain, levelUpDraft, removeClassPatch } from '../src/lib/levelUp.js'
@@ -14,7 +14,7 @@ import { characterPdfFilename, createCharacterPdf } from '../src/lib/printCharac
 const text = items => items.filter(item => item.type === 'text').map(item => item.value)
 const portrait = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
 const numbered = (n, prefix) => Array.from({ length: n }, (_, i) => ({ name: prefix + (i + 1) }))
-afterEach(() => locale.set('it'))
+afterEach(() => setLocale('it'))
 
 describe('Scheda A4 per la stampa', () => {
   it('mantiene le quattro sezioni anche senza classe, con numeri di pagina e attribuzione', () => {
@@ -115,7 +115,7 @@ describe('Scheda A4 per la stampa', () => {
     expect(spellComponents({ components: 'Vetro rosso' })).toEqual({ flags: '', material: 'Vetro rosso' })
   })
 
-  it('applica le unità di distanza anche al promemoria e ai dati degli incantesimi', () => {
+  it('applica le unità di distanza anche al promemoria e ai dati degli incantesimi', async () => {
     const c = defaultCharacter()
     c.abilities.str = 16
     c.attacks = [{ name: 'Pugnale', range: '20 ft', properties: 'Lancio (gittata 6/18)', notes: 'Gittata lunga 18 m' }]
@@ -125,7 +125,7 @@ describe('Scheda A4 per la stampa', () => {
     expect(text(pages[0])).toContain('6/18 m · Lancio')
     expect(text(pages[1])).toContain('18 m')
     expect(text(pages[3]).join(' ')).toMatch(/fino a 4\.8 m.*colpire \+5, danni contundenti 4/)
-    locale.set('en')
+    await setLocale('en')
     const english = characterSheet(c, 'ft').pages
     expect(text(english[0])).toContain('30 ft')
     expect(text(english[0])).toContain('20/60 ft · Lancio')

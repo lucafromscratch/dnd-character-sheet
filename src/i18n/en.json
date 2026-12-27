@@ -226,6 +226,7 @@
     "armor": "Armor Class keeps its saved value."
   },
   "common": {
+    "loadError": "Could not load this section.",
     "remove": "Remove",
     "edit": "Edit",
     "scoreHint": "Choose a score and an ability in either order. If the score is already assigned, the two scores swap.",
@@ -1678,6 +1679,9 @@
     "save": "Save",
     "removeCampaign": "Delete “{name}” and all its notes, NPCs, places and clues? This cannot be undone.",
     "unique": "A campaign with this name already exists.",
+    "recoveredName": "Recovered",
+    "recovered": "The journal changed in another window. Recovered edits are in a separate copy in your campaign list.",
+    "recoveryError": "Some pending edits could not be recovered. The recovery copy is still in this browser.",
     "campaignHint": "Each campaign has a separate journal. Print and export include only the active campaign.",
     "saveError": "Save failed. Export your journal before leaving and check browser storage.",
     "loading": "Opening journal…",
@@ -1869,6 +1873,7 @@
     }
   },
   "language": {
+    "loadError": "Could not load the selected language.",
     "en": "English",
     "it": "Italiano"
   },

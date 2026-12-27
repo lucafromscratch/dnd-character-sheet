@@ -2,18 +2,23 @@
   import { diceMotion } from '../../stores/dice.js'
   import Toggle from './Toggle.svelte'
   import Choice from './Choice.svelte'
-  import { locale, availableLocales, t } from '../../i18n/index.js'
+  import { locale, availableLocales, setLocale, t } from '../../i18n/index.js'
   import { offlineStatus, enableOffline } from '../../stores/offline.js'
   import { theme, THEMES } from '../../stores/theme.js'
   import { distanceUnit } from '../../stores/distance.js'
   import Modal from './Modal.svelte'
   import RuleIcon from './RuleIcon.svelte'
   import DataPackages from './DataPackages.svelte'
-  import CustomLibrary from './CustomLibrary.svelte'
 
   // `labelled`: pulsante a tutta larghezza con etichetta (nel menu "Altro"); altrimenti solo icona su telefono.
   export let labelled = false
   let open = false
+  let languageError = false
+  async function changeLanguage(language) {
+    languageError = false
+    try { await setLocale(language) } catch { languageError = true }
+  }
+
   $: languageOptions = availableLocales.map(value => ({ value, label: $t(`language.${value}`) }))
   $: themeOptions = THEMES.map(value => ({ value, label: $t(`theme.${value}`) }))
   $: distanceOptions = [
@@ -34,14 +39,15 @@
   <Modal wide title={$t('appSettings.title')} on:close={() => open = false}>
     <div class="settings-groups">
       {#each [
-        { key: 'language', value: $locale, options: languageOptions, store: locale },
-        { key: 'theme', value: $theme, options: themeOptions, store: theme },
-        { key: 'distance', value: $distanceUnit, options: distanceOptions, store: distanceUnit },
+        { key: 'language', value: $locale, options: languageOptions, change: changeLanguage },
+        { key: 'theme', value: $theme, options: themeOptions, change: theme.set },
+        { key: 'distance', value: $distanceUnit, options: distanceOptions, change: distanceUnit.set },
       ] as group (group.key)}
         <section class="settings-group" aria-label={$t(`appSettings.${group.key}`)}>
           <h3>{$t(`appSettings.${group.key}`)}</h3>
           <Choice compact label={$t(`appSettings.${group.key}`)} value={group.value} options={group.options}
-            on:change={event => group.store.set(event.detail)} />
+            on:change={event => group.change(event.detail)} />
+          {#if group.key === 'language' && languageError}<p role="alert">{$t('language.loadError')}</p>{/if}
         </section>
       {/each}
       <div><Toggle bind:checked={$diceMotion}>{$t('dice.motion')}</Toggle></div>
@@ -54,7 +60,11 @@
           {/if}
         </section>
       {/if}
-      <CustomLibrary />
+      {#await import('./CustomLibrary.svelte') then module}
+        <svelte:component this={module.default} />
+      {:catch}
+        <p role="alert">{$t('common.loadError')}</p>
+      {/await}
       <DataPackages />
       <a class="attribution" href="./ATTRIBUTION.txt" target="_blank" rel="noopener noreferrer">{$t('appSettings.attribution')}</a>
     </div>

@@ -10,13 +10,12 @@ import { loadCustomLibrary } from './stores/customLibrary.js'
 const target = document.getElementById('app')
 
 try {
-  const [packageManager] = await Promise.all([initializePackageManager(), loadCustomLibrary()])
+  const [packageManager, { locale }] = await Promise.all([
+    initializePackageManager({ deferSpellText: true }), import('./i18n/messages.js'), loadCustomLibrary(),
+  ])
 
   // All transitive data consumers must see the same catalog on first import.
-  const [{ default: App }, { locale }] = await Promise.all([
-    import('./App.svelte'),
-    import('./i18n/index.js'),
-  ])
+  const { default: App } = await import('./App.svelte')
   if (import.meta.env.DEV) {
     const { validateGameData } = await import('./lib/validateData.js')
     validateGameData().forEach(error => console.warn('Dati:', error))

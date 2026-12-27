@@ -2,8 +2,8 @@ import { buildSourceIndex } from './sourceIndex.js'
 import { composeCatalog } from './composeCatalog.js'
 import { catalogSchema } from './packageSchema.js'
 
-// Consumers build derived indexes when their modules are evaluated. Publish a
-// single complete snapshot before importing any of those modules.
+// Publish all records and build indexes once before importing consumers.
+// With only the SRD active, the Home can defer non-indexed spell descriptions.
 let active
 
 // Use the same completeness checks before persisting a change and on startup.

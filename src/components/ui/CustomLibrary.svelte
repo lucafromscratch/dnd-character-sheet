@@ -1,4 +1,5 @@
 <script>
+  import { getContext } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { customLibrary, customUnavailable, replaceLibrary, writeModel, libraryError } from '../../stores/customLibrary.js'
@@ -10,6 +11,7 @@
   import Modal from './Modal.svelte'
   import RemoveButton from './RemoveButton.svelte'
 
+  const manager = getContext('packageManager')
   let open = false
   let editor = null
   let group = 'weapons'
@@ -20,6 +22,16 @@
   let merge = false
   $: count = customCount($customLibrary)
   $: rows = $customLibrary.data[group].filter(row => normalizeSearch(row.name).includes(normalizeSearch(query)))
+
+  async function manage() {
+    busy = true
+    failure = ''
+    try {
+      await manager.loadDetails()
+      open = true
+    } catch { failure = $t('common.loadError') }
+    finally { busy = false }
+  }
 
   function download() {
     const file = new Blob([JSON.stringify($customLibrary, null, 2)], { type: 'application/json' })
@@ -73,7 +85,7 @@
   {:else}
     <p>{$t('custom.hint')}</p>
     <div class="actions">
-      <button type="button" class="btn btn-accent" on:click={() => open = true}>{$t('custom.manage')}</button>
+      <button type="button" class="btn btn-accent" disabled={busy} on:click={manage}>{$t('custom.manage')}</button>
       <input type="file" hidden accept=".json,application/json" bind:this={picker} on:change={upload} />
       <button type="button" class="btn" disabled={busy} on:click={() => { merge = true; picker.click() }}>{$t('custom.merge')}</button>
       <button type="button" class="btn" disabled={busy} on:click={() => { merge = false; picker.click() }}>{$t('custom.import')}</button>

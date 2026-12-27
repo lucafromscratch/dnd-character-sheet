@@ -4,11 +4,16 @@
   import { askConfirm, showNotice } from './stores/dialog.js'
   import { t } from './i18n/index.js'
   import Home from './components/Home.svelte'
-  import ManualPanel from './components/ui/ManualPanel.svelte'
+  import { manual } from './components/ui/manual.js'
   import DialogHost from './components/ui/DialogHost.svelte'
 
   export let packageManager
   setContext('packageManager', packageManager)
+  // Fetch code and text concurrently, then mount with a complete catalog.
+  async function withCatalog(component) {
+    const [module] = await Promise.all([component, packageManager.loadDetails()])
+    return module
+  }
 
   // Il modulo della scheda include anche la stampa sincrona da tastiera.
   let workspace
@@ -19,7 +24,7 @@
   function readInvite() {
     if (/^#tavolo(?:=|$)/.test(window.location.hash) && !master && !wizard) {
       invite = window.location.hash === '#tavolo' ? '' : window.location.href
-      guest = import('./components/master/PlayerTable.svelte')
+      guest = withCatalog(import('./components/master/PlayerTable.svelte'))
       window.scrollTo({ top: 0 })
     } else guest = null
   }
@@ -31,18 +36,18 @@
   readInvite()
   function openMaster() {
     window.scrollTo({ top: 0 })
-    master = import('./components/master/Master.svelte')
+    master = withCatalog(import('./components/master/Master.svelte'))
   }
   function closeMaster() {
     master = null
     window.scrollTo({ top: 0 })
   }
-  const loadWorkspace = () => import('./CharacterWorkspace.svelte')
+  const loadWorkspace = () => withCatalog(import('./CharacterWorkspace.svelte'))
   $: if ($character && !workspace) workspace = loadWorkspace()
 
   function handleStartWizard() {
     window.scrollTo({ top: 0 })
-    wizard = import('./components/wizard/CreationWizard.svelte')
+    wizard = withCatalog(import('./components/wizard/CreationWizard.svelte'))
   }
 
   function closeWizard() {
@@ -127,7 +132,16 @@
   {/if}
 </main>
 
-<ManualPanel />
+{#if $manual}
+  {#await withCatalog(import('./components/ui/ManualPanel.svelte')) then module}
+    <svelte:component this={module.default} />
+  {:catch}
+    <p role="alert" class="host-message">
+      {$t('common.loadError')}
+      <button class="btn" on:click={() => manual.set(null)}>{$t('common.close')}</button>
+    </p>
+  {/await}
+{/if}
 <DialogHost />
 
 <style>

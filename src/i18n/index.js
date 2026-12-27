@@ -1,38 +1,6 @@
-import { writable, derived, get } from 'svelte/store'
-import en from './en.json'
-import it from './it.json'
-import { LOCALE_STORAGE_KEY, loadSavedLocale } from './locale.js'
+export { availableLocales, locale, setLocale, t } from './messages.js'
 import { characterLabel } from '../lib/characterCatalog.js'
 import * as data from '../lib/dataAccess.js'
-
-// Interfaccia in italiano (predefinita) e inglese. I dati di gioco (classi, incantesimi, ecc.)
-// sono invece solo in italiano: vengono dal catalogo SRD e dai pacchetti locali e non hanno un overlay per lingua.
-const dictionaries = { it, en }
-
-export const locale = writable(loadSavedLocale())
-locale.subscribe((value) => {
-  try {
-    localStorage.setItem(LOCALE_STORAGE_KEY, value)
-  } catch {
-    /* storage non disponibile: la lingua resta valida per la sessione */
-  }
-})
-
-export const availableLocales = Object.keys(dictionaries)
-export const setLocale = async (value) => {
-  if (!dictionaries[value]) throw new Error(`Lingua non supportata: ${value}`)
-  locale.set(value)
-}
-
-const getPath = (obj, path) => path.split('.').reduce((acc, key) => (acc && acc[key] !== undefined ? acc[key] : undefined), obj)
-
-/** Nel componente: `import { t } from '../i18n'; $t('nav.abilities')` */
-export const t = derived(locale, ($locale) => (key) => {
-  const value = getPath(dictionaries[$locale] || dictionaries.it, key)
-  if (value !== undefined) return value
-  const fallback = getPath(dictionaries.it, key)
-  return fallback !== undefined ? fallback : key
-})
 
 /** Sostituisce i {segnaposto}: format($t('x.y'), { name: 'Aria' }). */
 export const format = (str, vars = {}) => str.replace(/\{(\w+)\}/g, (_, key) => (vars[key] !== undefined ? vars[key] : `{${key}}`))

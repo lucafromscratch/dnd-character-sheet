@@ -1,10 +1,10 @@
 <script>
-  import { tick } from 'svelte'
+  import { tick, onDestroy } from 'svelte'
   import { t, locale } from '../../i18n/index.js'
-  import { journals, saveJournals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
+  import { journals, saveJournals, flushJournals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
   import { askConfirm } from '../../stores/dialog.js'
   import {
-    journalIndex, searchJournal, keyFor, sections, excerpt, fold, newItem,
+    createJournalIndex, resolveReferences, searchJournal, keyFor, sections, excerpt, fold, newItem,
     updateItem, deleteItem, linkEntries, unlinkEntries,
   } from '../../lib/journal.js'
   import Campaigns from '../notes/Campaigns.svelte'
@@ -15,6 +15,8 @@
   import Icon from '../notes/JournalIcon.svelte'
   import Clues from '../notes/Clues.svelte'
 
+  onDestroy(flushJournals)
+  const journalIndex = createJournalIndex()
   const tabs = [...sections, 'clues']
   const addLabel = { entries: 'newEntry', npcs: 'newNpc', places: 'newPlace' }
   const emptyLabel = { entries: 'noEntrySelected', npcs: 'noNpcSelected', places: 'noPlaceSelected' }
@@ -98,7 +100,10 @@
   async function add(name = '') {
     const created = newItem(kind, campaign, name)
     const key = keyFor(kind, created.id)
-    editCampaign(current => ({ ...current, [kind]: [created, ...current[kind]] }))
+    editCampaign(current => {
+      const next = { ...current, [kind]: [created, ...current[kind]] }
+      return kind === 'entries' ? resolveReferences(next) : next
+    })
     await go({ key, kind }, false)
     workspace.querySelector('.heading')?.focus()
   }

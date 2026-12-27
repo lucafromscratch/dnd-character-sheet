@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
-  deleteItem, journalIndex, linkEntries, newItem, normalizeCampaign, searchJournal,
+  createJournalIndex, deleteItem, journalIndex, linkEntries, newItem, normalizeCampaign, searchJournal,
   suggestionAt, unlinkEntries, updateItem,
 } from '../src/lib/journal.js'
 
@@ -75,5 +75,66 @@ describe('Campaign journal', () => {
     expect(suggestionAt('[[La torre', 10)?.notesOnly).toBe(true)
     expect(suggestionAt('[[La torre]]', 12)).toBeNull()
     expect(suggestionAt('a@b.it', 6)).toBeNull()
+  })
+})
+
+describe('Indice incrementale del Diario', () => {
+  it('riesamina solo il testo modificato e conserva i riferimenti risolti degli altri appunti', () => {
+    const build = createJournalIndex()
+    const translate = vi.fn(key => key)
+    const campaign = updateItem(start(), 'entries', 'b', { body: 'Eldrin [[Sessione 1]]' })
+    const before = build(campaign, translate, 'it')
+    translate.mockClear()
+    const changed = updateItem(campaign, 'entries', 'a', { body: 'Visita a Valdombra' })
+    const after = build(changed, translate, 'it')
+    expect(changed.entries[1]).toBe(campaign.entries[1])
+    expect(translate.mock.calls).toEqual([['notes.type_session']])
+    expect(after.nodes.get('npcs:x').neighbors.size).toBe(1)
+    expect(before.nodes.get('npcs:x').neighbors.size).toBe(2)
+    const target = after.nodes.get('entries:b').hits[1].targets[0]
+    expect(target).toBe(after.nodes.get('entries:a'))
+    expect(target.content).toBe('Visita a Valdombra')
+  })
+
+  it('resta equivalente al ricalcolo completo per testi, omonimi, luoghi impliciti, date, indizi e lingua', () => {
+    const build = createJournalIndex()
+    const translate = key => key
+    function check(campaign, lang = 'it') {
+      const current = build(campaign, translate, lang)
+      const fresh = journalIndex(campaign, translate, lang)
+      const snapshot = graph => ({
+        nodes: [...graph.nodes.values()].map(({ key, label, content, meta, hits, neighbors }) => ({
+          key, label, content, meta, neighbors: [...neighbors],
+          hits: hits?.map(hit => ({ ...hit, targets: hit.targets.map(target => target.key) })),
+        })),
+        clues: graph.clues.map(clue => ({ ...clue, source: clue.source.key })),
+        sessions: graph.sessions.map(n => n.key),
+      })
+      expect(snapshot(current)).toEqual(snapshot(fresh))
+      return campaign
+    }
+    let data = check(start())
+    data = check(updateItem(data, 'entries', 'a', { body: '[[Sessione 5]] e Eldrin a Porto', date: '2026-07-14' }))
+    data = check(updateItem(data, 'entries', 'b', { title: 'Porto', tags: [{ type: 'visited', name: 'Porto' }] }))
+    data = check(updateItem(data, 'entries', 'b', { body: '[[Sessione 1]]', clues: [{ id: 'x', text: 'Indizio' }] }))
+    data = check(linkEntries(data, 'c', 'a'))
+    data = check(updateItem(data, 'npcs', 'x', { name: 'Porto', location: 'Costa' }))
+    data = check(updateItem(data, 'entries', 'b', { tags: [], number: 9 }))
+    data = check(unlinkEntries(data, 'a', 'c'))
+    data = check(deleteItem(data, 'entries', 'b'))
+    check(data, 'en')
+    check(normalizeCampaign({ entries: [{ id: 'a', body: 'Altra campagna' }] }))
+  })
+
+  it('risolve i titoli ambigui quando uno sparisce e conserva il bersaglio durante le rinomine', () => {
+    const data = normalizeCampaign({ entries: [
+      { id: 'a', body: '[[Porto]]' }, { id: 'b', title: 'Porto' }, { id: 'c', title: 'Porto' },
+    ] })
+    expect(data.entries[0].references).toEqual([])
+    const next = deleteItem(data, 'entries', 'b')
+    expect(next.entries[0].references).toEqual([{ id: 'c', label: 'Porto' }])
+    const renamed = updateItem(next, 'entries', 'c', { title: 'Altro' })
+    expect(renamed.entries[0]).toBe(next.entries[0])
+    expect(updateItem(renamed, 'entries', 'a', { body: '[[Porto]]!' }).entries[0].references).toEqual(next.entries[0].references)
   })
 })

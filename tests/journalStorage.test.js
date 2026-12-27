@@ -32,6 +32,9 @@ beforeEach(() => {
   storage.set(oldKey, initial)
   vi.stubGlobal('indexedDB', new IDBFactory())
   vi.stubGlobal('localStorage', {
+    get length() { return storage.size },
+    key: i => [...storage.keys()][i],
+    removeItem: key => storage.delete(key),
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
   })
@@ -172,6 +175,164 @@ describe('Salvataggio del diario', () => {
     expect(storage.get(oldKey)).toBe(initial)
     expect(await saveJournals(get(journals))).toBe(true)
     expect((await manifest()).activeId).toBe(get(journals).activeId)
+  })
+})
+
+describe('Scritture ravvicinate e recupero del Diario', () => {
+  const prefix = 'dnd-character-sheet.notes.pending.v1.'
+  const pending = () => [...storage.keys()].find(key => key.startsWith(prefix))
+  const rename = name => c => ({ ...c, name })
+  beforeEach(() => vi.stubGlobal('window', new EventTarget()))
+
+  it('pubblica subito le modifiche, ma scrive una sola volta per gruppo anche durante un salvataggio', async () => {
+    const { journals, editCampaign, flushJournals } = await open()
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    const edits = [editCampaign(rename('A')), editCampaign(rename('AB'))]
+    expect(get(journals).campaigns[0].name).toBe('AB')
+    expect(put).not.toHaveBeenCalled()
+    flushJournals()
+    edits.push(editCampaign(rename('ABC')), editCampaign(rename('ABCD')))
+    expect(pending()).toBeUndefined()
+    expect(await Promise.all(edits)).toEqual([true, true, true, true])
+    expect(put.mock.calls.filter(([, key]) => key.startsWith('journalCampaign:')).map(([c]) => c.name)).toEqual(['AB', 'ABCD'])
+    expect((await loadJournalArchive()).value).toEqual(get(journals))
+  })
+
+  it('conserva il testo dell’intero gruppo se fallisce la scrittura e permette di riprovare', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { journals, editCampaign, flushJournals, saveJournals, notesProblem } = await open()
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    const edits = [editCampaign(rename('A')), editCampaign(rename('AB'))]
+    expect(await flushJournals()).toBe(false)
+    expect(await Promise.all(edits)).toEqual([false, false])
+    expect(get(notesProblem)).toBe('saveError')
+    expect(get(journals).campaigns[0].name).toBe('AB')
+    expect(await saveJournals(get(journals))).toBe(true)
+    expect((await loadJournalArchive()).value).toEqual(get(journals))
+  })
+
+  it('recupera l’ultima modifica se solo la prima transazione è arrivata su disco', async () => {
+    const { editCampaign, flushJournals } = await open()
+    const first = editCampaign(rename('Porto'))
+    flushJournals()
+    const second = editCampaign(rename('Porto Nuovo'))
+    window.dispatchEvent(new Event('pagehide'))
+    const draft = storage.get(pending())
+    const put = IDBObjectStore.prototype.put
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (value, id) {
+      if (value.name === 'Porto Nuovo') throw new Error('Interruzione')
+      return put.call(this, value, id)
+    })
+    expect(await first).toBe(true)
+    expect(await second).toBe(false)
+    expect((await manifest()).revision).toBe(JSON.parse(draft).writing)
+    vi.restoreAllMocks()
+    vi.resetModules()
+    const reloaded = await open()
+    expect(get(reloaded.journals).campaigns[0].name).toBe('Porto Nuovo')
+    expect((await loadJournalArchive()).value).toEqual(get(reloaded.journals))
+    expect(pending()).toBeUndefined()
+  })
+
+  it('non riscrive un gruppo già confermato prima della riapertura', async () => {
+    const { editCampaign } = await open()
+    const saving = editCampaign(rename('Porto'))
+    window.dispatchEvent(new Event('beforeunload'))
+    const copy = storage.get(pending())
+    expect(await saving).toBe(true)
+    expect(pending()).toBeUndefined()
+    const original = await manifest()
+    storage.set(prefix + 'last-tab', copy)
+    vi.resetModules()
+    expect(get((await open()).journals).campaigns[0].name).toBe('Porto')
+    expect(await manifest()).toEqual(original)
+    expect(pending()).toBeUndefined()
+  })
+
+  it('salva la bozza superata come copia senza sovrascrivere una revisione esterna', async () => {
+    const { journals } = await open()
+    const { campaigns, activeId } = get(journals)
+    const draft = { base: (await manifest()).revision, revision: 'bozza', activeId, ids: [activeId], campaigns: campaigns.map(rename('Bozza')) }
+    vi.resetModules()
+    await (await open()).editCampaign(rename('Esterno'))
+    storage.set(prefix + 'other', JSON.stringify(draft))
+    vi.resetModules()
+    const restored = await open()
+    expect(get(restored.notesProblem)).toBe('recovered')
+    const result = get(restored.journals)
+    expect(result.activeId).toBe(activeId)
+    expect(result.campaigns[0].name).toBe('Esterno')
+    expect(result.campaigns[1].name).toContain('Bozza')
+    expect(result.campaigns[1].id).not.toBe(activeId)
+    expect(pending()).toBeUndefined()
+    vi.resetModules()
+    expect(get((await open()).journals)).toEqual(result)
+  })
+
+  it('ignora le copie danneggiate e recupera soltanto la campagna modificata', async () => {
+    const { journals, saveJournals, editCampaign } = await open()
+    const extra = normalizeCampaign({ name: 'Isola' })
+    await saveJournals({ campaigns: [...get(journals).campaigns, extra], activeId: extra.id })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('Interruzione') })
+    const edit = editCampaign(rename('Mare'))
+    window.dispatchEvent(new Event('pagehide'))
+    expect(await edit).toBe(false)
+    expect(JSON.parse(storage.get(pending())).campaigns.map(c => c.name)).toEqual(['Mare'])
+    const broken = prefix + 'broken'
+    storage.set(broken, '{')
+    vi.resetModules()
+    const restored = await open()
+    expect(get(restored.notesProblem)).toBe('recoveryError')
+    expect(get(restored.journals)).toEqual(get(journals))
+    expect(storage.get(broken)).toBe('{')
+    expect((await manifest()).activeId).toBe(extra.id)
+  })
+
+  it('lascia leggibile l’archivio e conserva la bozza se manca spazio durante il recupero', async () => {
+    const { journals } = await open()
+    const original = get(journals)
+    const { activeId, campaigns } = original
+    const draft = { base: (await manifest()).revision, revision: 'bozza', activeId, ids: [activeId], campaigns: campaigns.map(rename('Porto')) }
+    storage.set(prefix + 'last-tab', JSON.stringify(draft))
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    vi.resetModules()
+    const failed = await open()
+    expect(get(failed.notesProblem)).toBe('recoveryError')
+    expect(get(failed.journals)).toEqual(original)
+    expect(await manifest()).toMatchObject({ revision: draft.base })
+    expect(pending()).toBeDefined()
+    vi.resetModules()
+    expect(get((await open()).journals).campaigns[0].name).toBe('Porto')
+    expect(pending()).toBeUndefined()
+  })
+
+  it('chiede conferma prima di uscire se la copia di emergenza non è disponibile', async () => {
+    const { editCampaign } = await open()
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('Quota') })
+    const saving = editCampaign(rename('Appunti'))
+    const close = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(close)
+    expect(close.defaultPrevented).toBe(true)
+    expect(await saving).toBe(true)
+    const saved = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(saved)
+    expect(saved.defaultPrevented).toBe(false)
+  })
+
+  it('salva la digitazione prima di importare e non inserisce nella bozza importazioni non confermate', async () => {
+    const { editCampaign, journals, saveJournals } = await open()
+    const edit = editCampaign(rename('Appunti'))
+    const next = normalizeCampaign({ name: 'Isola' })
+    const save = saveJournals({ campaigns: [...get(journals).campaigns, next], activeId: next.id }, { importing: true })
+    window.dispatchEvent(new Event('pagehide'))
+    expect(JSON.parse(storage.get(pending())).campaigns.map(c => c.name)).toEqual(['Appunti'])
+    expect(get(journals).campaigns).toHaveLength(1)
+    expect(await edit).toBe(true)
+    expect(await save).toBe(true)
+    expect(get(journals).campaigns.map(c => c.name)).toEqual(['Appunti', 'Isola'])
+    expect((await loadJournalArchive()).value).toEqual(get(journals))
   })
 })
 

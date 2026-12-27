@@ -75,7 +75,7 @@ test('avvio senza catalogo SRD mostra un errore e Riprova riapre la scheda salva
   const { page, url, files } = await setup(t)
   await page.goto(url + 'ATTRIBUTION.txt')
   await page.evaluate(() => localStorage.setItem('dnd-character-sheet.character.v1', JSON.stringify({ name: 'Lia' })))
-  const catalog = [...files.keys()].find(path => path.includes('bundledCatalog-') && path.endsWith('.js'))
+  const catalog = [...files.keys()].find(path => path.includes('bundledCatalogIndex-') && path.endsWith('.js'))
   assert.ok(catalog)
   const original = files.get(catalog)
   files.delete(catalog)
@@ -261,6 +261,65 @@ test('il ripristino del Diario conserva campagne, collegamenti e indizi su telef
   assert.equal(await page.locator('.pick').count(), 2)
   await button(page, 'Isola').click()
   assert.equal(await page.locator('.journal input.heading').inputValue(), 'Ritorno')
+})
+
+test('il Diario raggruppa la digitazione e recupera anche l’ultimo tasto prima di ricaricare', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await page.evaluate(() => localStorage.setItem('dnd-character-sheet.notes.v1',
+    JSON.stringify({ entries: [{ title: 'Viaggio' }] })))
+  await button(page, 'Scheda vuota').click()
+  await saved(page)
+  await openJournal(page)
+  const body = page.locator('.journal textarea')
+  await body.evaluate(input => {
+    window.writes = 0
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === 'journals') window.writes++
+      return put.apply(this, arguments)
+    }
+    for (const letter of 'Il mercante di Porto') {
+      input.value += letter
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  await page.waitForFunction(() => window.writes > 0)
+  assert.equal((await page.evaluate(savedCampaign)).entries[0].body, 'Il mercante di Porto')
+  assert.equal(await page.evaluate(() => window.writes), 1)
+  await body.fill('Ultima modifica')
+  await page.reload()
+  await openJournal(page)
+  assert.equal(await body.inputValue(), 'Ultima modifica')
+  assert.equal((await page.evaluate(savedCampaign)).entries[0].body, 'Ultima modifica')
+})
+
+test('il Diario recupera la scrittura interrotta anche da una nuova finestra', async t => {
+  const { page, context, url } = await setup(t, mobile)
+  await page.goto(url)
+  await page.evaluate(() => localStorage.setItem('dnd-character-sheet.notes.v1',
+    JSON.stringify({ entries: [{ title: 'Viaggio' }] })))
+  await button(page, 'Scheda vuota').click()
+  await saved(page)
+  await openJournal(page)
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (value, key) {
+      if (key === 'journals') this.transaction.abort()
+      return put.apply(this, arguments)
+    }
+  })
+  await page.locator('.journal textarea').fill('Appunti interrotti')
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+  await page.getByRole('alert').filter({ hasText: 'Salvataggio non riuscito' }).waitFor()
+  assert.equal((await page.evaluate(savedCampaign)).entries[0].body, '')
+  await page.close()
+  const reopened = await context.newPage()
+  await reopened.goto(url)
+  await openJournal(reopened)
+  assert.equal(await reopened.locator('.journal textarea').inputValue(), 'Appunti interrotti')
+  assert.equal((await reopened.evaluate(savedCampaign)).entries[0].body, 'Appunti interrotti')
+  assert.equal(await reopened.evaluate(() => Object.keys(localStorage).some(key => key.includes('notes.pending.'))), false)
 })
 
 test('due finestre del Diario conservano la modifica più recente e permettono di esportare quella in conflitto', async t => {
@@ -462,6 +521,61 @@ test('la CA manuale sopravvive al passaggio di livello e alla riapertura', async
   assert.equal(await button(page, 'Automatica dagli oggetti equipaggiati').getAttribute('aria-pressed'), 'false')
 })
 
+test('la Home richiede solo la lingua scelta e la ricorda alla riapertura', async t => {
+  const { page, url } = await setup(t, { serviceWorkers: 'block' })
+  const languages = () => page.evaluate(() => performance.getEntriesByType('resource')
+    .map(row => row.name.match(/\/(it|en)-[^/]+\.js$/)?.[1]).filter(Boolean))
+  await page.goto(url)
+  await button(page, 'Preferenze').click()
+  assert.deepEqual(await languages(), ['it'])
+  await page.getByRole('radio', { name: 'English' }).click()
+  await page.getByRole('dialog', { name: 'Preferences' }).waitFor()
+  assert.deepEqual(await languages(), ['it', 'en'])
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+  await page.reload()
+  await button(page, 'Blank sheet').waitFor()
+  assert.deepEqual(await languages(), ['en'])
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+})
+
+test('la lingua resta invariata se il nuovo dizionario è irraggiungibile', async t => {
+  const { page, url, files } = await setup(t, { serviceWorkers: 'block' })
+  const english = [...files.keys()].find(path => /^assets\/en-.*\.js$/.test(path))
+  assert.ok(files.delete(english))
+  await page.goto(url)
+  await button(page, 'Preferenze').click()
+  await page.getByRole('radio', { name: 'English' }).click()
+  await page.getByRole('alert').filter({ hasText: 'Impossibile caricare la lingua' }).waitFor()
+  assert.equal(await page.locator('html').getAttribute('lang'), 'it')
+  assert.equal(await page.getByRole('radio', { name: 'Italiano' }).isChecked(), true)
+  await page.reload()
+  await button(page, 'Scheda vuota').waitFor()
+})
+
+test('la Home e le preferenze restano accessibili senza il testo degli incantesimi', async t => {
+  const { page, url, files } = await setup(t, { serviceWorkers: 'block' })
+  const texts = [...files.keys()].find(path => /^assets\/bundledCatalog-.*\.js$/.test(path))
+  assert.ok(files.delete(texts))
+  await page.goto(url)
+  await button(page, 'Preferenze').click()
+  await page.getByRole('radio', { name: 'English' }).click()
+  await page.getByRole('dialog', { name: 'Preferences' }).waitFor()
+  await page.keyboard.press('Escape')
+  await button(page, 'Blank sheet').click()
+  await page.getByRole('alert').filter({ hasText: 'Could not open the sheet' }).waitFor()
+})
+
+test('le descrizioni SRD vengono caricate per il Manuale anche dopo un avvio dalla Home', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await button(page, 'Scheda vuota').click()
+  await button(page, 'Altro').click()
+  await button(page, 'Manuale').click()
+  await page.locator('.reference-search').fill('Artificio druidico')
+  await page.locator('.reference-item').filter({ hasText: 'Artificio druidico' }).click()
+  await page.getByText(/Sussurrando agli spiriti della natura/).first().waitFor()
+})
+
 test('la Home SRD rimanda scheda e stampa, la stampa da tastiera è sincrona', async t => {
   const { page, url, files } = await setup(t, mobile)
   await page.goto(url)
@@ -472,8 +586,8 @@ test('la Home SRD rimanda scheda e stampa, la stampa da tastiera è sincrona', a
   const bytes = loaded.reduce((sum, file) => sum + file.length, 0)
   const gzip = loaded.reduce((sum, file) => sum + gzipSync(file).length, 0)
   t.diagnostic('Home SRD · JS ' + bytes + ' byte · gzip ' + gzip + ' byte')
-  assert.ok(bytes < 1_400_000, 'Superato il budget JavaScript della Home SRD')
-  assert.ok(!scripts.some(name => /\/(CharacterWorkspace|sheet|printCharacterPdf|CreationWizard)-/.test(name)))
+  assert.ok(bytes < 950_000, 'Superato il budget JavaScript della Home SRD')
+  assert.ok(!scripts.some(name => /\/(CharacterWorkspace|sheet|printCharacterPdf|CreationWizard|ReferenceTab|ManualPanel|CustomLibrary|bundledCatalog|en)-/.test(name)))
   await button(page, 'Scheda vuota').click()
   await nameField(page).waitFor()
   const pages = await page.evaluate(() => {
@@ -498,6 +612,12 @@ test('avvio a freddo offline, creazione, salvataggio e PDF dopo la sola visita a
   const cold = await launch(true)
   const response = await cold.goto(url + '?offline')
   assert.equal(response.fromServiceWorker(), true)
+  await button(cold, 'Preferenze').click()
+  await cold.getByRole('radio', { name: 'English' }).click()
+  await cold.getByRole('dialog', { name: 'Preferences' }).waitFor()
+  await cold.getByRole('radio', { name: 'Italiano' }).click()
+  await cold.getByRole('dialog', { name: 'Preferenze' }).waitFor()
+  await cold.keyboard.press('Escape')
   await button(cold, 'Creazione guidata').click()
   await button(cold, 'Annulla creazione').click()
   await button(cold, 'Scheda vuota').click()

@@ -80,11 +80,13 @@ export function newItem(kind, campaign, name = '', today = new Date()) {
   return { id, type: 'session', number, date, title: '', body: '', tags: [], clues: [], links: [], references: [] }
 }
 
-// A typed [[label]] keeps its target ID through title changes. Plain text stays untouched.
-export function resolveReferences(campaign) {
+// The editor replaces arrays and items immutably. Body edits can reuse the
+// title lookup until a note is added, removed, renamed or renumbered.
+const lookups = new WeakMap()
+function referenceLookup(entries) {
   const titles = new Map()
   const ids = new Set()
-  for (const entry of campaign.entries) {
+  for (const entry of entries) {
     ids.add(entry.id)
     const labels = [entry.title]
     if (numberOf(entry)) labels.push('Sessione ' + entry.number, 'Session ' + entry.number)
@@ -93,23 +95,46 @@ export function resolveReferences(campaign) {
       else titles.set(label, entry.id)
     }
   }
-  const entries = campaign.entries.map(entry => {
-    if (!entry.references.length && !entry.body.includes('[[')) return entry
-    const saved = new Map(entry.references.map(ref => [lower(ref.label), ref.id]))
-    const references = new Map()
-    for (const [, label] of entry.body.matchAll(wiki)) {
-      const key = lower(label)
-      const id = saved.get(key) || titles.get(key)
-      if (id !== entry.id && ids.has(id)) references.set(key, { label, id })
-    }
-    return { ...entry, references: [...references.values()] }
-  })
+  return { titles, ids }
+}
+
+// A typed [[label]] keeps its target ID through title changes. Plain text stays untouched.
+function resolveEntry(entry, { titles, ids }) {
+  if (!entry.references.length && !entry.body.includes('[[')) return entry
+  const saved = new Map(entry.references.map(ref => [lower(ref.label), ref.id]))
+  const matches = new Map()
+  for (const [, label] of entry.body.matchAll(wiki)) {
+    const key = lower(label)
+    const id = saved.get(key) || titles.get(key)
+    if (id !== entry.id && ids.has(id)) matches.set(key, { label, id })
+  }
+  const references = [...matches.values()]
+  if (references.length === entry.references.length &&
+      references.every((r, i) => r.id === entry.references[i].id && r.label === entry.references[i].label)) return entry
+  return { ...entry, references }
+}
+
+export function resolveReferences(campaign) {
+  const lookup = referenceLookup(campaign.entries)
+  const entries = campaign.entries.map(entry => resolveEntry(entry, lookup))
+  lookups.set(entries, lookup)
   return { ...campaign, entries }
 }
 
 export function updateItem(campaign, kind, id, fields) {
-  const next = { ...campaign, [kind]: campaign[kind].map(item => item.id === id ? { ...item, ...fields } : item) }
-  return kind === 'entries' ? resolveReferences(next) : next
+  const items = campaign[kind].slice()
+  const index = items.findIndex(item => item.id === id)
+  if (index < 0) return campaign
+  items[index] = { ...items[index], ...fields }
+  const next = { ...campaign, [kind]: items }
+  if (kind !== 'entries') return next
+  const previous = campaign.entries[index]
+  if (previous.title !== items[index].title || numberOf(previous) !== numberOf(items[index]) ||
+      previous.id !== items[index].id) return resolveReferences(next)
+  const lookup = lookups.get(campaign.entries) ?? referenceLookup(items)
+  lookups.set(items, lookup)
+  if ('body' in fields || 'references' in fields) items[index] = resolveEntry(items[index], lookup)
+  return next
 }
 
 export function linkEntries(campaign, source, target) {
@@ -140,7 +165,8 @@ export function unlinkEntries(campaign, a, b) {
 
 export function deleteItem(campaign, kind, id) {
   const keep = campaign[kind].filter(item => item.id !== id)
-  return { ...campaign, [kind]: kind === 'entries' ? keep.map(entry => removeTarget(entry, id)) : keep }
+  if (kind === 'entries') return resolveReferences({ ...campaign, entries: keep.map(entry => removeTarget(entry, id)) })
+  return { ...campaign, [kind]: keep }
 }
 
 export function excerpt(text, offset = 0, length = 110) {
@@ -171,7 +197,7 @@ function nameMatcher(profiles) {
     const key = lower(node.item.name)
     if (!key) continue
     if (!names.has(key)) names.set(key, [])
-    names.get(key).push(node)
+    names.get(key).push(node.key)
   }
   const alternatives = [...names.keys()].sort((a, b) => b.length - a.length)
     .map(name => name.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')).join('|')
@@ -183,9 +209,46 @@ function nameMatcher(profiles) {
   })) : []
 }
 
-// The editor, profile history, printed links and map share the same graph.
-// Nodes are derived for the current campaign only and are never written to storage.
-export function journalIndex(campaign, t, locale) {
+// Cache keys, never nodes. The same mention may point to a newly edited
+// profile or note in the next snapshot, and back links must use its new node.
+function analyzeEntry(entry, matchNames, nodes, t, locale) {
+  const refs = new Map(entry.references.map(ref => [lower(ref.label), keyFor('entries', ref.id)]))
+  const hits = []
+  const links = new Map()
+  function mention(hit, text) {
+    for (const key of hit.targets) {
+      if (!links.has(key)) links.set(key, excerpt(text, hit.offset))
+    }
+  }
+  let start = 0
+  function scan(end) {
+    for (const hit of matchNames(entry.body.slice(start, end))) {
+      hit.offset += start
+      hits.push(hit)
+      mention(hit, entry.body)
+    }
+  }
+  for (const match of entry.body.matchAll(wiki)) {
+    const target = refs.get(lower(match[1]))
+    if (!nodes.has(target)) continue
+    scan(match.index)
+    hits.push({ text: match[0], offset: match.index, targets: [target] })
+    if (!links.has(target)) links.set(target, excerpt(entry.body, match.index))
+    start = match.index + match[0].length
+  }
+  scan(entry.body.length)
+  for (const hit of matchNames(entry.title)) mention(hit, entry.title)
+  return { hits, links, meta: entryMeta(entry, t, locale) }
+}
+
+// Each editor keeps its own cache. Rebuild the graph from cached contributions
+// so reciprocal links and their order remain correct even after a deletion.
+export function createJournalIndex() {
+  const cache = {}
+  return (campaign, t, locale) => journalIndex(campaign, t, locale, cache)
+}
+
+export function journalIndex(campaign, t, locale, cache = {}) {
   const nodes = new Map()
   const add = (kind, item, label, meta, content) => {
     const key = keyFor(kind, item.id)
@@ -194,7 +257,7 @@ export function journalIndex(campaign, t, locale) {
     return node
   }
   const entries = [...campaign.entries].sort(byTime).map(e => add('entries', e,
-    e.title.trim() || t('notes.untitled'), entryMeta(e, t, locale), e.body))
+    e.title.trim() || t('notes.untitled'), '', e.body))
   const npcs = campaign.npcs.map(n => add('npcs', n, n.name.trim() || t('notes.unnamedNpc'),
     [n.role, n.location].filter(Boolean).join(' · '), n.notes || ''))
   const places = campaign.places.map(p => add('places', p, p.name.trim() || t('notes.unnamedPlace'), p.description || '', p.notes || ''))
@@ -212,7 +275,12 @@ export function journalIndex(campaign, t, locale) {
   for (const entry of campaign.entries) {
     for (const tag of entry.tags) if (['visited', 'todo'].includes(tag.type)) addPlace(tag.name)
   }
-  const matchNames = nameMatcher([...npcs, ...places])
+  const profiles = [...npcs, ...places]
+  // Include implicit places and homonyms, without invalidating on profile notes.
+  const signature = JSON.stringify(profiles.map(n => [n.key, n.item.name]))
+  if (cache.signature !== signature || cache.locale !== locale || cache.t !== t || cache.id !== campaign.id) {
+    Object.assign(cache, { signature, locale, t, id: campaign.id, matchNames: nameMatcher(profiles), entries: new WeakMap() })
+  }
   function connect(a, b, quote = '') {
     if (!a || !b || a === b || a.neighbors.has(b.key)) return
     a.neighbors.set(b.key, quote)
@@ -221,29 +289,14 @@ export function journalIndex(campaign, t, locale) {
   const clues = []
   for (const node of entries) {
     const entry = node.item
-    const refs = new Map(entry.references.map(ref => [lower(ref.label), nodes.get(keyFor('entries', ref.id))]))
-    const hits = []
-    let start = 0
-    const scan = end => {
-      for (const hit of matchNames(entry.body.slice(start, end))) {
-        hit.offset += start
-        hits.push(hit)
-        for (const target of hit.targets) connect(node, target, excerpt(entry.body, hit.offset))
-      }
+    let analysis = cache.entries.get(entry)
+    if (!analysis) {
+      analysis = analyzeEntry(entry, cache.matchNames, nodes, t, locale)
+      cache.entries.set(entry, analysis)
     }
-    for (const match of entry.body.matchAll(wiki)) {
-      const target = refs.get(lower(match[1]))
-      if (!target) continue
-      scan(match.index)
-      hits.push({ text: match[0], offset: match.index, targets: [target] })
-      connect(node, target, excerpt(entry.body, match.index))
-      start = match.index + match[0].length
-    }
-    scan(entry.body.length)
-    node.hits = hits
-    for (const hit of matchNames(entry.title)) {
-      for (const target of hit.targets) connect(node, target, excerpt(entry.title, hit.offset))
-    }
+    node.meta = analysis.meta
+    node.hits = analysis.hits.map(hit => ({ ...hit, targets: hit.targets.map(key => nodes.get(key)) }))
+    for (const [key, quote] of analysis.links) connect(node, nodes.get(key), quote)
     for (const tag of entry.tags) {
       if (['visited', 'todo'].includes(tag.type)) connect(node, byPlace.get(lower(tag.name)), tag.name)
       if (tag.type === 'person') connect(node, npcs.find(n => lower(n.item.name) === lower(tag.name)), tag.name)

@@ -30,7 +30,11 @@ Se il download è incompleto, controlla spazio e connessione e premi **Riprova**
 Se all’avvio il catalogo non è disponibile, **Riprova** ricarica l’app mantenendo
 i dati salvati nel browser.
 
-La Home carica la scheda e il motore di stampa solo all’apertura di un personaggio.
+All'avvio l'app carica solo la lingua scelta in **Preferenze**. Se usi il solo SRD,
+la Home legge i dati necessari per riconoscere i personaggi e rimanda le descrizioni
+degli incantesimi all'apertura delle sezioni che le usano. Con altri manuali attivi
+servono subito anche i testi per distinguere le edizioni. La scheda e il motore di
+stampa si caricano all'apertura di un personaggio.
 Dopo l’avvio il service worker prepara in background i file della versione pubblicata,
 compresi i moduli che non hai ancora aperto. La cache contiene solo file statici dell’app.
 Personaggi, ritratti, campagne e pacchetti importati restano negli archivi locali del browser.
@@ -59,7 +63,7 @@ localhost. Il server di sviluppo `npm run dev` lascia disattivata la cache offli
 
 La suite verifica l’archivio oltre gli otto recenti, le collisioni di ID, due finestre
 concorrenti, il ripristino del Diario, la CA dopo l’avanzamento e la stampa da tastiera.
-Controlla anche il budget iniziale di 1,4 MB di JavaScript senza compressione sulla Home
+Controlla anche il budget iniziale di 950 kB di JavaScript senza compressione sulla Home
 con SRD. Le prove offline coprono la riapertura a freddo, il turno compatto su telefono,
 il PDF, il recupero da un download incompleto e il passaggio a una nuova versione.
 Le prove del tavolo usano un Master e più avventurieri su HTTP/WS e HTTPS/WSS.
@@ -234,7 +238,15 @@ le campagne e la selezione attiva dalla versione 2, oppure il diario della versi
 Se entrambi mancano, recupera gli appunti della scheda aperta. Le copie precedenti
 in `localStorage` restano intatte. Dopo la migrazione l'app usa IndexedDB.
 
-Ogni campagna ha un salvataggio separato. Se modifichi il Diario in due finestre,
+Ogni campagna ha un salvataggio separato. Durante la digitazione il Diario aggiorna
+subito i collegamenti e raggruppa le scritture in finestre di 150 ms. Quando esci
+dal Diario avvia subito il salvataggio. Se la pagina passa in secondo piano o si
+chiude durante una scrittura, l'app prova a conservare in `localStorage` una copia
+temporanea delle campagne modificate. Alla riapertura del Diario recupera la copia
+e la elimina dopo il salvataggio in IndexedDB. Se nel frattempo è cambiato l'archivio,
+trovi le modifiche in una campagna separata con il nome **Recuperata**.
+
+Se modifichi il Diario in due finestre,
 la finestra con la versione superata conserva le modifiche in memoria e avvisa del
 conflitto. Usa **Esporta diario** prima di ricaricare. Se manca spazio, puoi anche
 liberarlo e scegliere **Riprova**.

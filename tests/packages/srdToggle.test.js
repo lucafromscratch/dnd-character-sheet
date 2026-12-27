@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
+import spells from '../../src/data/spells.json'
 import { base } from '../../src/lib/data/bundledCatalog.js'
 import { readPackages, savePackages, readCustom, saveCustom } from '../../src/lib/data/packageStorage.js'
 import { emptyCustom } from '../../src/lib/customContent.js'
@@ -15,6 +16,30 @@ const partial = pack('extra', { traits: [{ id: 'light', name: 'Luce' }] })
 describe('Built-in SRD switch', () => {
   beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
   afterEach(() => vi.unstubAllGlobals())
+
+  it('loads all spell descriptions on demand without replacing Home records or their qualified aliases', async () => {
+    const { manager, registry } = await boot({ deferSpellText: true })
+    const first = registry.get('spells', spells[0].id)
+    const alias = registry.get('spells', spells[0].id + '@#srd')
+    expect(first.name).toBe(spells[0].name)
+    expect(first.description).toBeUndefined()
+    expect(alias.description).toBeUndefined()
+    await Promise.all([manager.loadDetails(), manager.loadDetails()])
+    expect(registry.catalog.spells).toEqual(spells)
+    expect(registry.variants('spells')[0]).toBe(first)
+    expect(registry.get('spells', spells[0].id + '@#srd')).toBe(alias)
+    expect(alias.description).toBe(spells[0].description)
+  })
+
+  it('compares the complete descriptions when multiple books use the same spell ID', async () => {
+    const alternate = { ...spells[0], description: 'Una variante' }
+    await savePackages(0, [pack('extra', { spells: [alternate] })])
+    const { manager, registry } = await boot({ deferSpellText: true })
+    expect(registry.get('spells', alternate.id + '@#srd').description).toBe(spells[0].description)
+    await manager.loadDetails()
+    expect(registry.get('spells', alternate.id).description).toBe(alternate.description)
+    expect(registry.origins('spells', alternate.id).map(source => source.id)).toEqual(['extra'])
+  })
 
   it('defaults to the SRD and rejects incomplete or inactive alternatives before saving', async () => {
     const first = await boot()

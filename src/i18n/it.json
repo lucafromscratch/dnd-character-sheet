@@ -226,6 +226,7 @@
     "armor": "La classe armatura conserva il valore salvato."
   },
   "common": {
+    "loadError": "Impossibile caricare questa sezione.",
     "remove": "Rimuovi",
     "edit": "Modifica",
     "scoreHint": "Tocca un punteggio e una caratteristica, in qualsiasi ordine. Se il valore è già assegnato, i punteggi si scambiano.",
@@ -1678,6 +1679,9 @@
     "save": "Salva",
     "removeCampaign": "Eliminare «{name}» e tutti i suoi appunti, PNG, luoghi e indizi? L’operazione è definitiva.",
     "unique": "Esiste già una campagna con questo nome.",
+    "recoveredName": "Recuperata",
+    "recovered": "Il diario è cambiato in un’altra finestra. Trovi le modifiche recuperate in una copia separata tra le campagne.",
+    "recoveryError": "Non è stato possibile recuperare alcune modifiche in sospeso. La copia di emergenza resta nel browser.",
     "campaignHint": "Ogni campagna ha un diario separato. Stampa ed esportazione includono solo quella attiva.",
     "saveError": "Salvataggio non riuscito. Esporta il diario prima di uscire e controlla lo spazio nel browser.",
     "loading": "Apertura del diario…",
@@ -1869,6 +1873,7 @@
     }
   },
   "language": {
+    "loadError": "Impossibile caricare la lingua selezionata.",
     "en": "English",
     "it": "Italiano"
   },
