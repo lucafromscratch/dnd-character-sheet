@@ -48,7 +48,7 @@ export function damageParts(target, parts) {
   const sums = new Map()
   for (const part of parts) {
     const type = normalizeType(part.type)
-    sums.set(type, (sums.get(type) ?? 0) + Math.max(0, part.amount))
+    sums.set(type, (sums.get(type) ?? 0) + Math.max(0, Math.floor(part.amount)))
   }
   const details = []
   let damage = 0

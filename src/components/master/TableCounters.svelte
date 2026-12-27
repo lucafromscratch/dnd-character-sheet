@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { t, format } from '../../i18n/index.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { availableCounter } from '../../lib/tableCounters.js'
@@ -47,7 +48,7 @@
                 </small>
               </div>
               {#if counter.effect === 'hands'}
-                <input type="number" aria-label={$t('encounter.amount')} min="1" max={counter.remaining} bind:value={points} />
+                <input use:wholePoints type="number" aria-label={$t('encounter.amount')} min="1" max={counter.remaining} bind:value={points} />
               {/if}
               {#if !['kit', 'component'].includes(counter.effect)}
                 <button class="btn" aria-label={$t('live.spend') + ' · ' + counter.name}

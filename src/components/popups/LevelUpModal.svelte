@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { customLibrary } from '../../stores/customLibrary.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { createEventDispatcher, onMount } from 'svelte'
@@ -50,13 +51,14 @@
   const requirement = (cls) => format($t('levelUp.requires'), { abilities: cls.primaryAbility.map(abilityName).join(cls.primaryMode === 'or' ? ' / ' : ' + ') })
 
   const confirm = () => {
-    if (errors.length) return
-    updateCharacter(applyLevelUp(c, draft, gain))
+    if (errors.length || gain == null) return
+    updateCharacter(applyLevelUp(c, draft, gain, { keepHp: isFirst && hpMethod === 'keep' }))
     dispatch('close')
   }
   const remove = async (classId) => {
     if (!(await askConfirm(format($t('levelUp.removeConfirm'), { name: className(classId) })))) return
     updateCharacter(removeClassPatch(c, classId))
+    dispatch('close')
   }
 </script>
 
@@ -92,14 +94,23 @@
       {/if}
 
       {#if draft}
-        <Section title={$t('levelUp.hp')} hint={format($t('levelUp.hpGain'), { total: gain })}>
-          {#if !isFirst}
+        <Section title={$t('levelUp.hp')} hint={isFirst || gain == null ? '' : format($t('levelUp.hpGain'), { total: gain })}>
+          {#if isFirst}
+            <Choice compact label={$t('levelUp.hp')} value={hpMethod}
+              options={[{ value: 'average', label: format($t('levelUp.firstHp'), { total: gain }) },
+                { value: 'keep', label: format($t('levelUp.keepHp'), { total: c.hp.max }) }]}
+              on:change={(e) => hpMethod = e.detail} />
+          {:else}
             <Choice compact label={$t('levelUp.hp')} value={hpMethod}
               options={[{ value: 'average', label: format($t('levelUp.hpAverage'), { value: Math.floor(dieSize / 2) + 1 }) }, { value: 'roll', label: $t('levelUp.hpRoll') }]}
               on:change={(e) => hpMethod = e.detail} />
             {#if hpMethod === 'roll'}
               <label class="roll"><span>{format($t('levelUp.hpRollValue'), { die: dieSize })}</span>
-                <input type="number" inputmode="numeric" min="1" max={dieSize} bind:value={roll} /></label>
+                <input use:wholePoints={'roll'} type="number" inputmode="numeric" min="1" max={dieSize} step="1" required
+                  aria-invalid={gain == null} bind:value={roll} /></label>
+              {#if gain == null}
+                <p class="missing" role="status">{format($t('levelUp.invalidRoll'), { die: dieSize })}</p>
+              {/if}
             {/if}
           {/if}
         </Section>
@@ -134,7 +145,7 @@
     </div>
     <div class="footer">
       <button type="button" class="btn" on:click={() => dispatch('close')}>{$t('levelUp.cancel')}</button>
-      <button type="button" class="btn btn-accent" disabled={!draft || errors.length > 0} on:click={confirm}>
+      <button type="button" class="btn btn-accent" disabled={!draft || errors.length > 0 || gain == null} on:click={confirm}>
         {draft ? format($t('levelUp.classLevel'), { name: className(target), level: draft.level }) : $t('levelUp.confirm')}
       </button>
     </div>

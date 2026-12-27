@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { t, format } from '../../i18n/index.js'
   import { hitDie, hpIssue, hpMethod, rollHitDice } from '../../lib/creationHp.js'
   import Choice from '../ui/Choice.svelte'
@@ -30,7 +31,7 @@
   {#if method === 'manual'}
     <label class="total">
       <span>{$t('wizard.hpFinal')}</span>
-      <input type="number" inputmode="numeric" min="1" step="1" bind:value={draft.hpTotal} />
+      <input use:wholePoints type="number" inputmode="numeric" min="1" step="1" bind:value={draft.hpTotal} />
     </label>
     <p>{$t('wizard.hpIncludes')}</p>
   {:else if method === 'roll'}
@@ -45,7 +46,7 @@
       {#each Array(count) as _, i}
         <label>
           <span>{format($t('reference.level'), { level: i + 2 })}</span>
-          <input type="number" inputmode="numeric" placeholder={'1–' + die} min="1" max={die} step="1" bind:value={draft.hpRolls[i]} />
+          <input use:wholePoints={'roll'} type="number" inputmode="numeric" placeholder={'1–' + die} min="1" max={die} step="1" bind:value={draft.hpRolls[i]} />
         </label>
       {/each}
     </div>

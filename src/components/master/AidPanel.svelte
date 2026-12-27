@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { t, format } from '../../i18n/index.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { aidOptions } from '../../lib/tableAid.js'
@@ -35,7 +36,7 @@
     {#each options as option}
       <div>
         {#if option.effect === 'hands'}
-          <input type="number" min="1" max={option.remaining} aria-label={$t('rescue.points')} bind:value={points}/>
+          <input use:wholePoints type="number" min="1" max={option.remaining} aria-label={$t('rescue.points')} bind:value={points}/>
         {/if}
         <button class="btn" disabled={!ready || !option.available ||
             option.effect === 'hands' && (!Number.isInteger(points) || points < 1 || points > option.remaining)}

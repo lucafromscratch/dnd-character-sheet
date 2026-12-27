@@ -6,6 +6,7 @@ import { withCatalogReferences } from './characterCatalog.js'
 import { normalizeConcentration } from './concentration.js'
 import { normalizeCombat, incapacitating } from './combatState.js'
 import { isPortrait, isPortraitOriginal, portraitFrame } from './portrait.js'
+import { hitDieSides } from './hitDice.js'
 
 export const defaultCharacter = () => ({
   meta: { id: uuidv4(), createdAt: Date.now(), updatedAt: Date.now() },
@@ -103,6 +104,11 @@ export function normalizeCharacter(value) {
   // Old sheets offered one editable total. Avoid adding Dexterity twice to a saved adjustment.
   merged.initiativeAddDex = value.initiativeAddDex ?? (Number(merged.initiativeBonus) === 0)
   merged.hp = { ...defaults.hp, ...(value.hp || {}) }
+  // Le schede precedenti potevano contenere PF frazionari dopo un avanzamento.
+  for (const key of ['max', 'current', 'temp']) {
+    const points = merged.hp[key]
+    if (Number.isFinite(points)) merged.hp[key] = Math.max(key === 'max' ? 1 : 0, Math.floor(points))
+  }
   merged.currency = { ...defaults.currency, ...(value.currency || {}) }
   merged.deathSaves = { ...defaults.deathSaves, ...(value.deathSaves || {}) }
   merged.spellcasting = { ...defaults.spellcasting, ...(value.spellcasting || {}) }
@@ -124,6 +130,10 @@ export function normalizeCharacter(value) {
     'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
     if (!Array.isArray(merged[key])) merged[key] = []
   }
+  merged.hitDice = merged.hitDice.map(row => {
+    const sides = hitDieSides(row?.die)
+    return sides ? { ...row, die: 'd' + sides } : row
+  })
   merged.concentration = merged.hp.current > 0 && !merged.conditions.some(id => incapacitating.includes(id))
     ? normalizeConcentration(value.concentration) : null
   merged.acMode = value.acMode === 'automatic' || (

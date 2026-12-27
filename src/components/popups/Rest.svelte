@@ -1,9 +1,11 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { createEventDispatcher } from 'svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { t, format } from '../../i18n/index.js'
   import { abilityMod, formatMod } from '../../lib/dndCalc.js'
   import { restPatch, spendHitDie } from '../../lib/health.js'
+  import { hitDieSides } from '../../lib/hitDice.js'
   import Modal from '../ui/Modal.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import CombatRecovery from './CombatRecovery.svelte'
@@ -22,7 +24,7 @@
     const dice = draft.hitDice.filter(d => d.die === die)
     return {
       die, current: dice.reduce((n, d) => n + d.current, 0), total: dice.reduce((n, d) => n + d.total, 0),
-      index: draft.hitDice.findIndex(d => d.die === die && d.current > 0),
+      index: draft.hitDice.findIndex(d => d.die === die && hitDieSides(die) && d.current > 0),
     }
   })
   $: selected = draft.hitDice[dieIndex]
@@ -70,7 +72,7 @@
       {#if selected}
         <form on:submit|preventDefault={spend}>
           <label>{format($t('combat.hitDieModalTitle'), { die: selected.die })}
-            <input type="number" min="1" max={Number(selected.die.match(/\d+/)?.[0])} required bind:value={roll} />
+            <input use:wholePoints={'roll'} type="number" min="1" max={hitDieSides(selected.die)} required bind:value={roll} />
           </label>
           <div class="modal-actions">
             <button type="button" class="btn" on:click={() => { dieIndex = -1; roll = undefined }}>{$t('common.cancel')}</button>

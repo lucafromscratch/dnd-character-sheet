@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
+import { damageOf } from '../src/lib/tableDamage.js'
 import { lifeState, resolveDeathSave, restPatch, setHitPoints, setMaxHitPoints, spendHitDie, stabilize, takeDamage } from '../src/lib/health.js'
 
 const down = () => ({ ...defaultCharacter(), hp: { current: 0, temp: 0, max: 10 } })
@@ -7,6 +8,24 @@ const roll = (c, n) => ({ ...c, ...resolveDeathSave(c, n) })
 const damage = (c, n, critical) => ({ ...c, ...takeDamage(c, n, critical) })
 
 describe('Punti ferita e tiri contro morte', () => {
+  it('arrotonda i PF frazionari delle vecchie schede senza modificare il file originale', () => {
+    const original = { current: 8.5, max: 9.9, temp: 3.1 }
+    const c = normalizeCharacter({ hp: original })
+    expect(c.hp).toEqual({ current: 8, max: 9, temp: 3 })
+    expect(original).toEqual({ current: 8.5, max: 9.9, temp: 3.1 })
+    expect(setHitPoints(c, 4.9).hp.current).toBe(4)
+    expect(setMaxHitPoints(c, 11.9).hp).toEqual({ current: 10, max: 11, temp: 3 })
+  })
+
+  it('arrotonda il danno prima di sottrarlo e prima di consumare i PF temporanei', () => {
+    const c = { ...defaultCharacter(), hp: { current: 10, max: 10, temp: 1 } }
+    expect(takeDamage(c, 2.9).hp).toEqual({ current: 9, max: 10, temp: 0 })
+    expect(takeDamage(down(), 0.9)).toEqual({})
+    expect(damageOf({}, 2.9, 'fire').damage).toBe(2)
+    expect(damageOf({ resistances: ['fire'] }, 5, 'fire').damage).toBe(2)
+    expect(damageOf({ vulnerabilities: ['fire'] }, 2.9, 'fire').damage).toBe(4)
+  })
+
   it('corregge il massimo mantenendo i danni e i PF temporanei', () => {
     const c = { ...defaultCharacter(), hp: { current: 30, max: 36, temp: 4 } }
     expect(setMaxHitPoints(c, 40).hp).toEqual({ current: 34, max: 40, temp: 4 })

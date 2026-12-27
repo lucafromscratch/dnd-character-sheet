@@ -7,6 +7,7 @@ import {
 } from './dataAccess.js'
 import { draftFeat, isLibraryFeat } from './libraryFeats.js'
 import { hpMethod, hpIssue, startingHp } from './creationHp.js'
+import { dwarvenToughness } from './hitDice.js'
 import { fromCustomModel } from './sheetEntries.js'
 import { speciesBenefits, lineageSpellChoice } from './speciesGrants.js'
 import { featureTraining } from './proficiencyOverlaps.js'
@@ -102,12 +103,6 @@ const autoEquip = (inventory, scores, classId) => {
 }
 
 // ---------------------------------------------------------------- scheda finale
-const hpBonusPerLevel = (draft) => {
-  let bonus = 0
-  if (speciesTraits(draft).some((t) => t.id.endsWith('__dwarven_toughness'))) bonus += 1
-  return bonus
-}
-
 const resolvedFeatBenefitEffects = (feat, selections, context, selectionState, strict, onDiagnostic) => {
   let resolved
   try {
@@ -440,7 +435,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   ).armorProficiencies
 
   // PF e dadi vita
-  const baseMaxHp = startingHp(draft, abilityMod(scores.con) + hpBonusPerLevel(draft))
+  const baseMaxHp = startingHp(draft, abilityMod(scores.con) + dwarvenToughness(speciesTraits(draft)))
 
   // equipaggiamento
   const equipment = startingEquipment(draft)

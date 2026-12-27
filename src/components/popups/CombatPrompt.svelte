@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { useDice } from '../../stores/dice.js'
   import { character } from '../../stores/character.js'
   import { attackInTurn, spellAttack } from '../../lib/rollRules.js'
@@ -245,7 +246,7 @@
       {#if die}
         <div class="pair">
           <label>{format($t('levelUp.hpRollValue'), { die })}
-            <input type="number" min="1" max={die} inputmode="numeric" bind:value={roll} />
+            <input use:wholePoints={'roll'} type="number" min="1" max={die} inputmode="numeric" bind:value={roll} />
           </label>
           <button class="btn keep-label" on:click={() => roll = rollDie(die)}>
             <RuleIcon type="gem" /> {format($t('turn.roll'), { die })}
@@ -256,12 +257,12 @@
         {/if}
       {/if}
       {#if id === 'lay_on_hands'}
-        <label>{$t('combat.hp')}<input type="number" min="1" max={view.pools[option.pool].remaining} inputmode="numeric" bind:value={amount} /></label>
+        <label>{$t('combat.hp')}<input use:wholePoints type="number" min="1" max={view.pools[option.pool].remaining} inputmode="numeric" bind:value={amount} /></label>
       {/if}
       {#if option.potion}
         <div class="pair">
           <label>{$t('turn.potionRoll')}
-            <input type="number" min="4" max="10" inputmode="numeric" placeholder="4–10" bind:value={roll} />
+            <input use:wholePoints={'roll'} type="number" min="4" max="10" inputmode="numeric" placeholder="4–10" bind:value={roll} />
           </label>
           <button class="btn keep-label" on:click={() => roll = rollDie(4) + rollDie(4) + 2}><RuleIcon type="gem" /> 2d4 + 2</button>
         </div>

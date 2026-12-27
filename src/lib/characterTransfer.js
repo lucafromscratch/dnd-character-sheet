@@ -3,6 +3,7 @@ import { customCount, customGroups, customModel, customSchema, emptyCustom, make
 import { normalizeCharacter } from './characterModel.js'
 import { withCatalogReferences } from './characterCatalog.js'
 import { migrateLegacyCharacter } from './legacyMigration.js'
+import { hitDieSides } from './hitDice.js'
 
 // Only follow links on the sheet. A weapon can have two links, one on the
 // attack and one on the inventory item, but needs only one definition.
@@ -89,7 +90,10 @@ const sheetSchema = fields({
   skillOverrides: dictionary(fields({ mode: text, level: number, value: number })),
   hp: fields({ current: number, max: number, temp: number }),
   deathSaves: fields({ successes: number, failures: number, stable: z.boolean() }),
-  hitDice: rows({ classId: text, die: z.union([text, number]), total: number, current: number }),
+  hitDice: rows({
+    classId: text, die: z.union([text, number]).refine(value => hitDieSides(value) > 0),
+    total: z.int().nonnegative(), current: z.int().nonnegative(),
+  }),
   conditions: strings, weaponMasteries: strings, armorProficiencies: strings,
   weaponProficiencies: strings, toolProficiencies: strings,
   abilityChoices: rows({ classId: text, level: number, bonuses: dictionary(number) }),
