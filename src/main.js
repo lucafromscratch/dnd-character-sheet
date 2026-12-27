@@ -1,37 +1,50 @@
 import './styles/themes.css'
 import './styles/components.css'
+import './stores/theme.js'
+import { loadSavedLocale } from './i18n/locale.js'
 import { enableOffline } from './stores/offline.js'
 import { mount } from 'svelte'
 import { initializePackageManager } from './lib/data/packageManager.js'
 import { loadCustomLibrary } from './stores/customLibrary.js'
 
-const [packageManager] = await Promise.all([initializePackageManager(), loadCustomLibrary()])
+const target = document.getElementById('app')
 
-// All transitive data consumers must see the same catalog on first import.
-const [{ default: App }, { locale }] = await Promise.all([
-  import('./App.svelte'),
-  import('./i18n/index.js'),
-])
-if (import.meta.env.DEV) {
-  const { validateGameData } = await import('./lib/validateData.js')
-  validateGameData().forEach(error => console.warn('Dati:', error))
+try {
+  const [packageManager] = await Promise.all([initializePackageManager(), loadCustomLibrary()])
+
+  // All transitive data consumers must see the same catalog on first import.
+  const [{ default: App }, { locale }] = await Promise.all([
+    import('./App.svelte'),
+    import('./i18n/index.js'),
+  ])
+  if (import.meta.env.DEV) {
+    const { validateGameData } = await import('./lib/validateData.js')
+    validateGameData().forEach(error => console.warn('Dati:', error))
+  }
+
+  locale.subscribe(value => { document.documentElement.lang = value })
+  mount(App, { target, props: { packageManager } })
+
+  // Let the first screen load before downloading the remaining offline assets.
+  if (import.meta.env.PROD) {
+    if (document.readyState === 'complete') enableOffline()
+    else window.addEventListener('load', enableOffline, { once: true })
+  }
+} catch (error) {
+  // The catalog or App itself may be unavailable, including its translations.
+  console.error('Application startup failed', error)
+  const lang = loadSavedLocale()
+  document.documentElement.lang = lang
+  const message = document.createElement('p')
+  message.setAttribute('role', 'alert')
+  message.textContent = lang === 'en'
+    ? 'Could not start the app. Check your connection and try again.'
+    : 'Impossibile avviare l’app. Controlla la connessione e riprova.'
+  const retry = document.createElement('button')
+  retry.className = 'btn btn-accent'
+  retry.textContent = lang === 'en' ? 'Retry' : 'Riprova'
+  // A new document retries failed module downloads and rebuilds the registry.
+  retry.addEventListener('click', () => window.location.reload())
+  target.classList.add('startup-error')
+  target.replaceChildren(message, retry)
 }
-
-// Keep <html lang> in sync with the selected language so screen readers,
-// hyphenation and font fallbacks behave correctly in both languages.
-locale.subscribe(value => {
-  if (typeof document !== 'undefined') document.documentElement.lang = value
-})
-
-const app = mount(App, {
-  target: document.getElementById('app'),
-  props: { packageManager },
-})
-
-// Let the first screen load before downloading the remaining offline assets.
-if (import.meta.env.PROD) {
-  if (document.readyState === 'complete') enableOffline()
-  else window.addEventListener('load', enableOffline, { once: true })
-}
-
-export default app

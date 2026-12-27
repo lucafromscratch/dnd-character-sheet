@@ -532,6 +532,7 @@
     "unlink": "Scollega",
     "unlinkConfirm": "Interrompere gli aggiornamenti di questa scheda? Le modifiche già salvate resteranno nella scheda.",
     "syncConflict": "La scheda è stata modificata altrove o rimossa. Sincronizzazione sospesa per proteggere le modifiche locali.",
+    "syncOutdated": "Lo scontro è stato modificato o eliminato in un’altra finestra. Torna all’elenco degli scontri per aggiornare i dati.",
     "syncFailed": "Impossibile aggiornare la scheda. Verifica lo spazio disponibile e riprova.",
     "pausedSync": "Sincronizzazione sospesa",
     "slot": "Slot di livello",
@@ -868,6 +869,7 @@
     "guidedCreation": "Creazione guidata",
     "sheetLoading": "Apertura della scheda…",
     "sheetLoadError": "Impossibile aprire la scheda. Controlla la connessione e riprova.",
+    "sheetRenderError": "Impossibile visualizzare la scheda. Torna a Personaggi per esportarla o aprirne un’altra.",
     "wizardLoading": "Caricamento della creazione personaggio…",
     "wizardLoadError": "Impossibile caricare la creazione personaggio.",
     "homebrewConflict": "Modelli homebrew con lo stesso ID e contenuti diversi · {count}. La scheda usa le copie importate. Le versioni locali sono rimaste invariate.",
@@ -879,6 +881,7 @@
     "noClass": "Ancora nessuna classe",
     "removeRecent": "Rimuovi {name}",
     "invalidJson": "Scegli una scheda personaggio in formato JSON. Per importare un pacchetto dati, apri Preferenze → Pacchetti dati.",
+    "invalidField": "Importazione annullata. Controlla il campo «{field}» nel file JSON e riprova.",
     "guidedHint": "Scegli specie, classe e origine. La guida compila la scheda.",
     "createHint": "Inserisci a mano i dati del tuo personaggio.",
     "importHint": "Apri una scheda o un backup dei personaggi in JSON."

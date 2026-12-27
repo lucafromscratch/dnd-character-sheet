@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { customCount, customGroups, customModel, customSchema, emptyCustom, makeModel } from './customContent.js'
 import { normalizeCharacter } from './characterModel.js'
 import { withCatalogReferences } from './characterCatalog.js'
@@ -65,18 +66,63 @@ function destinationId(model, existing, reserved) {
   }
 }
 
-// Check the document before filling defaults. Older exports can be partial.
+// Check the shapes consumed by the sheet before migration fills defaults.
+// Older exports can be partial. Keep the original data (including extensions)
+// and leave catalog resolution and homebrew validation to their own importers.
+const text = z.string()
+const number = z.number()
+const strings = z.array(text)
+const dictionary = schema => z.record(text, schema)
+const fields = shape => z.object(shape).partial()
+const rows = shape => z.array(fields(shape))
+const named = {
+  id: text, name: text, source: text.nullable(), description: text, notes: text,
+  customRef: fields({ group: text, id: text }).nullable(), customOverrides: strings,
+}
+const sheetSchema = fields({
+  meta: fields({ id: z.union([text, z.int()]) }),
+  name: text, notes: text, portrait: text, languages: text,
+  speciesId: text, backgroundId: text, speciesChoices: dictionary(text), speciesSpellChoices: dictionary(text),
+  classes: rows({ classId: text, subclassId: text.nullable(), level: number }),
+  abilities: dictionary(number), savingThrowProfs: dictionary(z.boolean()),
+  skillProfSources: dictionary(rows({ source: text.nullable(), level: z.union([z.literal(1), z.literal(2)]) })),
+  skillOverrides: dictionary(fields({ mode: text, level: number, value: number })),
+  hp: fields({ current: number, max: number, temp: number }),
+  deathSaves: fields({ successes: number, failures: number, stable: z.boolean() }),
+  hitDice: rows({ classId: text, die: z.union([text, number]), total: number, current: number }),
+  conditions: strings, weaponMasteries: strings, armorProficiencies: strings,
+  weaponProficiencies: strings, toolProficiencies: strings,
+  abilityChoices: rows({ classId: text, level: number, bonuses: dictionary(number) }),
+  featureChoices: dictionary(strings),
+  features: rows({ ...named, resourceId: text, level: number,
+    picks: rows({ type: text, values: strings }),
+    choices: rows({ type: text, options: z.union([z.literal('any'), strings]) }),
+  }),
+  resources: dictionary(fields({ used: number, source: text.nullable() })),
+  currency: dictionary(number),
+  equipment: rows({ ...named, ref: text.nullable(), qty: number, weight: number }),
+  attacks: rows({ ...named, weaponId: text.nullable(), damageDice: text, damageType: text, ability: text }),
+  spellcasting: fields({
+    ability: text, slots: dictionary(fields({ total: number, used: number })),
+    spells: rows({ ...named, catalogId: text.nullable(), level: number, spellList: text.nullable() }),
+  }),
+  notesData: fields({
+    entries: rows({ title: text, body: text, tags: z.array(z.union([text, fields({ name: text })])) }),
+    npcs: rows(named), places: rows(named),
+  }),
+})
+
+export function invalidSheetField(input) {
+  const result = sheetSchema.safeParse(input)
+  return result.success ? null : result.error.issues[0].path.join('.')
+}
+
 export function isSheet(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       input.format || input.campaigns || input.entries || (input.manifest && input.data)) return false
   if (!['name', 'classes', 'abilities', 'hp', 'speciesId', 'features', 'spellcasting', 'portrait', 'meta']
     .some(field => Object.hasOwn(input, field))) return false
-  if (input.name != null && typeof input.name !== 'string') return false
-  if (input.notes != null && typeof input.notes !== 'string') return false
-  for (const list of [input.classes, input.attacks, input.equipment, input.features, input.spellcasting?.spells]) {
-    if (list != null && (!Array.isArray(list) || list.some(item => !item || typeof item !== 'object' || Array.isArray(item)))) return false
-  }
-  return true
+  return invalidSheetField(input) === null
 }
 
 export function importSheet(input, current) {

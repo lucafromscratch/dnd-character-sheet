@@ -4,6 +4,7 @@ import { CharacterConflict, editRecord, fetchCharacter, recordFor, saveRecords }
 import { defaultCharacter } from '../src/lib/characterModel.js'
 import { blankCreature, fromSheet } from '../src/lib/creatures.js'
 import { newGrid } from '../src/lib/battleGrid.js'
+import { encounters, MapConflict } from '../src/lib/mapLibrary.js'
 import { activeOf, encounterChange, newEncounter } from '../src/lib/encounter.js'
 import { attacksLeft, playerChange, publicProfile, recordStrike, seatView, tableView } from '../src/lib/liveTable.js'
 import { addEffect, has } from '../src/lib/tableEffects.js'
@@ -47,6 +48,42 @@ beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 describe('Schede collegate al tavolo', () => {
+  it('blocca istantanee del Master superate o eliminate e accetta un annullamento appena salvato', async () => {
+    const c = defaultCharacter()
+    const [row] = await saveRecords([{ record: recordFor(c), expected: null }])
+    const session = await encounters.save(newEncounter('A', newGrid(8)))
+    const master = 'master/' + session.id
+    const sources = {}
+    const profile = fromSheet(c, undefined, sources)
+    const data = prepareLink(master, row, c, profile, sources)
+    await rememberLink(data)
+    const hero = { ...profile, id: 'hero', binding: data.binding }
+    const first = await encounters.save({ ...session.encounter, participants: [hero] }, session)
+    const hit = await encounters.save({ ...first.encounter, participants: [{ ...hero, hp: 6 }] }, first)
+    const apply = record => syncLinkedSheet(master, record.encounter.participants[0], undefined, record.revision)
+    await apply(hit)
+    const saved = await fetchCharacter(c.meta.id)
+    expect(saved.sheet.hp.current).toBe(6)
+    await expect(apply(first)).rejects.toThrow(MapConflict)
+    await expect(syncLinkedSheet(master, hero)).rejects.toThrow(MapConflict)
+    expect(await fetchCharacter(c.meta.id)).toEqual(saved)
+    const undo = await encounters.save(first.encounter, hit)
+    await apply(undo)
+    expect((await fetchCharacter(c.meta.id)).sheet.hp.current).toBe(10)
+    await encounters.remove(undo)
+    await expect(apply(undo)).rejects.toThrow(MapConflict)
+  })
+
+  it('ignora gli spazi esterni nei nomi condivisi senza rinominare gli oggetti locali', async () => {
+    const c = fighter()
+    c.equipment[0].name = ' Arco corto '
+    const { start, read } = await link(c)
+    await sync(encounterChange(start, 'health', { id: 'player', amount: -4 }))
+    const saved = await read()
+    expect(saved.hp.current).toBe(5)
+    expect(saved.equipment[0].name).toBe(' Arco corto ')
+  })
+
   it('trasmette contatori anonimi solo al proprietario e non accetta dati di un altro tavolo', async () => {
     const { p, c, start, read } = await link()
     const serialized = JSON.stringify(p)

@@ -108,7 +108,15 @@
     {#await workspace}
       <p role="status" class="host-message">{$t('home.sheetLoading')}</p>
     {:then module}
-      <svelte:component this={module.default} {unsaved} {handleHome} />
+      <svelte:boundary>
+        <svelte:component this={module.default} {unsaved} {handleHome} />
+        {#snippet failed()}
+          <p role="alert" class="host-message">
+            {$t('home.sheetRenderError')}
+            <button class="btn" type="button" on:click={handleHome}>{$t('appSection.home')}</button>
+          </p>
+        {/snippet}
+      </svelte:boundary>
     {:catch}
       <p role="alert" class="host-message">
         {$t('home.sheetLoadError')}

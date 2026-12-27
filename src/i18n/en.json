@@ -532,6 +532,7 @@
     "unlink": "Unlink",
     "unlinkConfirm": "Stop updating this sheet? Previously saved changes will remain on the sheet.",
     "syncConflict": "The sheet was changed elsewhere or removed. Sync paused to protect your local edits.",
+    "syncOutdated": "The encounter was changed or deleted in another window. Return to the encounter list to refresh it.",
     "syncFailed": "Could not update the sheet. Check available storage and try again.",
     "pausedSync": "Sync paused",
     "slot": "Spell slot level",
@@ -868,6 +869,7 @@
     "guidedCreation": "Guided creation",
     "sheetLoading": "Opening character sheet…",
     "sheetLoadError": "Could not open the sheet. Check your connection and try again.",
+    "sheetRenderError": "Could not display the sheet. Return to Characters to export it or open another one.",
     "wizardLoading": "Loading character creation…",
     "wizardLoadError": "Character creation could not be loaded.",
     "homebrewConflict": "Local versions were preserved and this sheet was linked to separate copies. Homebrew entries with conflicting IDs · {count}.",
@@ -879,6 +881,7 @@
     "noClass": "No class yet",
     "removeRecent": "Remove {name}",
     "invalidJson": "Choose a character sheet in JSON format. To import a data package, open Preferences → Data packages.",
+    "invalidField": "Import cancelled. Check the “{field}” field in the JSON file and try again.",
     "guidedHint": "Pick a species, class and origin. The guide fills in your sheet.",
     "createHint": "Enter your character’s details by hand.",
     "importHint": "Open a character sheet or a character backup in JSON."

@@ -27,6 +27,8 @@ attendi **App pronta per l’uso offline su questo dispositivo**. Puoi poi riapr
 indirizzo nello stesso profilo del browser anche in modalità aereo. Sono disponibili il catalogo
 SRD, la creazione guidata, la scheda, il combattimento, il Diario e la generazione del PDF.
 Se il download è incompleto, controlla spazio e connessione e premi **Riprova**.
+Se all’avvio il catalogo non è disponibile, **Riprova** ricarica l’app mantenendo
+i dati salvati nel browser.
 
 La Home carica la scheda e il motore di stampa solo all’apertura di un personaggio.
 Dopo l’avvio il service worker prepara in background i file della versione pubblicata,
@@ -75,6 +77,11 @@ personaggio e gli utilizzi spesi. I pacchetti dei manuali restano separati.
 
 Se il personaggio ha lo stesso ID di una scheda locale, **Salva come copia** conserva entrambe
 le versioni con ID diversi. **Sostituisci** sposta la versione precedente nel cestino.
+
+Se un campo ha un formato incompatibile, l’app indica dove trovarlo nel JSON.
+L’importazione si interrompe prima di salvare le schede, anche per un backup completo.
+Se una vecchia scheda non si apre, torna a **Personaggi** e usa **… → Esporta JSON**
+per conservarne una copia prima di correggere il file.
 
 L’app riusa i modelli Homebrew identici. Se trova lo stesso ID con contenuti diversi,
 conserva la versione locale e collega la scheda importata a una copia distinta.
@@ -422,6 +429,9 @@ mostri personali e scontri del Master sono locali al browser e restano
 separati dal backup delle schede. Quando aggiungi una scheda locale,
 **Sincronizza PF, risorse e scorte con la scheda personale** è attivo
 in partenza. Disattivalo se vuoi giocare con una copia indipendente.
+**Riprendi** carica l’ultima versione salvata. Se un’altra finestra modifica lo scontro
+durante la sincronizzazione, l’app blocca l’aggiornamento della scheda dalla versione
+superata. Torna a **Scontri** per riaprire la versione aggiornata.
 
 ### Tavolo in tempo reale
 

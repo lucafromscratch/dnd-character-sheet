@@ -5,7 +5,7 @@ import { editRecord, idOf, initializeArchive, legacyArchive, listCharacters, rec
 import { normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { syncCustomCharacter } from '../lib/customContent.js'
-import { exportSheet, importSheet } from '../lib/characterTransfer.js'
+import { exportSheet, importSheet, invalidSheetField } from '../lib/characterTransfer.js'
 import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
 import { readOriginal } from '../lib/portraitStorage.js'
 import { customLibrary, prepareLibrary } from './customLibrary.js'
@@ -158,7 +158,12 @@ export async function restoreBackup(input, copyName) {
   let library = get(customLibrary)
   for (const item of input.characters) {
     const result = importSheet(item?.sheet, library)
-    if (!result) throw new SyntaxError('Invalid character')
+    if (!result) {
+      const error = new SyntaxError('Invalid character')
+      const field = invalidSheetField(item?.sheet)
+      if (field) error.field = 'characters.' + changes.length + '.sheet.' + field
+      throw error
+    }
     library = result.library
     let sheet = applyLibrary(result.sheet, library)
     if (ids.has(sheet.meta.id)) sheet = copySheet(sheet, copyName(sheet.name))

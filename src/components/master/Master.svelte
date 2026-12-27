@@ -84,11 +84,18 @@
     title = library.find(r => r.id === id)?.grid.name ?? $t('encounter.untitled')
     setup = true
   }
-  function resume(record) {
+  function openSession(record) {
     session = record
     tab = 'sessions'
     setup = false
     window.scrollTo({ top: 0 })
+  }
+  function resume({ id }) {
+    return write(async () => {
+      const latest = await encounters.get(id)
+      if (!latest) throw new MapConflict()
+      openSession(latest)
+    })
   }
   async function write(operation) {
     if (busy) return false
@@ -184,7 +191,7 @@
           {#each sessions as record (record.id)}
             {@const state = record.encounter}
             <article>
-              <button class="preview" on:click={() => resume(record)}>
+              <button class="preview" disabled={busy} on:click={() => resume(record)}>
                 <span class="frame"><MapArt grid={state.grid} contain spawn={false} /></span>
                 <strong>{state.name}<RuleIcon type="arrowRight" size={20} /></strong>
                 <small>{state.participants.length} {$t('encounter.participants')} ·
@@ -192,7 +199,7 @@
                 </small>
               </button>
               <div class="actions">
-                <button class="btn" on:click={() => resume(record)}>{state.finished ? $t('encounter.view') : $t('encounter.resume')}</button>
+                <button class="btn" disabled={busy} on:click={() => resume(record)}>{state.finished ? $t('encounter.view') : $t('encounter.resume')}</button>
                 <button class="btn btn-danger" disabled={busy} on:click={() => remove(encounters, record, state.name)}>{$t('common.delete')}</button>
               </div>
             </article>
@@ -261,7 +268,7 @@
   </div>
   {#if setup}
     <Modal title={$t('encounter.new')} on:close={() => setup = false}>
-      <form on:submit|preventDefault={() => write(async () => resume(await encounters.save(newEncounter(title, template))))}>
+      <form on:submit|preventDefault={() => write(async () => openSession(await encounters.save(newEncounter(title, template))))}>
         <label>{$t('encounter.name')}<input bind:value={title} maxlength="80" required /></label>
         <label>{$t('turn.map.short')}
           <select bind:value={selectedMap}>

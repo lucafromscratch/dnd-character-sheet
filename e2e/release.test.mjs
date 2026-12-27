@@ -71,6 +71,74 @@ async function upload(page, label, data) {
   })
 }
 
+test('avvio senza catalogo SRD mostra un errore e Riprova riapre la scheda salvata', async t => {
+  const { page, url, files } = await setup(t)
+  await page.goto(url + 'ATTRIBUTION.txt')
+  await page.evaluate(() => localStorage.setItem('dnd-character-sheet.character.v1', JSON.stringify({ name: 'Lia' })))
+  const catalog = [...files.keys()].find(path => path.includes('bundledCatalog-') && path.endsWith('.js'))
+  assert.ok(catalog)
+  const original = files.get(catalog)
+  files.delete(catalog)
+  await page.goto(url)
+  await page.getByRole('alert').filter({ hasText: 'Impossibile avviare' }).waitFor()
+  files.set(catalog, original)
+  await button(page, 'Riprova').click()
+  assert.equal(await nameField(page).inputValue(), 'Lia')
+})
+
+test('un JSON con competenze malformate non entra in archivio e non blocca il riavvio', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', { name: 'Lia', meta: { id: 'hero' } })
+  await home(page)
+  await upload(page, 'Importa scheda', { name: 'Test', skillProfSources: { acrobatics: 1 } })
+  await page.getByRole('dialog').getByText(/skillProfSources\.acrobatics/).waitFor()
+  await page.locator('.dialog-actions .btn-accent').click()
+  await page.reload()
+  await button(page, 'Scheda vuota').waitFor()
+  assert.deepEqual(await names(page), ['Lia'])
+  await page.locator('.recent-name').click()
+  assert.equal(await nameField(page).inputValue(), 'Lia')
+})
+
+test('una scheda attiva danneggiata da una vecchia importazione lascia accessibile l’archivio', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', { name: 'Lia', meta: { id: 'hero' } })
+  await nameField(page).waitFor()
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('dnd-character-sheet.packages')
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const db = request.result
+      const tx = db.transaction('characters', 'readwrite')
+      const store = tx.objectStore('characters')
+      const row = store.get('hero')
+      row.onsuccess = () => {
+        row.result.sheet.skillProfSources = { acrobatics: 1 }
+        store.put(row.result)
+      }
+      tx.oncomplete = () => { db.close(); resolve() }
+      tx.onabort = () => reject(tx.error)
+    }
+  }))
+  await page.reload()
+  await page.getByRole('alert').filter({ hasText: 'Impossibile visualizzare la scheda' }).waitFor()
+  await home(page)
+  await page.reload()
+  await button(page, 'Scheda vuota').waitFor()
+  assert.deepEqual(await names(page), ['Lia'])
+  await button(page, 'Gestisci Lia').click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    button(page, 'Esporta JSON').click(),
+  ])
+  const exported = JSON.parse(await readFile(await download.path(), 'utf8'))
+  assert.deepEqual(exported.skillProfSources, { acrobatics: 1 })
+  await button(page, 'Scheda vuota').click()
+  await nameField(page).waitFor()
+})
+
 test('il nono personaggio rimane in Tutti dopo il riavvio e la migrazione conserva gli originali', async t => {
   const { page, url } = await setup(t)
   const recent = Array.from({ length: 8 }, (_, i) => ({
@@ -1375,6 +1443,40 @@ test('Tavolo HTTPS/WSS, invito da scheda, approvazione del Master e ripresa dopo
   await button(page, 'Combattimento').click()
   await page.getByRole('link', { name: 'Unisciti al tavolo' }).click()
   assert.equal(await page.getByLabel('Link d’invito').inputValue(), '')
+})
+
+test('Riprendi da un elenco Master datato conserva i danni salvati nell’altra finestra', async t => {
+  const { page, context, url } = await setup(t)
+  await page.goto(url)
+  await button(page, 'Scheda vuota').click()
+  await nameField(page).fill('Mira')
+  await saved(page)
+  await home(page)
+  await button(page, 'Master').click()
+  await button(page, 'Scontri').click()
+  await button(page, 'Nuovo scontro').click()
+  const dialog = page.getByRole('dialog')
+  await button(dialog, 'Prepara scontro').click()
+  await button(page, 'Aggiungi partecipante').click()
+  await dialog.getByRole('combobox', { name: 'Scheda locale' }).selectOption({ label: 'Mira' })
+  await button(dialog, 'Aggiungi allo scontro').click()
+  await page.getByText('Scheda sincronizzata · Mira').waitFor()
+
+  const other = await context.newPage()
+  await other.goto(url)
+  await button(other, 'Master').click()
+  await button(other, 'Scontri').click()
+  await button(other, 'Riprendi').waitFor()
+  await page.getByLabel('Quantità di PF').fill('4')
+  await button(page, 'Danni').click()
+  await page.locator('.detail').getByText(/6\/10 PF/).waitFor()
+  await page.getByText('Scheda sincronizzata · Mira').waitFor()
+  await button(other, 'Riprendi').click()
+  await other.getByText('Scheda sincronizzata · Mira').waitFor()
+  assert.match(await other.locator('.detail').innerText(), /6\/10 PF/)
+  await other.reload()
+  await other.locator('.recent-name').filter({ hasText: 'Mira' }).click()
+  await other.locator('.hp-row .hp-text').filter({ hasText: /6\s*\/\s*10/ }).waitFor()
 })
 
 test('Master prepara lo scontro da una mappa, importa una scheda e gestisce turni e rinforzi', async t => {

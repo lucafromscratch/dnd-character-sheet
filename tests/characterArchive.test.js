@@ -6,6 +6,9 @@ import {
   listCharacters, recordFor, recoveryKey, saveRecords,
 } from '../src/lib/characterArchive.js'
 import { readOriginal } from '../src/lib/portraitStorage.js'
+import { encounters } from '../src/lib/mapLibrary.js'
+import { newGrid } from '../src/lib/battleGrid.js'
+import { newEncounter } from '../src/lib/encounter.js'
 import { readCustom, readPackages, PackageConflictError } from '../src/lib/data/packageStorage.js'
 import {
   archiveBackup, archiveRows, changeArchive, recentCharacters, refreshArchive, restoreBackup, restoreCharacter,
@@ -137,6 +140,9 @@ describe('Archivio e transazioni', () => {
     await editRecord(second, 'trash')
     const backup = JSON.parse(JSON.stringify(await archiveBackup()))
     await expect(restoreBackup({ ...backup, characters: [...backup.characters, {}] }, n => n)).rejects.toThrow()
+    const bad = { sheet: { name: 'Test', skillProfSources: { acrobatics: 1 } } }
+    await expect(restoreBackup({ ...backup, characters: [...backup.characters, bad] }, n => n))
+      .rejects.toMatchObject({ name: 'SyntaxError', field: 'characters.2.sheet.skillProfSources.acrobatics' })
     expect(await listCharacters()).toHaveLength(2)
     const restored = await restoreBackup(backup, n => n + ' copia')
     expect((await listCharacters())).toHaveLength(4)
@@ -196,6 +202,33 @@ describe('Salvataggio automatico', () => {
   })
   afterEach(async () => { await store.closeCharacter(true) })
 
+  it('associa la revisione alla modifica in coda e riprova dopo un movimento con gli stessi PF', async () => {
+    const { createSheetSync, linkProfile } = await import('../src/stores/tableSheet.js')
+    const { id } = get(store.character).meta
+    const session = await encounters.save(newEncounter('A', newGrid(8)))
+    const owner = 'master/' + session.id
+    const hero = { ...await linkProfile(owner, await fetchCharacter(id)), id: 'hero', hp: 6 }
+    const hit = await encounters.save({ ...session.encounter, participants: [hero] }, session)
+    const moved = { ...hero, cell: 1 }
+    const latest = await encounters.save({ ...hit.encounter, participants: [moved] }, hit)
+    let revision = hit.revision
+    const sync = createSheetSync(() => revision)
+    sync.sync(owner, hero)
+    revision = latest.revision
+    await sync.settled()
+    expect(get(sync)[hero.binding].state).toBe('syncOutdated')
+    expect((await fetchCharacter(id)).sheet.hp.current).toBe(10)
+
+    revision = hit.revision
+    sync.sync(owner, hero, true)
+    revision = latest.revision
+    sync.sync(owner, moved)
+    await sync.settled()
+    expect(get(sync)[hero.binding].state).toBe('synced')
+    expect((await fetchCharacter(id)).sheet.hp.current).toBe(6)
+    expect(get(store.character).hp.current).toBe(6)
+  })
+
   it('sospende la chiusura, mantiene il testo e riprova dopo un errore di quota', async () => {
     const original = get(store.character)
     vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(quota)
@@ -232,6 +265,17 @@ describe('Salvataggio automatico', () => {
     expect(await store.saveAsCopy('Locale (copia)')).toBe(true)
     expect((await fetchCharacter(id)).sheet.name).toBe('Altra finestra')
     expect((await fetchCharacter(get(store.character).meta.id)).sheet.name).toBe('Locale (copia)')
+  })
+
+  it('rifiuta una scheda malformata prima di proporre la sostituzione o cambiare il personaggio attivo', async () => {
+    const current = get(store.character)
+    const before = await listCharacters()
+    const choose = vi.fn(() => 'replace')
+    const invalid = { ...current, name: 'Test', skillProfSources: { acrobatics: 1 } }
+    expect(await store.importCharacterJson(JSON.stringify(invalid), choose)).toBeNull()
+    expect(choose).not.toHaveBeenCalled()
+    expect(get(store.character)).toBe(current)
+    expect(await listCharacters()).toEqual(before)
   })
 
   it('rifiuta file estranei, annulla oppure copia e ricontrolla la revisione alla conferma', async () => {

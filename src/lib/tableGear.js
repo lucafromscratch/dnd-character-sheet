@@ -26,7 +26,7 @@ export function gearProfile(c, view, weapons, sources) {
     const index = c.equipment.indexOf(item)
     const counter = sources.counters.findIndex(o => o.index === index)
     const key = handKey(field, item)
-    const entry = { name: (item.name || row.attack?.name || catalog?.name || item.ref || '—').slice(0, 150),
+    const entry = { name: (item.name || row.attack?.name || catalog?.name || item.ref || '—').slice(0, 150).trim() || '—',
       kind: row.shield ? 'shield' : row.armor ? 'armor' : ammo ? 'ammo' : row.attack ? 'weapon' : 'object', qty: item.qty ?? 1,
       weight: item.weight ?? catalog?.weight ?? 0, ...((catalog || ammo) && { ref }), ...(spec && { spec }),
       ...(row.armor ? { armor: armorSpec(row.armor) } : !row.equipped && { packed: true }),

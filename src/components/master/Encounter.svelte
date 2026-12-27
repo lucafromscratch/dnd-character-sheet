@@ -55,7 +55,7 @@
   let list
   let tactics, aim
   const host = createHost(record, receive)
-  const sync = createSheetSync()
+  const sync = createSheetSync(() => record.revision)
   onDestroy(host.destroy)
   $: participants = state.participants
   $: for (const p of participants) {

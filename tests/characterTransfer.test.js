@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import example from '../docs/examples/homebrew.json'
-import { defaultCharacter } from '../src/lib/characterModel.js'
+import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
+import { autofillDraft, buildCharacter, createDraft } from '../src/lib/characterBuilder.js'
+import { CLASSES, SPELLS } from '../src/lib/dataAccess.js'
 import { exportSheet, importSheet } from '../src/lib/characterTransfer.js'
 import { customSchema, emptyCustom, makeModel, syncCustomCharacter } from '../src/lib/customContent.js'
 import { acquireFeat, changeFeat } from '../src/lib/libraryFeats.js'
@@ -18,6 +20,40 @@ function adventurer() {
 }
 
 describe('Trasferimento della scheda e dei contenuti homebrew', () => {
+  it('reimporta le schede create dalla procedura guidata per ogni classe', () => {
+    for (const { id } of CLASSES) {
+      const draft = autofillDraft({ ...createDraft(), classId: id, level: 5, speciesId: 'human', backgroundId: 'soldier' }, SPELLS)
+      const file = transfer(normalizeCharacter(buildCharacter(draft, SPELLS)), library)
+      const result = importSheet(file, library)
+      expect(result, id).toBeTruthy()
+      expect(transfer(result.sheet, library), id).toEqual(file)
+    }
+  })
+
+  it.each([
+    { skillProfSources: { acrobatics: 1 } },
+    { skillProfSources: { acrobatics: [null] } },
+    { skillProfSources: { acrobatics: [{ source: {}, level: 1 }] } },
+    { skillOverrides: { history: [] } },
+    { featureChoices: { fighting_style: 'defense' } },
+    { features: [{ picks: [{ type: 'skill', values: 1 }] }] },
+    { notesData: { entries: [{ tags: [null] }] } },
+    { hitDice: [null] },
+    { equipment: [{ name: 7 }] },
+    { spellcasting: { slots: { 1: null } } },
+    { spellcasting: { spells: [{ name: [] }] } },
+    { resources: { action_surge: 1 } },
+    { hp: { current: {} } },
+  ])('rifiuta le strutture annidate incompatibili %j', invalid => {
+    expect(importSheet({ name: 'Test', ...invalid }, library)).toBeNull()
+  })
+
+  it('conserva campi aggiuntivi e competenze valide nelle schede parziali', () => {
+    const skillProfSources = { acrobatics: [{ source: 'class:fighter', level: 1 }] }
+    const input = { id: 21, name: 'Lia', skillProfSources, extra: { note: 'test' } }
+    expect(importSheet(input, library).sheet).toMatchObject({ ...input, meta: { id: '21' }, hp: { current: 10 } })
+  })
+
   it('trasferisce solo i modelli in uso, una volta per ID e lista, separati dalle modifiche locali', () => {
     const lib = structuredClone(library)
     const weapon = makeModel('weapons', { name: 'Luna', damageDice: '1d6' }, 'luna')

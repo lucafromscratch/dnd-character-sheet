@@ -21,6 +21,14 @@
   margin-bottom: 10px;
 }
 
+.startup-error {
+  max-width: 32rem;
+  margin: 12vh auto 0;
+  padding: 24px;
+  text-align: center;
+  line-height: 1.5;
+}
+
 .btn {
   font-family: var(--font-heading);
   font-size: 13px;

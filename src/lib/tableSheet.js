@@ -13,6 +13,7 @@ import { ammoIds, weaponSchema, wielding } from './tableWeapon.js'
 import { findItem, getWeapon } from './dataAccess.js'
 import { attackFromWeapon } from './characterBuilder.js'
 import { CharacterConflict } from './characterArchive.js'
+import { encounters, MapConflict } from './mapLibrary.js'
 
 const keyFor = binding => 'tableSheet:' + binding
 function check(value) {
@@ -309,11 +310,17 @@ export function forgetLink(binding) {
 
 // The sheet and its receipt must commit together, even across a tab reload.
 // A stale, trashed or replaced character is never silently overwritten.
-export function syncLinkedSheet(owner, p, canWrite = () => true) {
+export function syncLinkedSheet(owner, p, canWrite = () => true, encounterRevision) {
   return transaction(['archive', 'characters'], 'readwrite', async db => {
     const key = keyFor(p.binding)
     const link = await read(db.archive.get(key))
     if (!link || link.owner !== owner) return null
+    // Both tabs can share a valid link even when only one has the latest encounter.
+    // Check its revision under the same lock as the character and the receipt.
+    if (owner.startsWith('master/')) {
+      const current = await encounters.get(owner.slice('master/'.length), db.archive)
+      if (!encounterRevision || current?.revision !== encounterRevision) throw new MapConflict()
+    }
     const row = await read(db.characters.get(link.sheetId))
     check(row && !row.trashedAt && row.revision === link.revision && canWrite(link.sheetId, row.revision))
     const change = projectSheet(row.sheet, link.index, p, link.last)

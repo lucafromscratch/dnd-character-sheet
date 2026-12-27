@@ -9,6 +9,7 @@
   } from '../stores/archive.js'
   import { PackageConflictError } from '../lib/data/packageStorage.js'
   import { CharacterConflict, legacyFiles } from '../lib/characterArchive.js'
+  import { invalidSheetField } from '../lib/characterTransfer.js'
   import { characterLabel, inspectCharacterCatalog } from '../lib/characterCatalog.js'
   import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
   import { classTheme } from '../lib/classTheme.js'
@@ -55,6 +56,10 @@
     view = key
   }
 
+  function invalidFile(field) {
+    return showNotice(field ? format($t('home.invalidField'), { field }) : $t('home.invalidJson'))
+  }
+
   async function run(action) {
     if (busy) return
     busy = true
@@ -64,7 +69,7 @@
       if (error instanceof CharacterConflict) {
         await refreshArchive()
         showNotice($t('archive.changed'))
-      } else if (error instanceof SyntaxError) showNotice($t('home.invalidJson'))
+      } else if (error instanceof SyntaxError) invalidFile(error.field)
       else if (error instanceof PackageConflictError || error.issues || error.name === 'QuotaExceededError') {
         showNotice(libraryError(error, $t))
       } else showNotice($t('archive.error'))
@@ -103,7 +108,7 @@
         return showNotice(format($t('archive.restored'), { count }))
       }
       const result = await importCharacterJson(input, choose, copyName)
-      if (!result) showNotice($t('home.invalidJson'))
+      if (!result) invalidFile(invalidSheetField(input))
       else if (result.conflicts) showNotice(format($t('home.homebrewConflict'), { count: result.conflicts }))
     })
   }

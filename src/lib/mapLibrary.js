@@ -7,6 +7,10 @@ import { normalizeGrid } from './battleGrid.js'
 export class MapConflict extends Error {}
 
 function collection(prefix, field) {
+  function get(id, store) {
+    const lookup = archive => read(archive.get(prefix + id))
+    return store ? lookup(store) : transaction(['archive'], 'readonly', ({ archive }) => lookup(archive))
+  }
   async function list() {
     const records = await transaction(['archive'], 'readonly', ({ archive }) =>
       read(archive.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'))))
@@ -27,7 +31,7 @@ function collection(prefix, field) {
       return record
     })
   }
-  return { list, save: write, remove: record => write(null, record) }
+  return { get, list, save: write, remove: record => write(null, record) }
 }
 
 const maps = collection('masterMap:', 'grid')
