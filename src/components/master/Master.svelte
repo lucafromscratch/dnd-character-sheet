@@ -5,7 +5,7 @@
   import { newGrid, rows, cellName } from '../../lib/battleGrid.js'
   import { suggestedSize } from '../../lib/mapEditor.js'
   import { fitBackground } from '../../lib/mapImage.js'
-  import { listMaps, saveMap, deleteMap, MapConflict, encounters, monsters } from '../../lib/mapLibrary.js'
+  import { masterLibrary, saveMap, deleteMap, MapConflict, encounters, monsters } from '../../lib/mapLibrary.js'
   import { bestiary } from '../../lib/creatures.js'
   import { activeOf, newEncounter } from '../../lib/encounter.js'
   import { formatMod } from '../../lib/dndCalc.js'
@@ -18,6 +18,7 @@
   import MapArt from '../ui/MapArt.svelte'
   import MapEditor from './MapEditor.svelte'
   import ImportImage from './ImportImage.svelte'
+  import MasterBackup from './MasterBackup.svelte'
 
   export let close
   let library = []
@@ -32,6 +33,7 @@
   let session
   let creature
   let setup = false
+  let backup = false
   let selectedMap = ''
   let title = ''
   $: catalog = [...custom, ...bestiary($t)]
@@ -59,7 +61,7 @@
   async function refresh() {
     failed = false
     loading = true
-    try { [library, sessions, custom] = await Promise.all([listMaps(), encounters.list(), monsters.list()]) }
+    try { [library, sessions, custom] = await masterLibrary() }
     catch { failed = true }
     finally { loading = false }
   }
@@ -152,6 +154,10 @@
             {$t('encounter.' + key)}
           </button>
         {/each}
+        <button class="btn keep-label backup" disabled={busy || failed || loading} aria-label={$t('master.backup')}
+          aria-haspopup="dialog" on:click={() => backup = true}>
+          <RuleIcon type="archive" size={18}/>{$t('archive.backup')}
+        </button>
       </nav>
       {#if tab === 'maps'}
       <div class="heading">
@@ -266,6 +272,10 @@
       {/if}
     </section>
   </div>
+  {#if backup}
+    <MasterBackup counts={{ maps: library.length, encounters: sessions.length, monsters: custom.length }}
+      close={() => backup = false} {refresh} />
+  {/if}
   {#if setup}
     <Modal title={$t('encounter.new')} on:close={() => setup = false}>
       <form on:submit|preventDefault={() => write(async () => openSession(await encounters.save(newEncounter(title, template))))}>
@@ -302,6 +312,7 @@
   nav, .stats { display: flex; gap: 6px; flex-wrap: wrap; }
   nav { padding-bottom: 12px; margin-bottom: 22px; border-bottom: 1px solid var(--border); }
   nav button { background: transparent; border-color: transparent; font-size: 15px; }
+  nav .backup { margin-left: auto; border-color: var(--border); }
   nav button[aria-pressed=true] { border-color: var(--accent); background: var(--selected-bg); color: var(--accent); }
   .launch { width: 100%; margin-bottom: 10px; }
   .stats { margin-block: 10px; font-size: 13px; }
@@ -332,6 +343,7 @@
   .sample { aspect-ratio: 16 / 10; box-shadow: 0 6px 20px #21184433; border-radius: 6px; overflow: hidden; }
   @media (max-width: 700px) {
     nav button { flex: 1; padding-inline: 5px; font-size: 13px; letter-spacing: normal; }
+    nav :global(svg) { display: none; }
     .example { grid-template-columns: 1fr; }
     .heading .actions { width: 100%; gap: 6px; }
   }

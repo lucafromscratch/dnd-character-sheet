@@ -29,37 +29,41 @@ export function normalizeCampaign(saved = {}, importedTitle = '') {
   return resolveReferences(campaign)
 }
 
-// Keep IDs inside the campaign so links, clues and references survive. Only
-// the campaign itself receives a fresh ID, even when reimporting its own file.
-export function importCampaign(input, campaigns, fallback, importedTitle) {
-  const data = input?.notes
-  if (input?.format !== 'dnd-campaign-notes' || ![1, 2].includes(input.version) ||
-      !data || !sections.some(key => Array.isArray(data[key])) ||
-      (data.name != null && typeof data.name !== 'string')) return null
+export function validCampaignData(data) {
+  if (!data || !sections.some(key => Array.isArray(data[key])) ||
+      (data.name != null && typeof data.name !== 'string')) return false
   const clues = new Set()
   for (const section of sections) {
-    if (data[section] !== undefined && !Array.isArray(data[section])) return null
+    if (data[section] !== undefined && !Array.isArray(data[section])) return false
     const ids = new Set()
     for (const item of data[section] ?? []) {
-      if (!item || typeof item !== 'object' || Array.isArray(item)) return null
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false
       if (item.id != null) {
-        if (!['string', 'number'].includes(typeof item.id) || ids.has(String(item.id))) return null
+        if (!['string', 'number'].includes(typeof item.id) || ids.has(String(item.id))) return false
         ids.add(String(item.id))
       }
       for (const key of ['name', 'location', 'role', 'description', 'notes', 'body', 'title', 'date']) {
-        if (item[key] != null && typeof item[key] !== 'string') return null
+        if (item[key] != null && typeof item[key] !== 'string') return false
       }
       for (const key of ['tags', 'links', 'clues', 'references']) {
-        if (item[key] != null && !Array.isArray(item[key])) return null
+        if (item[key] != null && !Array.isArray(item[key])) return false
       }
       if (item.tags?.some(tag => typeof tag !== 'string' && typeof tag?.name !== 'string') ||
-          item.references?.some(ref => !ref?.id || typeof ref.label !== 'string')) return null
+          item.references?.some(ref => !ref?.id || typeof ref.label !== 'string')) return false
       for (const clue of item.clues ?? []) {
-        if (!clue?.id || clues.has(clue.id) || typeof clue.text !== 'string') return null
+        if (!clue?.id || clues.has(clue.id) || typeof clue.text !== 'string') return false
         clues.add(clue.id)
       }
     }
   }
+  return true
+}
+
+// Keep IDs inside the campaign so links, clues and references survive. Only
+// the campaign itself receives a fresh ID, even when reimporting its own file.
+export function importCampaign(input, campaigns, fallback, importedTitle) {
+  const data = input?.notes
+  if (input?.format !== 'dnd-campaign-notes' || ![1, 2].includes(input.version) || !validCampaignData(data)) return null
   const base = data.name?.trim() || fallback
   const names = new Set(campaigns.map(c => fold(c.name || fallback)))
   let name = base

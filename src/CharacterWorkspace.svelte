@@ -18,6 +18,7 @@
   import FeaturesTab from './components/tabs/FeaturesTab.svelte'
   import BiographyTab from './components/tabs/BiographyTab.svelte'
   import NotesTab from './components/tabs/NotesTab.svelte'
+  import { journals, loadJournals, notesProblem } from './stores/notes.js'
   import ReferenceTab from './components/tabs/ReferenceTab.svelte'
 
   const { request, history } = createDice()
@@ -30,6 +31,7 @@
   const session = createCombatSession(character, updateCharacter)
   onDestroy(session.destroy)
   $: active = $session.tab
+  $: if (active === 'notes') loadJournals()
   $: compact = active === 'combat' && !!$character?.combat && $session.compact
   let navHeight = 57
   let warningHeight = 0
@@ -81,7 +83,13 @@
       <h1 class="section-heading font-heading">{$t('appSection.encyclopedia')}</h1>
       <ReferenceTab />
     {:else if active === 'notes'}
-      <NotesTab />
+      {#if $journals}
+        <NotesTab />
+      {:else if $notesProblem}
+        <p role="alert">{$t('notes.loadError')} <button class="btn" on:click={loadJournals}>{$t('common.retry')}</button></p>
+      {:else}
+        <p role="status">{$t('notes.loading')}</p>
+      {/if}
     {:else}
       {#if catalogStatus.missing.length}
         <div class="no-print"><MissingContent status={catalogStatus} automaticArmor={c.acMode === 'automatic'} /></div>

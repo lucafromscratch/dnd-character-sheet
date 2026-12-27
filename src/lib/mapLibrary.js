@@ -11,10 +11,14 @@ function collection(prefix, field) {
     const lookup = archive => read(archive.get(prefix + id))
     return store ? lookup(store) : transaction(['archive'], 'readonly', ({ archive }) => lookup(archive))
   }
-  async function list() {
-    const records = await transaction(['archive'], 'readonly', ({ archive }) =>
-      read(archive.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff'))))
+  async function recordsIn(archive) {
+    const records = await read(archive.getAll(IDBKeyRange.bound(prefix, prefix + '\uffff')))
     return records.sort((a, b) => b.updatedAt - a.updatedAt)
+  }
+  const list = () => transaction(['archive'], 'readonly', ({ archive }) => recordsIn(archive))
+  function addCopy(archive, row) {
+    const id = uuid()
+    archive.add({ id, [field]: row[field], revision: uuid(), updatedAt: row.updatedAt }, prefix + id)
   }
   function write(value, original) {
     const id = original?.id ?? uuid()
@@ -31,7 +35,7 @@ function collection(prefix, field) {
       return record
     })
   }
-  return { get, list, save: write, remove: record => write(null, record) }
+  return { get, list, recordsIn, addCopy, save: write, remove: record => write(null, record) }
 }
 
 const maps = collection('masterMap:', 'grid')
@@ -39,6 +43,20 @@ export const encounters = collection('masterEncounter:', 'encounter')
 export const monsters = collection('masterMonster:', 'creature')
 export const listMaps = maps.list
 export const deleteMap = maps.remove
+
+// Read one consistent snapshot even if a different tab is editing a session.
+export function masterLibrary() {
+  return transaction(['archive'], 'readonly', ({ archive }) =>
+    Promise.all([maps.recordsIn(archive), encounters.recordsIn(archive), monsters.recordsIn(archive)]))
+}
+
+export function addMasterCopies(data) {
+  return transaction(['archive'], 'readwrite', ({ archive }) => {
+    for (const row of data.maps) maps.addCopy(archive, row)
+    for (const row of data.monsters) monsters.addCopy(archive, row)
+    for (const row of data.encounters) encounters.addCopy(archive, row)
+  })
+}
 
 export function saveMap(grid, original = null) {
   const clean = normalizeGrid(grid)

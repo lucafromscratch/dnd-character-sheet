@@ -8,6 +8,7 @@
 
   export let close
   let picker
+  let saving = false
   async function importFile() {
     const file = picker.files[0]
     picker.value = ''
@@ -23,7 +24,10 @@
     if (!await askConfirm(format($t('archive.confirmJournal'), preview),
       { danger: false, confirmLabel: $t('archive.importJournal') })) return
     const next = { activeId: campaign.id, campaigns: [...$journals.campaigns, campaign] }
-    if (!saveJournals(next, { importing: true })) return showNotice($t('archive.journalFailed'))
+    saving = true
+    const saved = await saveJournals(next, { importing: true })
+    saving = false
+    if (!saved) return showNotice($t('archive.journalFailed'))
     close()
   }
 
@@ -54,7 +58,8 @@
   }
 </script>
 
-<Modal title={$t('notes.campaigns')} on:close={close}>
+<Modal title={$t('notes.campaigns')} on:close={() => !saving && close()}>
+  <div inert={saving} aria-busy={saving}>
   <p>{$t('notes.campaignHint')}</p>
   {#each $journals.campaigns as c (c.id)}
     <div class="line">
@@ -82,6 +87,7 @@
     </div>
     {#if duplicate}<p role="alert">{$t('notes.unique')}</p>{/if}
   </form>
+  </div>
 </Modal>
 
 <style>

@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
+import { read, transaction } from '../src/lib/data/browserStorage.js'
+import { loadJournalArchive } from '../src/lib/journalArchive.js'
 import { importCampaign, normalizeCampaign, updateItem } from '../src/lib/journal.js'
 
 vi.mock('../src/stores/character.js', async () => {
@@ -16,12 +19,18 @@ const savedKey = 'dnd-character-sheet.notes.v2'
 const oldKey = 'dnd-character-sheet.notes.v1'
 const initial = JSON.stringify({ entries: [{ id: 'a', title: 'Prima sessione' }], npcs: [] })
 const storage = new Map()
-const open = () => import('../src/stores/notes.js')
+async function open() {
+  const store = await import('../src/stores/notes.js')
+  await store.loadJournals()
+  return store
+}
+const manifest = () => transaction(['archive'], 'readonly', ({ archive }) => read(archive.get('journals')))
 
 beforeEach(() => {
   vi.resetModules()
   storage.clear()
   storage.set(oldKey, initial)
+  vi.stubGlobal('indexedDB', new IDBFactory())
   vi.stubGlobal('localStorage', {
     getItem: key => storage.get(key) ?? null,
     setItem: (key, value) => storage.set(key, value),
@@ -37,8 +46,10 @@ describe('Salvataggio del diario', () => {
   it('mantiene la copia precedente e salva due modifiche consecutive nella stessa campagna', async () => {
     const { editCampaign } = await open()
     expect(storage.has(savedKey)).toBe(false)
-    editCampaign(c => updateItem(c, 'entries', 'a', { title: 'Indagini' }))
-    editCampaign(c => updateItem(c, 'entries', 'a', { body: 'Una lettera' }))
+    const first = editCampaign(c => updateItem(c, 'entries', 'a', { title: 'Indagini' }))
+    const second = editCampaign(c => updateItem(c, 'entries', 'a', { body: 'Una lettera' }))
+    expect(await Promise.all([first, second])).toEqual([true, true])
+    expect(storage.has(savedKey)).toBe(false)
     expect(storage.get(oldKey)).toBe(initial)
     vi.resetModules()
     const { journals } = await open()
@@ -49,7 +60,7 @@ describe('Salvataggio del diario', () => {
     const { journals, saveJournals, editCampaign } = await open()
     const next = normalizeCampaign({ name: 'Isola' })
     saveJournals({ campaigns: [...get(journals).campaigns, next], activeId: next.id })
-    editCampaign(c => ({ ...c, name: 'Porto' }))
+    await editCampaign(c => ({ ...c, name: 'Porto' }))
     vi.resetModules()
     const reloaded = get((await open()).journals)
     expect(reloaded.activeId).toBe(next.id)
@@ -64,25 +75,125 @@ describe('Salvataggio del diario', () => {
   })
 
   it('segnala un conflitto senza sovrascrivere le modifiche di un’altra scheda', async () => {
-    const { editCampaign, notesProblem } = await open()
-    storage.set(savedKey, 'altra scheda')
-    editCampaign(c => ({ ...c, name: 'Scontro' }))
+    const { editCampaign, notesProblem, journals } = await open()
+    vi.resetModules()
+    const other = await open()
+    await other.editCampaign(c => ({ ...c, name: 'Altra scheda' }))
+    expect(await editCampaign(c => ({ ...c, name: 'Scontro' }))).toBe(false)
     expect(get(notesProblem)).toBe('conflict')
-    expect(storage.get(savedKey)).toBe('altra scheda')
+    expect(get(journals).campaigns[0].name).toBe('Scontro')
+    vi.resetModules()
+    expect(get((await open()).journals).campaigns[0].name).toBe('Altra scheda')
   })
 
   it('mantiene i dati in memoria per esportarli se il browser esaurisce lo spazio', async () => {
     const { editCampaign, journals, notesProblem } = await open()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError') })
-    editCampaign(c => ({ ...c, name: 'Appunti da esportare' }))
+    const original = await manifest()
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    expect(await editCampaign(c => ({ ...c, name: 'Appunti da esportare' }))).toBe(false)
+    expect(await manifest()).toEqual(original)
     expect(get(notesProblem)).toBe('saveError')
     expect(get(journals).campaigns[0].name).toBe('Appunti da esportare')
     expect(storage.get(oldKey)).toBe(initial)
+    expect(await editCampaign(c => c)).toBe(true)
+    expect(get(notesProblem)).toBe('')
+    vi.resetModules()
+    expect(get((await open()).journals).campaigns[0].name).toBe('Appunti da esportare')
+  })
+
+  it('migra una sola volta tutte le campagne v2 e non richiede più localStorage', async () => {
+    const a = normalizeCampaign({ id: 'a', name: 'Inizio' })
+    const b = normalizeCampaign({ id: 'b', name: 'Porto', entries: [{ id: '1', body: '[[Molo]]' }, { id: '2', title: 'Molo' }] })
+    const previous = JSON.stringify({ activeId: 'b', campaigns: [a, b] })
+    storage.set(savedKey, previous)
+    const { journals, saveJournals } = await open()
+    expect(get(journals)).toEqual(JSON.parse(previous))
+    expect(await manifest()).toMatchObject({ activeId: 'b', ids: ['a', 'b'] })
+    expect(await saveJournals({ activeId: 'a', campaigns: [a] })).toBe(true)
+    expect(await transaction(['archive'], 'readonly', ({ archive }) => read(archive.get('journalCampaign:b')))).toBeUndefined()
+    expect(storage.get(savedKey)).toBe(previous)
+    expect(storage.get(oldKey)).toBe(initial)
+    vi.resetModules()
+    vi.spyOn(localStorage, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    expect(get((await open()).journals)).toEqual({ activeId: 'a', campaigns: [a] })
+  })
+
+  it('due aperture simultanee migrano la stessa copia con gli stessi identificativi', async () => {
+    const [a, b] = await Promise.all([loadJournalArchive(), loadJournalArchive()])
+    expect(a.revision).toBeTruthy()
+    expect(b).toEqual(a)
+    expect(a.value.campaigns).toHaveLength(1)
+  })
+
+  it('modificando una campagna non riscrive il contenuto delle altre', async () => {
+    const { journals, saveJournals, editCampaign } = await open()
+    const next = normalizeCampaign({ name: 'Isola' })
+    await saveJournals({ campaigns: [...get(journals).campaigns, next], activeId: next.id })
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    await editCampaign(c => ({ ...c, name: 'Porto' }))
+    expect(put.mock.calls.map(([, key]) => key)).toEqual(['journalCampaign:' + next.id, 'journals'])
+  })
+
+  it('un indice incompleto non fa riapparire una vecchia copia al posto dei dati recenti', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { editCampaign } = await open()
+    await editCampaign(c => ({ ...c, name: 'Recente' }))
+    const index = await manifest()
+    await transaction(['archive'], 'readwrite', ({ archive }) => archive.delete('journalCampaign:' + index.activeId))
+    vi.resetModules()
+    const { notesProblem, journals } = await open()
+    expect(get(notesProblem)).toBe('loadError')
+    expect(get(journals)).toBeNull()
+    expect(await manifest()).toEqual(index)
+  })
+
+  it('non migra parzialmente campagne danneggiate e permette di riprovare', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const bad = JSON.stringify({ campaigns: [normalizeCampaign(), { entries: [null] }] })
+    storage.set(savedKey, bad)
+    const { journals, notesProblem, loadJournals } = await open()
+    expect(get(notesProblem)).toBe('loadError')
+    expect(get(journals)).toBeNull()
+    expect(storage.get(savedKey)).toBe(bad)
+    expect(await manifest()).toBeUndefined()
+    storage.delete(savedKey)
+    await loadJournals()
+    expect(get(journals).campaigns[0].entries[0].title).toBe('Prima sessione')
+  })
+
+  it('lascia leggibile la copia precedente se la transazione di migrazione fallisce', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    const { journals, notesProblem, saveJournals } = await open()
+    expect(get(notesProblem)).toBe('saveError')
+    expect(get(journals).campaigns[0].entries[0].title).toBe('Prima sessione')
+    expect(await manifest()).toBeUndefined()
+    expect(storage.get(oldKey)).toBe(initial)
+    expect(await saveJournals(get(journals))).toBe(true)
+    expect((await manifest()).activeId).toBe(get(journals).activeId)
   })
 })
 
 describe('Ripristino dei diari', () => {
+  it('annulla anche la nuova campagna se il salvataggio dell’indice fallisce', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { journals, saveJournals } = await open()
+    const original = get(journals)
+    const campaign = normalizeCampaign({ name: 'Nuova' })
+    const put = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (value, key) {
+      if (key === 'journals') throw new Error('QuotaExceededError')
+      return put.call(this, value, key)
+    })
+    const next = { campaigns: [...original.campaigns, campaign], activeId: campaign.id }
+    expect(await saveJournals(next, { importing: true })).toBe(false)
+    expect(get(journals)).toBe(original)
+    expect(await transaction(['archive'], 'readonly', ({ archive }) => read(archive.get('journalCampaign:' + campaign.id)))).toBeUndefined()
+    vi.resetModules()
+    expect(get((await open()).journals)).toEqual(original)
+  })
+
   it('importa una campagna separata mantenendo collegamenti, indizi, PNG e luoghi dopo il riavvio', async () => {
     const { journals, saveJournals } = await open()
     const { campaigns } = get(journals)
@@ -97,7 +208,7 @@ describe('Ripristino dei diari', () => {
     const copy = importCampaign({ format: 'dnd-campaign-notes', version: 2, notes: diary }, campaigns, 'Campagna')
     expect(copy.id).not.toBe(diary.id)
     expect(copy.name).toBe('Campagna (2)')
-    expect(saveJournals({ campaigns: [...campaigns, copy], activeId: copy.id }, { importing: true })).toBe(true)
+    expect(await saveJournals({ campaigns: [...campaigns, copy], activeId: copy.id }, { importing: true })).toBe(true)
     vi.resetModules()
     const result = get((await open()).journals)
     expect(result.campaigns[0]).toEqual(campaigns[0])
@@ -115,9 +226,11 @@ describe('Ripristino dei diari', () => {
     for (const notes of [null, {}, { entries: [null] }, { entries: [{ id: 'x' }, { id: 'x' }] }, { npcs: [{ name: {} }] }]) {
       expect(importCampaign({ ...payload, notes }, old.campaigns, 'Campagna')).toBeNull()
     }
-    storage.set(savedKey, 'Modifiche esterne')
-    expect(saveJournals({ campaigns: [...old.campaigns, campaign], activeId: campaign.id }, { importing: true })).toBe(false)
+    vi.resetModules()
+    await (await open()).editCampaign(c => ({ ...c, name: 'Modifiche esterne' }))
+    expect(await saveJournals({ campaigns: [...old.campaigns, campaign], activeId: campaign.id }, { importing: true })).toBe(false)
     expect(get(journals)).toEqual(old)
-    expect(storage.get(savedKey)).toBe('Modifiche esterne')
+    vi.resetModules()
+    expect(get((await open()).journals).campaigns[0].name).toBe('Modifiche esterne')
   })
 })

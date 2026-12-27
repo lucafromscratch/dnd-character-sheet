@@ -1,12 +1,13 @@
 import { get, writable } from 'svelte/store'
 import { character } from './character.js'
 import { t } from '../i18n/index.js'
-import { normalizeCampaign } from '../lib/journal.js'
+import { JournalConflict, loadJournalArchive, storeJournalArchive } from '../lib/journalArchive.js'
 
-const STORAGE_KEY = 'dnd-character-sheet.notes.v2'
-const LEGACY_KEY = 'dnd-character-sheet.notes.v1'
 export const notesProblem = writable('')
-let lastSaved
+export const journals = writable(null)
+let opening
+let committed
+let pending = Promise.resolve()
 let dirty = false
 if (typeof window !== 'undefined') window.addEventListener('beforeunload', event => {
   if (dirty) {
@@ -15,65 +16,55 @@ if (typeof window !== 'undefined') window.addEventListener('beforeunload', event
   }
 })
 
-function load() {
-  const title = get(t)('notes.importedTitle')
-  try {
-    lastSaved = localStorage.getItem(STORAGE_KEY)
-    if (lastSaved !== null) {
-      const saved = JSON.parse(lastSaved)
-      if (!saved?.campaigns?.length) throw new Error('Empty journal archive')
-      const campaigns = saved.campaigns.map(c => normalizeCampaign(c, title))
-      const activeId = campaigns.find(c => c.id === saved.activeId)?.id || campaigns[0].id
-      return { campaigns, activeId }
+export function loadJournals() {
+  if (opening) return opening
+  notesProblem.set('')
+  opening = loadJournalArchive(get(character), get(t)('notes.importedTitle')).then(result => {
+    committed = result
+    journals.set(result.value)
+    if (result.error) {
+      console.warn('Could not migrate campaign journals.', result.error)
+      notesProblem.set('saveError')
     }
-    // Leave v1 intact. Only the first edit writes the new archive.
-    const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) || 'null')
-    const current = get(character)
-    const source = legacy ?? current?.notesData ?? {}
-    const empty = !source.entries?.length && !source.npcs?.length && !source.places?.length
-    const campaign = normalizeCampaign(!legacy && empty ? { ...source, legacyText: current?.notes } : source, title)
-    return { campaigns: [campaign], activeId: campaign.id }
-  } catch (error) {
+  }).catch(error => {
     console.warn('Could not restore campaign journals.', error)
-    lastSaved = undefined
+    opening = null
     notesProblem.set('loadError')
-    const campaign = normalizeCampaign()
-    return { campaigns: [campaign], activeId: campaign.id }
-  }
+  })
+  return opening
 }
 
-export const journals = writable(load())
-
 export function saveJournals(next, { importing = false } = {}) {
-  // Edits must remain exportable on failure. An imported file is already a
-  // backup, so publish it only if the entire archive was written.
+  if (!committed) return Promise.resolve(false)
+  // Edits stay exportable on failure. Only publish imports after commit.
   if (!importing) {
     dirty = true
     journals.set(next)
   }
-  if (lastSaved === undefined) return false
-  try {
-    if (localStorage.getItem(STORAGE_KEY) !== lastSaved) {
-      notesProblem.set('conflict')
+  // Serialize revisions without delaying typing or publishing a stale editor
+  // snapshot when a previous transaction finishes.
+  pending = pending.then(async () => {
+    try {
+      committed = await storeJournalArchive(committed, next)
+      if (importing) journals.set(next)
+      if (get(journals) === next) dirty = false
+      notesProblem.set('')
+      return true
+    } catch (error) {
+      if (error instanceof JournalConflict) notesProblem.set('conflict')
+      else {
+        console.warn('Could not save campaign journals.', error)
+        notesProblem.set('saveError')
+      }
       return false
     }
-    const value = JSON.stringify(next)
-    localStorage.setItem(STORAGE_KEY, value)
-    lastSaved = value
-    dirty = false
-    if (importing) journals.set(next)
-    notesProblem.set('')
-    return true
-  } catch (error) {
-    console.warn('Could not save campaign journals.', error)
-    notesProblem.set('saveError')
-    return false
-  }
+  })
+  return pending
 }
 
 export function editCampaign(edit) {
   const current = get(journals)
-  saveJournals({ ...current, campaigns: current.campaigns.map(c => c.id === current.activeId ? edit(c) : c) })
+  return saveJournals({ ...current, campaigns: current.campaigns.map(c => c.id === current.activeId ? edit(c) : c) })
 }
 
 export function exportNotesJson(campaign) {

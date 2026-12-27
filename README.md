@@ -229,7 +229,15 @@ passano alla sessione precedente o successiva in ordine di data e, a parità di 
   In **Mappa** seleziona un nodo per vedere i suoi collegamenti e il nodo centrale per aprirlo.
 
 Il nome accanto a **Diario** apre la gestione delle campagne. Il diario precedente si trova in
-**La mia campagna**. I dati si salvano nel browser e restano separati dalla scheda del personaggio.
+**La mia campagna**. Alla prima apertura del Diario, l'app trasferisce in IndexedDB
+le campagne e la selezione attiva dalla versione 2, oppure il diario della versione 1.
+Se entrambi mancano, recupera gli appunti della scheda aperta. Le copie precedenti
+in `localStorage` restano intatte. Dopo la migrazione l'app usa IndexedDB.
+
+Ogni campagna ha un salvataggio separato. Se modifichi il Diario in due finestre,
+la finestra con la versione superata conserva le modifiche in memoria e avvisa del
+conflitto. Usa **Esporta diario** prima di ricaricare. Se manca spazio, puoi anche
+liberarlo e scegliere **Riprova**.
 **Esporta diario** e **Stampa diario** includono solo la campagna attiva.
 Per recuperare un file del Diario (versioni 1 e 2), tocca il nome della campagna e poi
 **Importa diario**. Controlla il riepilogo e conferma per aggiungere una campagna separata.
@@ -380,8 +388,8 @@ alle proporzioni di un file PNG, JPEG o WebP fino a 12 MB. Se la libreria
 5. Dai un nome alla mappa e scegli **Salva mappa**. Dalla libreria puoi
    riaprirla, duplicarla o eliminarla. Il browser comprime le immagini
    sul dispositivo e conserva la libreria in locale, anche offline.
-   Il backup dei personaggi include la mappa dello scontro in corso
-   ma non l’intera libreria del Master.
+   Il backup dei personaggi include la mappa dello scontro personale in corso.
+   Per salvare tutta la libreria usa il [backup Master](#backup-master).
 
 Le immagini sono uno sfondo. Disegna sopra gli ostacoli che devono avere
 effetto in gioco. Muri e porte chiuse bloccano movimento e attacchi.
@@ -396,6 +404,22 @@ relative delle armi a terra. Se un ostacolo coprirebbe un’arma, la
 sostituzione viene impedita. Lo scontro usa una copia indipendente,
 quindi puoi aprire porte o cambiare il terreno con **Modifica** e
 riutilizzare la mappa originale in futuro.
+
+### Backup Master
+
+1. In **Master → Backup** scegli **Scarica backup**. Il file JSON comprende le
+   mappe con gli sfondi, i mostri personalizzati e tutti gli scontri salvati,
+   inclusi quelli in preparazione e quelli conclusi. Conservalo in un luogo
+   privato perché contiene le note del Master e le statistiche delle pedine.
+2. Sul dispositivo di destinazione apri **Master → Backup → Importa backup Master**.
+   Controlla il numero di mappe, mostri e scontri e scegli **Aggiungi copie**.
+   Ogni importazione aggiunge copie indipendenti, anche a parità di nome.
+   Un file non valido o lo spazio insufficiente annullano l'intero ripristino.
+3. In **Scontri** scegli **Riprendi**. Ritrovi la griglia, il turno, i PF, le
+   scorte, le condizioni, gli oggetti a terra e le eventuali reazioni in attesa.
+   Le pedine ripristinate sono indipendenti dalle schede personali. Per giocare
+   in rete crea nuovi inviti. La cronologia di **Annulla** dura solo finché
+   lo scontro resta aperto.
 
 ### Mostri, partecipanti e iniziativa del Master
 
@@ -880,7 +904,8 @@ Tornando alla Home si chiude la scheda dopo la conferma del salvataggio.
   Dopo lo spostamento puoi usare anche **Annulla**.
 - **Backup → Scarica backup** include i personaggi, il cestino, i ritratti e i modelli Homebrew
   utilizzati. **Importa scheda** accetta anche il backup. Aggiunge copie in caso di ID già presenti.
-  Esporta separatamente il Diario e i modelli Homebrew inutilizzati. Conserva i file dei manuali.
+  Esporta separatamente la [libreria del Master](#backup-master), ogni campagna del
+  [Diario](#diario-di-campagna) e i modelli Homebrew inutilizzati. Conserva i file dei manuali.
 - Se il salvataggio fallisce, mantieni aperta la pagina e usa **Esporta JSON** prima di liberare
   spazio e riprovare. Se un’altra finestra ha modificato la scheda, scegli **Salva come copia**
   per conservare le tue modifiche senza sovrascrivere l’altra versione.
