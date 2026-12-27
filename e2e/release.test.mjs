@@ -2069,3 +2069,74 @@ test('salvezza contro morte con vantaggio e 18 del campione', async t => {
   await button(page, 'Usa risultato').click()
   await page.locator('.hp-row .hp-text').filter({ hasText: /1\s*\/\s*100/ }).waitFor()
 })
+
+test('avanzamento, rimuovere la classe selezionata invalida la vecchia conferma', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Lia', classes: [{ classId: 'rogue', level: 1 }, { classId: 'fighter', level: 1 }],
+    abilities: { dex: 16 }, featureChoices: { fighting_style: ['archery'] },
+    hitDice: [
+      { classId: 'rogue', die: 'd8', total: 1, current: 1 },
+      { classId: 'fighter', die: 'd10', total: 1, current: 1 },
+    ],
+  })
+  await button(page, 'Sali di Livello').click()
+  await page.locator('.levelup button').filter({ hasText: 'Guerriero 1' }).first().click()
+  const stale = button(page, 'Guerriero 2')
+  assert.ok(await stale.isEnabled())
+  await page.locator('.manage summary').click()
+  await button(page, 'Rimuovi Guerriero').click()
+  await button(page, 'Elimina').click()
+  await page.locator('.level-stat .stat-value').filter({ hasText: /^1$/ }).waitFor({ state: 'attached' })
+  assert.ok(!(await stale.isVisible()) || !(await stale.isEnabled()), 'Guerriero 2 è ancora confermabile')
+})
+
+test('avanzamento, il Dado Vita rifiuta i risultati frazionari', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Luce', classes: [{ classId: 'wizard', level: 1 }], hp: { current: 6, max: 6, temp: 0 },
+    hitDice: [{ classId: 'wizard', die: 'd6', current: 1, total: 1 }],
+  })
+  await button(page, 'Sali di Livello').click()
+  await page.locator('.levelup button').filter({ hasText: 'Arcano' }).first().click()
+  await page.locator('.levelup button').filter({ hasText: 'Tiro del dado' }).first().click()
+  const roll = page.getByLabel('Risultato del d6')
+  await roll.fill('2')
+  const confirm = button(page, 'Mago 2')
+  assert.ok(await confirm.isEnabled())
+  for (const invalid of ['2.5', '', '0', '7']) {
+    await roll.fill(invalid)
+    assert.ok(await confirm.isDisabled())
+    await page.getByText('Inserisci un numero intero da 1 a 6.').waitFor()
+  }
+  await roll.fill('6')
+  await confirm.click()
+  await page.locator('.hp-row .hp-text').filter({ hasText: /12\s*\/\s*12/ }).waitFor()
+  assert.equal(await page.locator('.level-stat .stat-value').innerText(), '2')
+})
+
+test('riposo su telefono, un dado numerico importato si può spendere e i PF temporanei scadono al riposo lungo', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Lia', classes: [{ classId: 'wizard', level: 1 }], hp: { current: 2, max: 6, temp: 7 },
+    hitDice: [{ classId: 'wizard', die: 6, current: 1, total: 1 }],
+  })
+  await button(page, 'Riposo').click()
+  await button(page, 'Riposo breve').click()
+  await button(page, 'Spendi il Dado Vita d6').click()
+  await page.getByLabel('Spendi Dado Vita d6').fill('2')
+  await button(page, 'Recupera PF').click()
+  await button(page, 'Conferma riposo').click()
+  const hp = page.locator('.hp-row .hp-text')
+  await hp.filter({ hasText: '4 / 6 (+7)' }).waitFor()
+  await button(page, 'Riposo').click()
+  await button(page, 'Riposo lungo').click()
+  await button(page, 'Conferma riposo').click()
+  await hp.filter({ hasText: '6 / 6' }).waitFor()
+  await saved(page)
+  await page.reload()
+  assert.equal(await hp.innerText(), '6 / 6')
+})

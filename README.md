@@ -249,6 +249,16 @@ Scegli il metodo in **Classe → Punti Ferita**. Puoi cambiarlo anche nel riepil
 Con media e dadi la scheda usa il massimo al primo livello e applica i modificatori
 automaticamente. Cambiando metodo si conservano i risultati già inseriti.
 
+Se parti da **Scheda vuota**, con **Aggiungi classe** puoi usare i PF iniziali
+della classe oppure mantenere quelli già annotati. Il calcolo della classe
+sostituisce il massimo provvisorio e conserva i danni e i PF temporanei.
+Ai livelli successivi, con **Tiro del dado**, inserisci un numero intero
+tra 1 e il massimo del Dado Vita, senza modificatori.
+
+Se una scheda importata non contiene il conteggio dei Dadi Vita della classe,
+all’avanzamento puoi spendere il nuovo dado. Il primo riposo lungo dopo
+l’avanzamento rende disponibili anche quelli dei livelli precedenti.
+
 ## Testata e ritratto
 
 Lo sfondo e lo stemma seguono la prima classe del personaggio, anche se acquisisce
@@ -308,7 +318,8 @@ in vita. In creazione guidata, dal livello 2, puoi inserire nel riepilogo i risu
 dei singoli Dadi Vita senza modificatori oppure usare il valore medio.
 
 Accanto alla barra trovi **Riposo**. Durante il riposo breve puoi spendere più Dadi Vita
-prima di confermare. Tocca **Classe Armatura**, la matita di **Iniziativa** o **Velocità** per modificare
+prima di confermare. Il riposo lungo ripristina i Dadi Vita e azzera i PF temporanei.
+Tocca **Classe Armatura**, la matita di **Iniziativa** o **Velocità** per modificare
 i valori e scegliere fra CA automatica e manuale.
 L’iniziativa somma il modificatore di Destrezza ai bonus. Nelle vecchie schede con
 iniziativa diversa da zero l’app conserva quel totale. Se avevi segnato solo un

@@ -6,6 +6,7 @@ import { withCatalogReferences } from './characterCatalog.js'
 import { normalizeConcentration } from './concentration.js'
 import { normalizeCombat, incapacitating } from './combatState.js'
 import { isPortrait, isPortraitOriginal, portraitFrame } from './portrait.js'
+import { hitDieSides } from './hitDice.js'
 
 export const defaultCharacter = () => ({
   meta: { id: uuidv4(), createdAt: Date.now(), updatedAt: Date.now() },
@@ -124,6 +125,10 @@ export function normalizeCharacter(value) {
     'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
     if (!Array.isArray(merged[key])) merged[key] = []
   }
+  merged.hitDice = merged.hitDice.map(row => {
+    const sides = hitDieSides(row?.die)
+    return sides ? { ...row, die: 'd' + sides } : row
+  })
   merged.concentration = merged.hp.current > 0 && !merged.conditions.some(id => incapacitating.includes(id))
     ? normalizeConcentration(value.concentration) : null
   merged.acMode = value.acMode === 'automatic' || (

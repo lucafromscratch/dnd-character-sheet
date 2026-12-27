@@ -20,6 +20,9 @@ import { applyEffects } from './effects.js'
 import { applyEffectPatch, applySavingThrowPatch, applySkillPatch } from './effectPatch.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
 import { inspectCharacterCatalog } from './characterCatalog.js'
+import { baseId } from './data/sourceIndex.js'
+import { dwarvenToughness, validHitDieRoll } from './hitDice.js'
+import { setMaxHitPoints } from './health.js'
 
 const maxHitDie = (classId) => Number(getClass(classId)?.hitDie.slice(1) ?? 0)
 const invalidSubclass = draft => draft.subclassId && getSubclass(draft.subclassId)?.classId !== draft.classId
@@ -34,12 +37,6 @@ const resolvedFeatBenefitEffects = (feat, selections, context, selectionState, o
   }, { onDiagnostic })
 }
 export const totalLevel = (character) => character.classes.reduce((sum, c) => sum + c.level, 0)
-
-const hpBonusPerLevel = (character) => {
-  let bonus = 0
-  if (character.features.some((f) => f.id?.endsWith('__dwarven_toughness'))) bonus += 1
-  return bonus
-}
 
 const ownedStatisticEffects = (features, onDiagnostic) => features.flatMap((feature) => {
   const feat = getFeat(feature.id)
@@ -101,13 +98,14 @@ export const multiclassOptions = (character, classes) =>
   }))
 
 /** PF guadagnati: media del dado (o tiro), Costituzione e bonus statici per livello. */
-export const hpGain = (character, classId, { method = 'average', roll = 1 } = {}) => {
+export const hpGain = (character, classId, { method = 'average', roll } = {}) => {
   const die = maxHitDie(classId)
   if (!die) return 0
-  const bonusPerLevel = hpBonusPerLevel(character) + hpStatisticBonusPerLevel(character.features)
+  const bonusPerLevel = dwarvenToughness(character.features) + hpStatisticBonusPerLevel(character.features)
   // il primo livello del primo personaggio dà sempre il massimo del dado
   if (character.classes.length === 0) return Math.max(1, die + abilityMod(character.abilities.con) + bonusPerLevel)
-  const base = method === 'roll' ? Math.min(die, Math.max(1, roll)) : Math.floor(die / 2) + 1
+  if (method === 'roll' && !validHitDieRoll(roll, die)) return null
+  const base = method === 'roll' ? roll : Math.floor(die / 2) + 1
   return Math.max(1, base + abilityMod(character.abilities.con) + bonusPerLevel)
 }
 
@@ -140,23 +138,37 @@ export const newFeatures = (character, draft) => {
  * Calcola la modifica da applicare alla scheda (da passare a updateCharacter).
  * `hp` è l'esito di hpGain; per un nuovo personaggio multiclasse il primo livello non dà il massimo del dado.
  */
-export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
+export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = false } = {}) {
   if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || inspectCharacterCatalog(character).blockLevelUp) return {}
+  const existing = character.classes.find(c => c.classId === draft.classId)
+  const characterLevelAfter = totalLevel(character) + 1
+  const firstClass = character.classes.length === 0
+  // La classe scelta o un'altra classe potrebbero essere state rimosse a bozza aperta.
+  if (draft.level !== (existing?.level ?? 0) + 1 || characterLevelAfter > 20 ||
+      (draft.knownCharacterLevel != null && draft.knownCharacterLevel !== characterLevelAfter) ||
+      Boolean(draft.multiclass) !== (!firstClass && !existing) ||
+      !Number.isSafeInteger(hp) || hp < 1) return {}
   const normalizeInput = (input) => normalizeEffectsInput(input, { onDiagnostic })
   const cls = getClass(draft.classId)
   const req = getRequirements(draft)
   const { resolveEffects } = draftProficiencies(draft, req.progression)
   const applyEffectsWithDiagnostics = (effects) => applyEffects(resolveEffects(effects), { onDiagnostic })
-  const existing = character.classes.find((c) => c.classId === draft.classId)
   const classSource = `class:${cls.id}`
 
   const classes = existing
-    ? character.classes.map((c) => (c.classId === cls.id ? { ...c, level: draft.level, subclassId: c.subclassId || draft.subclassId } : c))
+    ? character.classes.map((c) => (c === existing ? { ...c, level: draft.level, subclassId: c.subclassId || draft.subclassId } : c))
     : [...character.classes, { classId: cls.id, level: 1, subclassId: '' }]
-  const characterLevelAfter = totalLevel(character) + 1
-  const hitDice = existing
-    ? character.hitDice.map((d) => (d.classId === cls.id ? { ...d, total: d.total + 1, current: d.current + 1 } : d))
-    : [...character.hitDice, { classId: cls.id, die: cls.hitDie, total: 1, current: 1 }]
+  // Se manca il conteggio precedente, solo il nuovo dado è sicuramente disponibile.
+  // Il riposo lungo ripristinerà anche gli altri dadi della classe.
+  const hitDice = [...character.hitDice]
+  const index = hitDice.findIndex(d => baseId(d.classId) === baseId(cls.id))
+  const previous = hitDice[index]
+  const updatedDie = {
+    ...previous, classId: previous?.classId ?? draft.classId, die: previous?.die ?? cls.hitDie,
+    total: (previous?.total ?? existing?.level ?? 0) + 1, current: (previous?.current ?? 0) + 1,
+  }
+  if (index < 0) hitDice.push(updatedDie)
+  else hitDice[index] = updatedDie
 
   const gainedFeatures = newFeatures(character, draft)
   const features = [...character.features, ...gainedFeatures.map((f) => ({ id: f.id, name: f.name, source: f.source, level: f.level }))]
@@ -225,7 +237,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   }
   const levelsAfter = classes.reduce((sum, c) => sum + c.level, 0)
   const retroactive = (abilityMod(abilities.con) - abilityMod(character.abilities.con)) * levelsAfter
-  const maxHp = character.hp.max + hp - hpStatisticBonusPerLevel(character.features) + retroactive
+  const maxHp = (firstClass ? 0 : character.hp.max) + hp - hpStatisticBonusPerLevel(character.features) + retroactive
   const ownedStatisticPatch = applyEffectsWithDiagnostics(
     ownedStatisticEffects(character.features, onDiagnostic),
   ).patch.statistics
@@ -476,10 +488,11 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   }
   const ac = character.acMode === 'manual' ? character.ac : calculateCharacterArmorClass(updatedCharacterForArmor)
 
+  const startingHp = firstClass && !keepHp ? setMaxHitPoints(character, updatedStatistics.hp.max).hp : character.hp
   const result = {
     classes, hitDice, features, abilities,
     abilityChoices: [...(character.abilityChoices ?? []), ...abilityChoices(draft, req.asiLevels)],
-    hp: { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
+    hp: firstClass ? startingHp : { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
     ac,
     speed: updatedStatistics.speed,
     initiativeBonus: updatedStatistics.initiativeBonus,
@@ -494,13 +507,32 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic } = {}) {
   return Object.fromEntries(Object.keys(result).map(key => [key, updated[key]]))
 }
 
+// Per un privilegio condiviso (es. Stile di combattimento), le fonti e le
+// scelte seguono l'ordine di acquisizione, che può differire dall'ordine delle classi.
+function remainingChoices(character, ownedBy) {
+  const choices = { ...character.featureChoices }
+  const grants = [...character.features, ...character.classes.flatMap(c => getProgression(c)?.features ?? [])]
+  for (const [id, values] of Object.entries(choices)) {
+    const sources = [...new Set(grants
+      .filter(f => baseId(f.id) === baseId(id) && f.source && !f.custom && !f.customFeat)
+      .map(f => f.source))]
+    if (!sources.some(ownedBy)) continue
+    if (sources.every(ownedBy)) delete choices[id]
+    // Non perdere scelte di altre classi se una vecchia scheda è incompleta.
+    else if (values.length === sources.length) choices[id] = values.filter((_, i) => !ownedBy(sources[i]))
+  }
+  return choices
+}
+
 /** Rimuove una classe con i suoi dadi vita e privilegi. I PF massimi restano invariati: si correggono a mano. */
 export const removeClassPatch = (character, classId) => {
-  const ownedBy = (source) => source === `class:${classId}` || (source?.startsWith('subclass:') && getSubclass(source.slice(9))?.classId === classId)
+  const ownedBy = source => baseId(source) === 'class:' + baseId(classId) ||
+    (source?.startsWith('subclass:') && getSubclass(source.slice(9))?.classId === baseId(classId))
   return {
     classes: character.classes.filter((c) => c.classId !== classId),
-    hitDice: character.hitDice.filter((d) => d.classId !== classId),
+    hitDice: character.hitDice.filter((d) => baseId(d.classId) !== baseId(classId)),
     features: character.features.filter((f) => !ownedBy(f.source)),
+    featureChoices: remainingChoices(character, ownedBy),
     abilityChoices: (character.abilityChoices ?? []).filter(choice => choice.classId !== classId),
   }
 }

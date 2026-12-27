@@ -2,6 +2,7 @@ import { abilityMod } from './dndCalc.js'
 import { rechargeAfterRest } from './resources.js'
 import { concentrationAfterDamage } from './concentration.js'
 import { finishCombat } from './combatSupplies.js'
+import { hitDieSides, validHitDieRoll } from './hitDice.js'
 
 const freshSaves = () => ({ successes: 0, failures: 0 })
 
@@ -63,8 +64,7 @@ export function takeDamage(c, damage, critical = false) {
 
 export function spendHitDie(c, index, roll) {
   const die = c.hitDice[index]
-  const sides = Number(die?.die?.match(/\d+/)?.[0])
-  if (!sides || die.current <= 0 || !Number.isInteger(roll) || roll < 1 || roll > sides ||
+  if (!die || !(die.current > 0) || !validHitDieRoll(roll, hitDieSides(die.die)) ||
       c.hp.current >= c.hp.max || c.hp.current <= 0) return null
   const hitDice = [...c.hitDice]
   hitDice[index] = { ...die, current: die.current - 1 }
@@ -85,7 +85,7 @@ export function restPatch(c, type, recovery) {
   for (const level of Object.keys(slots)) slots[level] = { ...slots[level], used: 0 }
   return {
     ...ending, concentration: null, resources, spellcasting: { ...c.spellcasting, slots },
-    ...setHitPoints(c, c.hp.max),
+    ...setHitPoints({ ...c, hp: { ...c.hp, temp: 0 } }, c.hp.max),
     hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
     exhaustion: Math.max(0, c.exhaustion - 1),
     ...(c.ordeal && { ordeal: Math.max(0, c.ordeal - 1) }),
