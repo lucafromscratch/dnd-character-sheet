@@ -17,6 +17,14 @@ const timings = {
   special: ['ambush', 'commanding_presence', 'bait_and_switch', 'tactical_assessment'],
 }
 
+function maneuverId(key) {
+  return key === 'bait_and_switch' ? 'swap' : key === 'sweeping_attack' ? 'sweep' : key
+}
+
+export function validManeuver({ id, group }) {
+  return Object.hasOwn(timings, group) && timings[group].some(key => maneuverId(key) === id)
+}
+
 export function addManeuvers(c, add, dice, move, melee, relentless) {
   if (!dice) return
   const t = c.combat
@@ -28,7 +36,7 @@ export function addManeuvers(c, add, dice, move, melee, relentless) {
     for (const key of ids) {
       const rule = getRecord('maneuvers', choices.get(key))
       if (!rule) continue
-      const id = key === 'bait_and_switch' ? 'swap' : key === 'sweeping_attack' ? 'sweep' : key
+      const id = maneuverId(key)
       const row = {
         pool: dice.id, die: Number(dice.die.slice(1)), relentless: relentless && !t.relentless,
         reference: { type: 'rule', id: rule.id }, description: rule.description,

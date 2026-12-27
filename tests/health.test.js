@@ -46,6 +46,13 @@ describe('Punti ferita e tiri contro morte', () => {
     expect(resolveDeathSave(injured, 21)).toEqual({})
   })
 
+  it('i PF temporanei non annullano un fallimento quando si subiscono danni a zero PF', () => {
+    const c = { ...down(), hp: { current: 0, max: 10, temp: 6 }, ...stabilize() }
+    const hit = damage(c, 3, true)
+    expect(hit.hp.temp).toBe(3)
+    expect(hit.deathSaves).toEqual({ successes: 0, failures: 2 })
+  })
+
   it('conserva lo stato di morte, anche superando la soglia con un critico', () => {
     const injured = roll(down(), 1)
     const dead = damage(injured, 1, true)

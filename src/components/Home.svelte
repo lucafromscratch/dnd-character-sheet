@@ -30,7 +30,15 @@
         <img src="{import.meta.env.BASE_URL}grimoire.svg" width="36" height="36" alt="" />
         {$t('app.short')}
       </div>
-      <GlobalSettings />
+      <div class="shortcuts">
+        <a class="master join" href="#tavolo" aria-label={$t('live.join')} title={$t('live.join')}>
+          <RuleIcon type="network" size={20} /> <span>{$t('live.join')}</span>
+        </a>
+        <button class="master" on:click={() => dispatch('master')}>
+          <RuleIcon type="crown" size={20} /> {$t('master.title')}
+        </button>
+        <GlobalSettings />
+      </div>
     </div>
     <div class="heading">
       <svg class="crest" viewBox="0 0 280 60" aria-hidden="true" fill="none" stroke="currentColor">
@@ -111,6 +119,23 @@
   }
   .brand, .heading { color: #fffaf3; text-shadow: 0 2px 12px #130d3b99; }
   .brand { display: flex; align-items: center; gap: 10px; font: 700 21px/1.2 var(--font-title); }
+  .shortcuts, .master { display: flex; align-items: center; gap: 8px; }
+  .master { color: #ffe1a3; border: 1px solid #ffdc9688; background: #211747d9; padding: 8px 14px;
+    min-height: 42px; border-radius: var(--radius); cursor: pointer; font: 700 16px var(--font-title); }
+  .master:hover { background: #39246f; border-color: #ffe1a3; }
+  .join { color: white; text-decoration: none; border-color: #ffffff66; }
+  @media (max-width: 760px) {
+    .join { padding-inline: 10px; min-height: 46px; }
+    .join span { display: none; }
+  }
+  @media (max-width: 359px) {
+    .brand img { display: none; }
+    .shortcuts { gap: 4px; }
+  }
+  @media (max-width: 380px) {
+    .master { padding-inline: 8px; gap: 4px; }
+    .brand { gap: 4px; }
+  }
   .home-top :global(.settings-trigger) {
     background: rgb(25 18 58 / 68%);
     color: white;

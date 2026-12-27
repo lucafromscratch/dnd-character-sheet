@@ -49,8 +49,10 @@ export function takeDamage(c, damage, critical = false) {
   const remaining = damage - absorbed
   const hp = { ...c.hp, temp: c.hp.temp - absorbed, current: Math.max(0, c.hp.current - remaining) }
   const damagePatch = { hp, ...concentrationAfterDamage(c, damage, hp) }
-  if (!remaining) return damagePatch
-  if (remaining - c.hp.current >= c.hp.max) {
+  // Temporary HP absorb HP loss. At zero, the death save rule triggers
+  // on taking damage, even if the buffer covered the entire hit.
+  if (!remaining && c.hp.current > 0) return damagePatch
+  if ((c.hp.current ? remaining - c.hp.current : damage) >= c.hp.max) {
     return { ...damagePatch, deathSaves: { successes: 0, failures: 3, massive: true } }
   }
   if (c.hp.current > 0) return { ...damagePatch, deathSaves: freshSaves() }
@@ -86,5 +88,7 @@ export function restPatch(c, type, recovery) {
     ...setHitPoints(c, c.hp.max),
     hitDice: c.hitDice.map(die => ({ ...die, current: die.total })),
     exhaustion: Math.max(0, c.exhaustion - 1),
+    ...(c.ordeal && { ordeal: Math.max(0, c.ordeal - 1) }),
+    ...(c.drained && { drained: false }),
   }
 }

@@ -33,7 +33,7 @@ export function createCombatSession(character, updateCharacter) {
 
   function display(changes, remember = true) {
     view = { ...view, ...changes }
-    ui.set({ ...view, canUndo: !!history.length })
+    ui.set({ ...view, canUndo: !!history.length, undoMap: history.at(-1)?.map })
     if (!remember || !owner) return
     try {
       if (fighting) sessionStorage.setItem(key(owner), JSON.stringify(view))
@@ -76,7 +76,8 @@ export function createCombatSession(character, updateCharacter) {
     const change = combatChange(c, id, input)
     if (!change) return false
     if (c.combat && id !== 'finish') {
-      history = [...history.slice(-39), { ...change, panel: view.panel, spells: view.spells }]
+      const map = !!input?.map || ['paint', 'place', 'expandGrid', 'gridMove', 'loadGrid'].includes(id)
+      history = [...history.slice(-39), { ...change, map, panel: view.panel, spells: view.spells }]
     }
     updateCharacter(change.patch)
     const panel = id === 'end' ? 'reaction' : id === 'next' ? 'action' : view.panel

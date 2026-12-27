@@ -7,6 +7,8 @@
   import Modal from '../ui/Modal.svelte'
   import GroundPosition from '../ui/GroundPosition.svelte'
   import GroundDirection from '../ui/GroundDirection.svelte'
+  import { straightRoute } from '../../lib/battleGrid.js'
+  import { offset } from '../../lib/combatGround.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import { t, format } from '../../i18n/index.js'
   import { formatMod } from '../../lib/dndCalc.js'
@@ -25,11 +27,12 @@
   export let close
   export let initialWeapon = ''
   export let initialHand
+  export let aim = null
 
   const { id } = option
   const fixedWeapon = initialWeapon || (option.weapons?.length === 1 && !option.unarmed ? option.weapons[0].id : '')
   let weapon = fixedWeapon
-  let throwing = false
+  let throwing = aim?.mode === 'throw'
   let useBoth = false
   let chosenHand
   let landingFeet
@@ -50,8 +53,11 @@
   $: thrown = throwable && (!chosen.melee || throwing)
   $: twoHands = !!(chosen?.versatile && !thrown && useBoth)
   $: supply = thrown ? throwable : option.supply ?? chosen?.supply
+  $: swapOnMap = id === 'swap' && $character.combat?.grid
+  $: swapRoute = swapOnMap && straightRoute(swapOnMap, offset(5, direction), view.move)
   $: valid = (!option.weapons || chosen || (option.unarmed && weapon === 'unarmed'))
-    && (!thrown || landingFeet != null)
+    && (!swapOnMap || (swapRoute && swapRoute.cost <= view.move.remaining))
+    && (!thrown || aim || landingFeet != null)
     && (!die || (Number.isInteger(roll) && roll >= 1 && roll <= die))
     && (!option.potion || roll == null || (Number.isInteger(roll) && roll >= 4 && roll <= 10))
   let attackResult
@@ -64,7 +70,9 @@
   }
   function attackRoll() {
     const request = option.spell ? spellAttack($character, option.spell) : selectedAttack
-    openDice({ name: $t('turn.unarmed'), ...request, onResult: result => {
+    openDice({ name: $t('turn.unarmed'), ...request,
+      ...(aim && { longRange: aim.long, near: aim.feet <= 5 }),
+      onResult: result => {
       attackResult = result
       damageResult = null
     } })
@@ -97,6 +105,12 @@
 
 <Modal {title} on:close={close}>
   <div class="prompt">
+    {#if aim}
+      <strong class="supply">{$t('turn.map.target')} {aim.name} · {distance(aim.feet)}
+        · {$t(aim.mode === 'ranged' ? 'turn.map.ranged' : 'turn.' + aim.mode)}
+        {#if aim.long} · {$t('dice.longRange')}{/if}
+      </strong>
+    {/if}
     {#if preview}
       <p>{$t('dice.preview')}</p>
     {:else if hint !== 'turn.hints.' + id}
@@ -126,7 +140,7 @@
       {#if option.sentinel}<p>{$t('turn.stop')}</p>{/if}
     {/if}
     {#if throwable}
-      {#if chosen.melee}
+      {#if chosen.melee && !aim}
         <div class="pair">
           <button class="btn keep-label" class:selected={!thrown} aria-pressed={!thrown} on:click={() => throwing = false}>
             <RuleIcon type="sword" /> {$t('turn.melee')}
@@ -140,10 +154,17 @@
         <p>{$t('turn.throw')}{#if throwable.range} · {$t('attacks.range')} {formatDistance(throwable.range, $distanceUnit)}{/if}
           {#if throwable.bonus} · {$t('attacks.damage')} +{throwable.bonus}{/if}</p>
         {#if throwable.standalone}<p>{$t('turn.trackThrow')}</p>{/if}
-        {#if !preview}<GroundPosition bind:feet={landingFeet} bind:direction />{/if}
+        {#if aim}<p>{format($t('turn.map.lands'), { cell: aim.name })}</p>
+        {:else if !preview}<GroundPosition bind:feet={landingFeet} bind:direction />{/if}
       {/if}
     {/if}
-    {#if id === 'swap' && view.ground.length}<GroundDirection bind:direction movement />{/if}
+    {#if id === 'swap' && (swapOnMap || view.ground.length)}
+      <GroundDirection bind:direction movement />
+      {#if swapOnMap}
+        <p>{!swapRoute ? $t('turn.map.blocked') : swapRoute.cost > view.move.remaining
+          ? $t('turn.reasons.noMove') : format($t('turn.cost'), { distance: distance(swapRoute.cost) })}</p>
+      {/if}
+    {/if}
     {#if chosen?.held.length > 1 && !['light', 'nick'].includes(id)}
       <div class="pair">
         {#each chosen.held as side}

@@ -18,6 +18,10 @@
   import CombatEquipment from './CombatEquipment.svelte'
   import CombatHands from './CombatHands.svelte'
   import CombatGround from './CombatGround.svelte'
+  import CombatMap from '../popups/CombatMap.svelte'
+  import MapPicker from '../popups/MapPicker.svelte'
+  import { offset } from '../../lib/combatGround.js'
+  import { straightRoute } from '../../lib/battleGrid.js'
   import GroundDirection from '../ui/GroundDirection.svelte'
   import CombatActions from './CombatActions.svelte'
   import CombatPrompt from '../popups/CombatPrompt.svelte'
@@ -35,6 +39,8 @@
   export let onOpenHp
   export let onCheck
   let showLog = false
+  let showMap = false
+  let picking = false
   let tracker
   let prompt = null
   let weapon = ''
@@ -85,6 +91,12 @@
     if (['start', 'next', 'end'].includes(id) || (compact && !['move', 'approach', 'locate', 'terrain', 'correct', 'stand'].includes(id))) reveal()
   }
 
+  function startOnMap(grid) {
+    picking = false
+    apply('start', { grid })
+    showMap = true
+  }
+
   function undo() {
     if (session.undo() && compact) reveal()
   }
@@ -129,8 +141,13 @@
       <button class="btn keep-label" aria-haspopup="dialog" on:click={() => openDice({ kind: 'initiative' })}>
         <RuleIcon type="dice" /> {$t('combat.initiative')} {formatMod(getInitiative(c))}
       </button>
+      <button class="btn keep-label" aria-haspopup="dialog" on:click={() => picking = true}>
+        <RuleIcon type="map" size={17} /> {$t('master.start')}
+      </button>
       <button class="btn btn-accent" on:click={() => apply('start')}>{$t('turn.start')}</button>
+      <a class="btn keep-label join" href="#tavolo"><RuleIcon type="network" size={17} /> {$t('live.join')}</a>
     </div>
+    {#if picking}<MapPicker choose={startOnMap} close={() => picking = false} />{/if}
     {#if view.pools.action_surge && view.attacksPerAction > 1}
       <details class="surge">
         <summary>{$t('turn.names.action_surge')} · {format($t('turn.surgeTotal'), {
@@ -148,6 +165,9 @@
     {:else}
       <div class="top">
         <h2><RuleIcon type="class" /> {format($t('turn.number'), { n: turn.turn })}</h2>
+        <button class="btn keep-label" aria-haspopup="dialog" on:click={() => showMap = true}>
+          <RuleIcon type="map" size={16} /> {$t('turn.map.short')}
+        </button>
         <button class="btn keep-label" on:click={toggleView}><RuleIcon type="compact" size={16} /> {$t('turn.compactView')}</button>
         <button class="btn undo" disabled={!$session.canUndo} on:click={undo}>↶ {$t('combat.undo')}</button>
         <button class="btn btn-accent" on:click={advance}>{$t(turn.waiting ? 'turn.next' : 'turn.end')}</button>
@@ -166,6 +186,9 @@
     <Concentration {onCheck} />
     {#if compact}
       <div class="tools" role="group" aria-label={$t('turn.tools')}>
+        <button type="button" aria-haspopup="dialog" on:click={() => showMap = true}>
+          <RuleIcon type="map" size={16} /> {$t('turn.map.short')}
+        </button>
         {#each ['hands', 'conditions', 'special'] as key}
           <button type="button" aria-pressed={panel === key} aria-controls="turn-panel" on:click={() => navigate(key)}>
             <RuleIcon type={key === 'hands' ? 'gear' : key === 'conditions' ? 'flag' : 'gem'} size={16} />
@@ -210,10 +233,14 @@
         </div>
         {#if !turn.waiting}
           <div class="walk">
-            {#if view.ground.length}<GroundDirection bind:direction movement />{/if}
+            {#if turn.grid || view.ground.length}<GroundDirection bind:direction movement />{/if}
             {#each [5, 10] as n}
-              <button class="btn" disabled={move.remaining < n * move.rate} on:click={() => apply('move', { feet: n, direction })}>
+              {@const cost = turn.grid ? straightRoute(turn.grid, offset(n, direction), move)?.cost : n * move.rate}
+              <button class="btn" disabled={cost == null || move.remaining < cost}
+                title={cost == null ? $t('turn.map.blocked') : format($t('turn.cost'), { distance: distance(cost, $distanceUnit) })}
+                on:click={() => apply('move', { feet: n, direction })}>
                 +{distance(n, $distanceUnit)}
+                {#if cost > n * move.rate} · {format($t('turn.cost'), { distance: distance(cost, $distanceUnit) })}{/if}
               </button>
             {/each}
             <button class="btn" class:selected={turn.difficult} aria-pressed={turn.difficult} aria-label={$t('turn.difficult')} on:click={() => apply('terrain')}>{$t(compact ? 'turn.terrainShort' : 'turn.difficult')}</button>
@@ -269,6 +296,9 @@
       {/if}
       <button class="btn" on:click={finish}>{$t('turn.finish')}</button>
     </footer>
+    {#if showMap}
+      <CombatMap character={c} {view} {session} close={() => showMap = false} />
+    {/if}
     {#if showLog}
       <Modal title={$t('turn.log')} on:close={() => showLog = false}>
         {#if turn.log.length}
@@ -290,6 +320,7 @@
 </section>
 
 <style>
+  .join { text-decoration: none; }
   .tracker { container-type: inline-size; padding: 14px; margin-bottom: 12px; scroll-margin-top: 56px; overflow-wrap: anywhere; }
   .start { margin-bottom: 12px; }
   .tracker.compact { padding: 0 12px 12px; border-top: 0; }

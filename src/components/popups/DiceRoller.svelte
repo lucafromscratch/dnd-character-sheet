@@ -25,7 +25,7 @@
   let formula = editable ? suggestions[0] ?? (free ? '1d20' : '') : damage ? request.formula ?? '' : '1d20'
   let critical = !!request.critical
   let extra = ''
-  let answers = { target: {} }
+  let answers = { target: {}, near: !!request.near }
   let override = ''
   let force = false
   let manual = false

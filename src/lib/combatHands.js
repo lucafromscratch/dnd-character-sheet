@@ -1,5 +1,6 @@
 import { pickUpWeapon, putWeaponOnGround, thrownRecovery } from './combatSupplies.js'
 import { approachPlan, inReach } from './combatGround.js'
+import { gridPaths } from './battleGrid.js'
 
 export const handSides = ['right', 'left']
 export const handKey = (field, item) => field + '/' + item.id
@@ -16,7 +17,7 @@ export function resolveHands(items, saved) {
   if (saved) {
     for (const side of handSides) {
       if (hands[side]) continue
-      const row = weapons.find(r => r.key === saved[side])
+      const row = ready.find(r => (r.attack || r.heldObject) && r.key === saved[side])
       if (row && (row.item.qty ?? 1) > Object.values(hands).filter(key => key === row.key).length) {
         hands[side] = row.key
       }
@@ -68,12 +69,13 @@ export function addHandOptions(c, { items, hands, shield }, add, preview, move) 
     }
   }
   const ground = []
+  const paths = t.grid && t.thrownWeapons.length ? gridPaths(t.grid, move) : null
   for (const row of thrownRecovery(c)) {
     let first = true
     for (const source of row.sources) {
-      const location = { source, name: row.name, ...approachPlan(source, move) }
+      const location = { source, name: row.name, ...approachPlan(source, move, t.grid, paths) }
       ground.push(location)
-      if (!inReach(source)) continue
+      if (!inReach(source, t.grid)) continue
       const key = first ? row.ref : row.ref + '/' + source.groundId
       first = false
       location.pickupId = 'pickup/' + key
@@ -122,7 +124,7 @@ export function changeHand(c, t, view, row, input, entry) {
       ref: source.weaponRef })
     if (!result) return null
     t.thrownWeapons = result.thrownWeapons
-    if (t.strike?.hand === side && t.light.includes(t.strike.weapon) && t.strike.weapon === source.attack.id) {
+    if (source.attack && t.strike?.hand === side && t.light.includes(t.strike.weapon) && t.strike.weapon === source.attack.id) {
       t.thrownLight = [...new Set([...t.thrownLight, t.strike.weapon])]
     }
     entry.detail = (item.qty ?? 1) + ' → ' + ((item.qty ?? 1) - 1)

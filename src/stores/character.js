@@ -137,8 +137,28 @@ customLibrary.subscribe(next => {
   if (current) character.set(applyLibrary(current, next))
 })
 
-watchArchive(() => {
-  if (!get(character)) void refreshArchive()
+export function canSyncCharacter(id, expected) {
+  return get(character)?.meta.id !== id || (!pending && !failed && revision === expected)
+}
+
+export function publishTableChange({ row, previous }) {
+  if (get(character)?.meta.id === idOf(row) && canSyncCharacter(idOf(row), previous)) {
+    display({ ...get(character), ...row.sheet }, row.revision)
+  }
+  publish([row], [], true)
+}
+
+// A table can run in a second tab beside an open sheet. Only reload a
+// clean editor. Normal manual edits still follow the conflict workflow.
+watchArchive(async event => {
+  const current = get(character)
+  if (!current) return refreshArchive()
+  if (!event?.data?.table?.includes(current.meta.id) || pending || failed) return
+  await refreshArchive()
+  const row = get(archiveRows).find(r => idOf(r) === current.meta.id)
+  if (row && !row.trashedAt && current === get(character) && !pending && !failed) {
+    display({ ...current, ...row.sheet }, row.revision)
+  }
 })
 window.addEventListener('pagehide', rememberPending)
 window.addEventListener('beforeunload', event => {

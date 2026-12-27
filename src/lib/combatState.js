@@ -1,12 +1,13 @@
 import { normalizeAmmoSpent, normalizeThrownWeapons } from './combatSupplies.js'
 import { directions } from './combatGround.js'
+import { normalizeGrid, validCell } from './battleGrid.js'
 
 export const incapacitating = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious']
 
 // Supplies to recover belong to the encounter. Attack triggers reset each turn.
-export function newTurn(turn = 1, { ammoSpent = [], thrownWeapons = [] } = {}) {
+export function newTurn(turn = 1, { ammoSpent = [], thrownWeapons = [], grid = null } = {}) {
   return {
-    turn, ammoSpent, thrownWeapons, thrownLight: [], waiting: false, action: false, surge: false, surgeUsed: false,
+    turn, ammoSpent, thrownWeapons, grid, thrownLight: [], waiting: false, action: false, surge: false, surgeUsed: false,
     interactionUsed: false, pickedUpBefore: false, canPickUpAfter: false,
     bonus: false, reaction: false, ready: null, attacks: 0, light: [], nickSources: [], fired: [], extra: false,
     strike: null, canSweep: false, cleaved: false, relentless: false, evasive: 0,
@@ -22,6 +23,7 @@ export function normalizeCombat(data) {
   if (!valid(data?.turn) || !data.turn) return null
   const state = newTurn(data.turn, {
     ammoSpent: normalizeAmmoSpent(data.ammoSpent), thrownWeapons: normalizeThrownWeapons(data.thrownWeapons),
+    grid: normalizeGrid(data.grid),
   })
   for (const [key, value] of Object.entries(state)) {
     if (typeof value === 'boolean') state[key] = data[key] === true
@@ -36,6 +38,7 @@ export function normalizeCombat(data) {
     const { weapon, hit, maneuver, mastery, grantsNick } = data.strike
     state.strike = {
       weapon: short(weapon), hit: typeof hit === 'boolean' ? hit : null,
+      ...(state.grid && validCell(state.grid, data.strike.targetCell) && { targetCell: data.strike.targetCell }),
       ...(['right', 'left'].includes(data.strike.hand) && { hand: data.strike.hand }),
       thrown: data.strike.thrown === true,
       maneuver: maneuver === true, mastery: mastery === true, grantsNick: grantsNick === true,
@@ -70,7 +73,7 @@ export function movement(c) {
   const total = speed * (1 + turn.dashes)
   const remaining = Math.max(0, total - turn.spent)
   const rate = 1 + Number(turn.difficult) + Number(prone)
-  return { speed, total, remaining, rate, prone, stand: Math.floor(speed / 2) }
+  return { speed, total, remaining, rate, prone, difficult: turn.difficult, stand: Math.floor(speed / 2) }
 }
 
 // Keep temporary modifiers out of automatic AC, manual AC and level-ups.

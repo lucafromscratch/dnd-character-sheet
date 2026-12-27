@@ -59,11 +59,11 @@ export function watchArchive(onChange) {
   window.addEventListener('pageshow', onChange)
 }
 
-export function publish(rows, removed = []) {
+export function publish(rows, removed = [], fromTable = false) {
   generation++
   const changed = new Set([...removed, ...rows.map(idOf)])
   archiveRows.update(old => [...rows, ...old.filter(row => !changed.has(idOf(row)))].sort((a, b) => b.opened - a.opened))
-  channel?.postMessage([...changed])
+  channel?.postMessage(fromTable ? { table: [...changed] } : [...changed])
 }
 
 export function applyLibrary(value, library) {

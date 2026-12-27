@@ -50,6 +50,10 @@ export function combatEquipment(c) {
   for (const row of items) {
     row.shield = row.armor?.category === 'shields'
     if (row.shield || row.attack) row.key = handKey(row.field, row.item)
+    if (!row.key && !row.armor && Object.values(c.hands ?? {}).includes(handKey(row.field, row.item))) {
+      row.key = handKey(row.field, row.item)
+      row.heldObject = true
+    }
     if (!row.attack) continue
     const weapon = attackWeapon(row.attack)
     row.weaponRef = weapon?.id

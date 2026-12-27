@@ -100,7 +100,7 @@
     const current = c.hp.current - patch.hp.current
     let message = format($t('combat.currentDamageTaken'), { amount: current })
     if (temp) message = current ? format($t('combat.damageSplit'), { temp, current }) : format($t('combat.tempDamageAbsorbed'), { amount: temp })
-    if (c.hp.current === 0 && amount > temp) message = format($t('combat.deathSaveDamage'), { count: critical ? 2 : 1 })
+    if (c.hp.current === 0) message = format($t('combat.deathSaveDamage'), { count: critical ? 2 : 1 })
     apply(patch, message)
     checking = !!patch.concentration?.checks.length
   }

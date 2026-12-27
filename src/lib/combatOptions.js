@@ -142,8 +142,9 @@ export function combatOptions(c) {
     if (row.magic && t.action) row.reason = 'noMagic'
     if (row.cost === 'bonus' && t.bonus || row.cost === 'reaction' && t.reaction) row.reason = 'spent'
     if (t.waiting && row.group !== 'reaction' && !row.offTurn) row.reason = 'waiting'
+    if (c.drained && row.spell) row.reason = 'drained'
     if (disabled && row.timing !== 'setup') row.reason = 'incapacitated'
   }
-  return { options: rows, equipment: equipment.items, hands: equipment.hands, ground, move, pools,
+  return { options: rows, equipment: equipment.items, profiles: equipment.ready, weapons, hands: equipment.hands, ground, move, pools,
     actions, attacksPerAction, attackCount, disabled }
 }

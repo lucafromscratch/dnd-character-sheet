@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "tavolo": "node scripts/table.mjs",
     "test": "vitest run",
     "test:e2e": "node --test e2e/release.test.mjs",
     "pack:build": "node scripts/data-pack.mjs build",
@@ -21,6 +22,7 @@
     "pdf-lib": "^1.17.1",
     "svelte": "^5.59.1",
     "uuid": "^14.0.3",
+    "ws": "^8.23.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

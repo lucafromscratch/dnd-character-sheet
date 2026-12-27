@@ -1,7 +1,8 @@
 # Scheda personaggio 5E
 
 Scheda digitale compatibile con 5E, con creazione guidata, catalogo italiano SRD 5.2.1
-e pacchetti locali facoltativi. Svelte e Vite, senza backend. I personaggi restano nel browser.
+e pacchetti locali facoltativi. I personaggi restano nel browser. Il server Node.js
+è facoltativo e serve per il [tavolo in tempo reale](#tavolo-in-tempo-reale).
 
 Pensata prima di tutto per **telefono e tablet** (navigazione in basso, pulsanti grandi, finestre a scorrimento
 dal basso), con layout a barra laterale e colonne multiple su desktop.
@@ -16,6 +17,7 @@ npm run dev      # http://localhost:5173
 npm test         # suite pubblica sul catalogo SRD
 npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
+npm run tavolo   # dopo la build, app e WebSocket per la partita in LAN
 ```
 
 ## Uso offline
@@ -58,6 +60,8 @@ concorrenti, il ripristino del Diario, la CA dopo l’avanzamento e la stampa da
 Controlla anche il budget iniziale di 1,4 MB di JavaScript senza compressione sulla Home
 con SRD. Le prove offline coprono la riapertura a freddo, il turno compatto su telefono,
 il PDF, il recupero da un download incompleto e il passaggio a una nuova versione.
+Le prove del tavolo usano un Master e più avventurieri su HTTP/WS e HTTPS/WSS.
+Per il certificato temporaneo di test serve il comando `openssl`.
 
 GitHub Actions esegue i test pubblici, la build e le prove Chromium sulle pull request
 verso `main` e prima della pubblicazione. Solo `main` può pubblicare la build verificata.
@@ -330,6 +334,277 @@ Tocca una maestria per leggerne la regola. Per modificare l’addestramento apri
 **Gestisci attacchi** per aggiungere armi e modificare i valori dei tiri.
 Apri **Gestisci condizioni** per regolare anche l’esaurimento.
 
+### Master ed editor delle mappe
+
+Apri **Master** dalla schermata dei personaggi. Con **Nuova mappa** parti
+da una griglia vuota. Con **Importa immagine** crei una griglia in base
+alle proporzioni di un file PNG, JPEG o WebP fino a 12 MB. Se la libreria
+è vuota, puoi anche modificare l’esempio **Il guado**.
+
+1. In **Griglia** imposta da 5 a 55 righe e colonne, anche su mappe
+   rettangolari. Ogni casella misura 1,5 m (5 piedi). Riducendo le
+   dimensioni tagli il bordo inferiore e quello destro.
+2. In **Sfondo** puoi importare o sostituire l’immagine anche dopo aver
+   disegnato. Trascinala per allinearla alla griglia e regola scala,
+   posizione e opacità. **Adatta** mantiene le proporzioni originali.
+   **Estendi** fa coincidere i quattro bordi dell’immagine con la griglia.
+3. In **Disegna** scegli pennello, linea o rettangolo vuoto o pieno.
+   Trascina il dito o il mouse per disegnare. Puoi usare anche le frecce
+   e la barra spaziatrice per dipingere una casella alla volta. **Gomma**
+   cancella il terreno e gli ostacoli senza intaccare lo sfondo.
+4. Indica la **Partenza** su una casella percorribile. Con + e − regoli
+   lo zoom. Le quattro frecce spostano la vista ingrandita. Puoi annullare
+   e ripetere gli ultimi 40 interventi, anche con Ctrl/Cmd+Z e Maiusc+Ctrl/Cmd+Z.
+5. Dai un nome alla mappa e scegli **Salva mappa**. Dalla libreria puoi
+   riaprirla, duplicarla o eliminarla. Il browser comprime le immagini
+   sul dispositivo e conserva la libreria in locale, anche offline.
+   Il backup dei personaggi include la mappa dello scontro in corso
+   ma non l’intera libreria del Master.
+
+Le immagini sono uno sfondo. Disegna sopra gli ostacoli che devono avere
+effetto in gioco. Muri e porte chiuse bloccano movimento e attacchi.
+Acqua e terreno difficile costano un passo in più per casella. Le porte
+aperte, l’erba e la pietra hanno costo normale. **Pericolo** è un segnale
+visivo i cui effetti sono a discrezione del Master.
+
+Nella scheda scegli **Combattimento → Inizia con mappa**. Se lo scontro è
+già in corso, usa **Mappa → Modifica → Carica mappa**. Il personaggio
+parte dalla bandierina e conserva il movimento già speso e le posizioni
+relative delle armi a terra. Se un ostacolo coprirebbe un’arma, la
+sostituzione viene impedita. Lo scontro usa una copia indipendente,
+quindi puoi aprire porte o cambiare il terreno con **Modifica** e
+riutilizzare la mappa originale in futuro.
+
+### Mostri, partecipanti e iniziativa del Master
+
+1. In **Master → Mostri** trovi sette profili sintetici adattati
+   dall’[SRD 5.2.1](https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf).
+   Scegli **Personalizza** per salvarne una variante o **Nuovo mostro**
+   per inserire taglia, CA, PF, velocità, iniziativa, attacchi e note.
+   Per un attacco in mischia inserisci la stessa portata nei due campi di
+   gittata. Le distanze seguono l’unità impostata nelle preferenze.
+2. Scegli **Prepara scontro** su una mappa, oppure **Master → Scontri →
+   Nuovo scontro** per selezionare la mappa o una griglia vuota.
+   Con **Aggiungi partecipante** puoi scegliere una scheda locale,
+   inserire un avventuriero a mano o aggiungere alleati e mostri.
+   La scheda fornisce una copia di nome, PF, CA, velocità, taglia,
+   iniziativa, attacchi disponibili e relative scorte. Controlla questi
+   dati e il numero di attacchi per turno prima di confermare.
+3. Tocca una casella per posizionare la pedina selezionata. Le pedine
+   grandi occupano più caselle a partire dall’angolo superiore sinistro.
+   La bandiera della mappa è un riferimento per la partenza. Ogni
+   partecipante ha un numero visibile sia sulla mappa sia nell’elenco.
+4. Tocca il punteggio a sinistra del nome per inserire un totale o
+   tirare il d20. **Tira iniziativa** completa i risultati mancanti.
+   I mostri aggiunti insieme con **Quantità** condividono un tiro e
+   conservano PF e turni individuali. Le frecce risolvono i pareggi
+   secondo l’ordine concordato al tavolo. **Inizia combattimento**
+   attiva il primo partecipante nell’ordine così ottenuto.
+5. Seleziona una destinazione e conferma il movimento della pedina
+   attiva. **Correggi posizione** permette al Master di riposizionare
+   una pedina senza spendere movimento. Per usare un attacco del profilo
+   attivo seleziona la pedina bersaglio e premi **Attacca**. Il tiro
+   considera ostacoli, distanza e CA. Il Master verifica gli effetti
+   speciali e il numero di attacchi, poi conferma i danni. Può anche
+   assegnare danni o cure direttamente alla pedina selezionata.
+6. **Prossimo turno** ripristina il movimento e avanza il round al termine
+   dell’ordine. A 0 PF gli avventurieri morenti effettuano il tiro
+   contro morte in automatico. Mostri e alleati saltano il turno
+   salvo che il Master abbia abilitato i tiri anche per loro.
+   Puoi escludere o reinserire partecipanti e aggiungere rinforzi.
+   Un rinforzo con iniziativa superiore a quella di chi sta agendo entra
+   nel round successivo. **Annulla** ripristina fino a 40 modifiche
+   finché lo scontro resta aperto.
+
+Lo scontro si salva dopo ogni modifica. Riaprilo da **Master → Scontri →
+Riprendi**. **Concludi scontro** lo conserva per la consultazione. Mappe,
+mostri personali e scontri del Master sono locali al browser e restano
+separati dal backup delle schede. Quando aggiungi una scheda locale,
+**Sincronizza PF, risorse e scorte con la scheda personale** è attivo
+in partenza. Disattivalo se vuoi giocare con una copia indipendente.
+
+### Tavolo in tempo reale
+
+Per una partita **in LAN** esegui `npm ci`, `npm run build` e `npm run tavolo`
+sul computer del Master. Apri **http://localhost:8787** e lascia il server
+in esecuzione. Per una partita **online** usa un server raggiungibile in
+HTTPS con WebSocket. La [guida al tavolo](docs/tavolo.md) spiega come
+configurare la rete e come usare le schede già salvate su un altro indirizzo.
+
+1. In **Master → Scontri** prepara le pedine, poi scegli **Condividi →
+   Apri tavolo**. Seleziona un indirizzo raggiungibile dai giocatori e
+   invia a ciascuno il link relativo al suo avventuriero. Tieni aperto
+   lo scontro. Puoi controllare chi è collegato e cambiare un singolo link.
+2. Ogni giocatore apre il proprio link. Prima dell’inizio può selezionare
+   una scheda locale e scegliere **Proponi scheda**. Il Master controlla e
+   accetta il profilo. La pedina conserva numero, posizione e iniziativa.
+   Con la sincronizzazione attiva compare **Scheda sincronizzata** accanto
+   al nome della scheda che riceverà gli aggiornamenti.
+3. Il Master avvia lo scontro. Chi è di turno tocca una casella e conferma
+   il percorso oppure tocca una pedina e sceglie l’attacco. Il Master
+   convalida automaticamente le mosse nel suo browser. Tutti vedono
+   l’esito sulla mappa. **Fine turno** passa al prossimo partecipante.
+4. Il Master gestisce mostri e alleati, può correggere una posizione,
+   annullare una modifica o far avanzare il turno. **Interrompi**
+   chiude il tavolo e revoca gli inviti. Lo scontro resta salvato.
+
+In **Risorse e zaino** usa una pozione, spendi risorse di classe o registra
+uno slot. PF, scorte e munizioni si aggiornano nella scheda collegata dopo
+ogni conferma, anche quando il Master annulla una mossa. Leggi i
+[dettagli della sincronizzazione](docs/tavolo.md#schede-personali) per
+gestire più dispositivi e modifiche concorrenti.
+
+### Incantesimi, manovre e maestrie al tavolo
+
+Durante il tuo turno apri **Incantesimi e tecniche** sopra la mappa. Scegli
+una magia e lo slot, poi tocca una pedina, il centro dell’area o una
+direzione. Controlla l’anteprima, inclusi gli alleati, e premi **Lancia
+incantesimo**. Il Master calcola i tiri e condivide gli esiti con tutti.
+Le zone persistenti sono tratteggiate. Una stella indica una pedina con
+effetti attivi o in concentrazione.
+
+Dopo un attacco ritrovi nello stesso menu le tecniche compatibili con
+l’arma e l’esito. Seleziona un secondo bersaglio quando richiesto e premi
+**Applica tecnica**. Le manovre richiedono un pacchetto che le includa
+e le scelte del personaggio.
+
+In **Modifica → Tiri salvezza e incantesimi** il Master può configurare
+anche la magia di mostri e alleati. La [guida alle tecniche sulla
+mappa](docs/tavolo.md#magia-e-tecniche-sulla-mappa) descrive i 63 profili
+predefiniti, le regole personalizzabili e i casi da risolvere al tavolo.
+
+### Reazioni e difese al tavolo
+
+Se un avversario sta per uscire dalla tua portata, la mappa si ferma
+prima del passo. Scegli un attacco di opportunità o **Passa senza reagire**.
+Il movimento riprende dalla casella raggiunta. **Disimpegno** evita le
+normali opportunità. La reazione si rinnova all’inizio del tuo turno.
+Il Master può rispondere per una pedina o usare **Chiedi reazione**.
+
+In **Modifica → Resistenze, vulnerabilità e immunità** imposta le difese.
+Per assegnare danni manualmente scegli il tipo accanto alla quantità di PF
+e inserisci il valore prima delle difese. Il riepilogo mostra il calcolo.
+La [guida alle reazioni e alle difese](docs/tavolo.md#reazioni-e-difese)
+descrive le interruzioni, gli incantesimi e i limiti dell’automazione.
+
+### Soccorso a 0 PF al tavolo
+
+Una pedina con **!** è morente. All’inizio del suo turno il Master tira
+automaticamente il d20. Tutti vedono l’esito e i conteggi nell’ordine di
+iniziativa. Il **+** indica una creatura stabile, ancora a 0 PF.
+
+Nel tuo turno seleziona la pedina vicina per provare **Medicina**,
+usare il kit da guaritore, somministrare una pozione o usare Imposizione
+delle mani. Per le cure magiche e **Salvare i morenti** apri
+**Incantesimi e tecniche**. Le [regole di soccorso](docs/tavolo.md#soccorso-a-0-pf)
+spiegano costi, recupero, morte e correzioni del Master.
+
+### Ritorno in vita e oggetti a terra
+
+Prima di proporre la scheda, indica nello zaino il tipo e il valore dei
+componenti per il ritorno in vita. Sul tavolo controlla **Oggetti in mano**.
+Quando perdi conoscenza, il simbolo ◆ segna ciò che hai lasciato cadere.
+Puoi raccoglierlo nel tuo turno o recuperarlo alla fine dello scontro.
+
+Per riportare in vita un compagno scegli la magia in **Incantesimi e
+tecniche** e tocca la sua pedina. Il giocatore decide se tornare in vita.
+La [guida al ritorno in vita](docs/tavolo.md#ritorno-in-vita-e-oggetti-a-terra)
+descrive i cinque incantesimi, il passaggio del tempo e il recupero nello zaino.
+
+### Scambi al tavolo
+
+Nel tuo turno seleziona una pedina vicina e apri **Passa un oggetto**.
+Puoi offrire un’arma, un oggetto o una quantità di scorte. Il destinatario
+può accettare, rifiutare o proporre un oggetto in cambio. La conferma
+aggiorna le mani e gli zaini di entrambi.
+
+Da **Oggetti a terra** puoi impugnare anche l’arma di un’altra pedina.
+Il tavolo applica le tue competenze e usa le tue munizioni. Consulta la
+[guida agli scambi](docs/tavolo.md#scambiare-oggetti-e-usare-le-armi-altrui)
+per costi, restituzioni e sincronizzazione.
+
+### Scudi e armature al tavolo
+
+Apri **Scudi e armature** per vedere la CA prevista e i tempi.
+Per passare una protezione indossata scegli **Togli**, poi usa
+**Passa un oggetto**. Chi la riceve sceglie **Indossa** dal proprio
+zaino. Uno scudo impegna una mano e richiede un’azione Utilizzare.
+Le armature richiedono più round. Se tutti passano il turno, il Master
+può far avanzare il tempo con **Attendi il cambio di armatura**.
+La [guida alle armature](docs/tavolo.md#scudi-e-armature) descrive i
+tempi, l’addestramento e la sincronizzazione della CA.
+
+### Mappa di combattimento
+
+Apri **Combattimento → Inizia combattimento → Mappa**. Puoi usarla anche
+offline, sia nella vista compatta sia in quella completa. La griglia parte
+da 25 × 25 caselle, con il personaggio al centro in M13. Per scegliere
+un punto di partenza diverso, usa **Modifica → Posiziona** prima della
+prima modifica o del primo spostamento sulla mappa.
+
+1. In **Modifica** scegli **Muro**, **Difficile** o **Libero** e tocca le
+   caselle per disegnare o cancellare. **Estendi** aggiunge cinque caselle
+   su ogni lato, fino a 55 × 55. Le coordinate cambiano insieme ai margini.
+2. Torna a **Muovi**. In verde vedi le caselle raggiungibili, in giallo
+   quelle che richiedono uno Scatto disponibile e in rosso quelle troppo
+   lontane. Le croci indicano le zone isolate. Usa + e − per lo zoom e il
+   mirino per centrare il personaggio. Con la tastiera puoi spostare il
+   fuoco tra le caselle con le frecce e selezionarle con Invio.
+3. Tocca una destinazione per vedere il percorso numerato, il costo e il
+   movimento residuo. **Conferma movimento** percorre il tragitto. Se serve
+   **Scatta e muovi**, il pulsante indica quale azione spenderai. Annullando
+   l’anteprima non spendi nulla. Dopo la conferma, **Annulla** ripristina
+   insieme posizione, movimento e azione.
+
+Il percorso con il costo minore aggira i muri senza tagliarne gli angoli.
+Entrare in una casella tratteggiata costa un passo in più. Se hai attivato
+**Terreno difficile** per tutto il tratto, il costo aggiuntivo si applica
+una volta sola. La scheda tiene conto anche della condizione Prono.
+
+Le armi a terra con posizione nota sono segnate con un pugnale. Per le
+distanze fuori griglia l’icona indica la casella più vicina e **Armi sul
+campo** conserva la misura esatta. Dopo la prima modifica o mossa sulla
+mappa, anche **Raggiungi** e i passi manuali rispettano muri e terreno.
+I passi manuali procedono in linea retta. **Raggiungi** cerca invece una
+casella da cui sia possibile raccogliere l’arma.
+
+La mappa si salva nello scontro in corso e resta disponibile dopo la
+riapertura della scheda. Terminare lo scontro o riposare chiude anche la
+mappa.
+
+### Attaccare e raccogliere armi sulla mappa
+
+1. Tocca **Attacca** e la casella del bersaglio. Puoi anche selezionare
+   una casella in **Muovi** e passare ad **Attacca**. La linea blu mostra
+   il tiro diretto. Un muro attraversato o uno spigolo toccato dalla linea
+   tra i centri delle caselle blocca l’attacco. Il terreno difficile
+   influisce solo sul movimento.
+2. Scegli l’arma e il tipo di attacco. La scheda distingue mischia, lancio
+   e tiro, verifica la portata e mostra le opzioni per azione, azione bonus,
+   reazione e dopo l’attacco. Fuori turno puoi effettuare le reazioni
+   disponibili quando si verifica l’evento previsto al tavolo.
+3. Usa **Tiro per colpire** oppure segna l’esito del tiro al tavolo.
+   La scheda suggerisce le circostanze in base alla [gittata e alla distanza
+   del bersaglio](https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game#RangedAttacks).
+   Per un tiro da vicino controlla se il nemico ti vede e può agire. Puoi
+   correggere le circostanze prima del tiro. Per le armi personali senza
+   una gittata leggibile, verifica la distanza al tavolo.
+4. Conferma l’esito per aggiornare il turno, le mani e lo Zaino. Un lancio
+   deposita l’arma nella casella bersaglio anche se manchi. Per indicare
+   un’altra posizione tocca **Armi**, poi la matita accanto all’esemplare
+   da spostare e infine la casella corretta. Questa correzione non spende
+   movimento.
+
+Con **Armi** puoi impugnare, riporre o lasciar cadere un’arma ai tuoi
+piedi. Per recuperarne una, seleziona la casella col pugnale e apri
+**Armi**. Usa **Raggiungi** o **Avvicinati** se necessario. Quando sei a
+portata, scegli **Raccogli** oppure la mano dal suo menu. Se hai ancora
+un attacco puoi rilanciare l’arma nello stesso turno. Senza una casella
+selezionata, **Armi** mostra tutti gli esemplari sul campo.
+
+La mappa usa le caselle come bersagli. Il tavolo verifica le creature
+presenti, la copertura parziale, l’esito del tiro e i danni da applicare.
+
 ### Gestire il turno
 
 **Inizia combattimento** apre la vista compatta. Tocca **Azione**, **Bonus** o **Reazione**
@@ -392,8 +667,8 @@ Se restano attacchi, accanto alla spada vedi quanti puoi ancora effettuare. Le o
   ogni passo, anche diagonale, costa una casella su terreno normale.
   Per distanze fuori griglia la scheda arrotonda al piede superiore.
 - Con **Muoviti verso** scegli una delle otto direzioni per i passi manuali.
-  Ogni spostamento aggiorna tutte le distanze. Se ci sono ostacoli o il
-  terreno cambia, segna il percorso a tratti. Tocca il nome dell’arma per
+  Ogni spostamento aggiorna tutte le distanze. Senza mappa, segna il percorso
+  a tratti per aggirare gli ostacoli. Tocca il nome dell’arma per
   correggerne la posizione senza muoverti. Nei vecchi salvataggi usa
   **Indica posizione** prima di raccogliere l’arma. **Annulla** ripristina
   il movimento, le posizioni, le mani e lo Zaino.

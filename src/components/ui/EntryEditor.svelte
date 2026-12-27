@@ -130,6 +130,18 @@
             {/if}
           {/if}
         </div>
+        {#if !draft.armor && !shared}
+          <label>{$t('returning.component')}
+            <select bind:value={draft.revivalMaterial}>
+              <option value="">—</option>
+              <option value="diamond">{$t('returning.diamond')}</option>
+              <option value="oil">{$t('returning.oil')}</option>
+            </select>
+          </label>
+          {#if draft.revivalMaterial}
+            <label>{$t('returning.value')}<input type="number" min="1" required bind:value={draft.revivalValue}/></label>
+          {/if}
+        {/if}
       {:else if kind === 'attack'}
         <div class="fields">
           <label>{$t('attacks.damageDice')}<input required bind:value={draft.damageDice} placeholder="1d8" /></label>

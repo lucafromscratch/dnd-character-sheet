@@ -6,7 +6,7 @@ const MAX_BASE64_LENGTH = Math.ceil(MAX_ORIGINAL_BYTES / 3) * 4
 // The print frame is 180 × 202.5 pt. These pixel dimensions give 320 dpi.
 export const SHEET_PORTRAIT = { width: 800, height: 900 }
 
-function isRaster(value) {
+export function isRaster(value) {
   const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value)
   if (!match || match[2].length % 4 !== 0 || match[2].length > MAX_BASE64_LENGTH) return false
   const signature = { jpeg: '/9j/', png: 'iVBORw0KGgo', webp: 'UklGR' }

@@ -233,7 +233,7 @@ function restoreSupply(equipment, row, sources, left, equip = false) {
 
 export function pickUpWeapon(c, row) {
   const [source] = row.sources
-  if (!c.combat?.thrownWeapons?.includes(source) || !inReach(source) || !Number.isSafeInteger(row.current + 1)) return null
+  if (!c.combat?.thrownWeapons?.includes(source) || !inReach(source, c.combat.grid) || !Number.isSafeInteger(row.current + 1)) return null
   const equipment = [...c.equipment]
   const item = restoreSupply(equipment, row, [source], 1, true)
   // Only copies still on the battlefield can be recovered again.

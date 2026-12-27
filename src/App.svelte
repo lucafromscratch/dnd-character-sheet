@@ -13,6 +13,30 @@
   // Il modulo della scheda include anche la stampa sincrona da tastiera.
   let workspace
   let wizard
+  let master
+  let guest
+  let invite
+  function readInvite() {
+    if (/^#tavolo(?:=|$)/.test(window.location.hash) && !master && !wizard) {
+      invite = window.location.hash === '#tavolo' ? '' : window.location.href
+      guest = import('./components/master/PlayerTable.svelte')
+      window.scrollTo({ top: 0 })
+    } else guest = null
+  }
+  function leaveTable() {
+    guest = null
+    window.history.replaceState(null, '', location.pathname + location.search)
+    window.scrollTo({ top: 0 })
+  }
+  readInvite()
+  function openMaster() {
+    window.scrollTo({ top: 0 })
+    master = import('./components/master/Master.svelte')
+  }
+  function closeMaster() {
+    master = null
+    window.scrollTo({ top: 0 })
+  }
   const loadWorkspace = () => import('./CharacterWorkspace.svelte')
   $: if ($character && !workspace) workspace = loadWorkspace()
 
@@ -37,11 +61,34 @@
   }
 </script>
 
+<svelte:window on:hashchange={readInvite} />
 <main>
   {#if packageManager.problem}
     <p class="package-notice no-print" role="status">{$t(`dataPackages.${packageManager.problem}`)}</p>
   {/if}
-  {#if wizard}
+  {#if guest}
+    {#await guest}
+      <p class="host-message" role="status">{$t('live.connecting')}</p>
+    {:then module}
+      {#key invite}<svelte:component this={module.default} {invite} close={leaveTable} />{/key}
+    {:catch}
+      <p role="alert" class="host-message">{$t('live.offline')}
+        <button class="btn" on:click={leaveTable}>{$t('common.close')}</button>
+      </p>
+    {/await}
+  {:else if master}
+    {#await master}
+      <p role="status" class="host-message">{$t('master.loading')}</p>
+    {:then module}
+      <svelte:component this={module.default} close={closeMaster} />
+    {:catch}
+      <p role="alert" class="host-message">
+        {$t('master.loadError')}
+        <button class="btn" on:click={openMaster}>{$t('common.retry')}</button>
+        <button class="btn" on:click={closeMaster}>{$t('appSection.home')}</button>
+      </p>
+    {/await}
+  {:else if wizard}
     <div class="wizard-host">
       {#await wizard}
         <p role="status" class="host-message">{$t('home.wizardLoading')}</p>
@@ -56,7 +103,7 @@
       {/await}
     </div>
   {:else if !$character}
-    <Home on:startWizard={handleStartWizard} />
+    <Home on:startWizard={handleStartWizard} on:master={openMaster} />
   {:else}
     {#await workspace}
       <p role="status" class="host-message">{$t('home.sheetLoading')}</p>

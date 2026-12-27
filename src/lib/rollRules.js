@@ -3,6 +3,7 @@ import { getSpecies, getClass, getSubclass, getClassLevelValue, getWeapon } from
 import { abilityMod, getSkillMod, getSkillProfLevel, getSavingThrowMod, getInitiative,
   getSpellAttackBonus, getDamageBonus, getAttackBonus, proficiencyBonus, totalLevel } from './dndCalc.js'
 import { characterLabel } from './characterCatalog.js'
+import { armorTraining } from './armorClass.js'
 import { armorRecord } from './sheetEntries.js'
 import { incapacitating, movement } from './combatState.js'
 import { attackWeapon } from './attackDetails.js'
@@ -50,15 +51,16 @@ export function weaponRequest(attack, damage = false) {
   }
 }
 
+export function unarmedAttack(c, armored) {
+  const monk = !armored && c.classes.find(cl => baseId(cl.classId) === 'monk')
+  const ability = monk && c.abilities.dex > c.abilities.str ? 'dex' : 'str'
+  const mod = abilityMod(c.abilities[ability])
+  return { kind: 'attack', ability, bonus: mod + proficiencyBonus(totalLevel(c)), damageBonus: mod,
+    formula: monk && getClassLevelValue(monk.classId, monk.level, 'martialArts') || '1' }
+}
+
 export function attackInTurn(c, weapon, { id, mastery }, thrown, twoHands) {
-  if (!weapon) {
-    const monk = c.classes.find(cl => baseId(cl.classId) === 'monk')
-    const martial = monk && !c.equipment.some(item => item.equipped && armorRecord(item))
-    const ability = martial && c.abilities.dex > c.abilities.str ? 'dex' : 'str'
-    const mod = abilityMod(c.abilities[ability])
-    return { kind: 'attack', ability, bonus: mod + proficiencyBonus(totalLevel(c)), damageBonus: mod,
-      formula: martial && getClassLevelValue(monk.classId, monk.level, 'martialArts') || '1' }
-  }
+  if (!weapon) return unarmedAttack(c, c.equipment.some(item => item.equipped && item.qty !== 0 && armorRecord(item)))
   const bonus = mastery === 'cleave' ? weapon.cleaveDamage : ['light', 'nick'].includes(id) ? weapon.extraDamage : weapon.damage
   return {
     ...weaponRequest(weapon.profile), name: weapon.name, bonus: weapon.hit, ranged: !!thrown || !weapon.melee,
@@ -145,8 +147,11 @@ export function rollRules(c, request, answers = {}) {
   const poisonImmune = active.has('petrified') || has('circle_of_the_land__natures_ward')
 
   if (c.exhaustion > 0) effect('bonus', 'combat.exhaustion', '', -2 * c.exhaustion)
+  if (c.ordeal > 0) effect('bonus', 'returning.ordeal', '', -c.ordeal)
+  if (c.drained) effect('disadvantage', 'returning.drained')
+  const trainedArmor = physical && armor.length && armorTraining(c.classes, c.armorProficiencies)
   for (const item of armor) {
-    if (physical && item.category !== 'shields' && item.category && !c.armorProficiencies.includes(item.category))
+    if (physical && item.category !== 'shields' && item.category && !trainedArmor.includes(item.category))
       effect('disadvantage', 'dice.untrained')
     if (skill === 'stealth' && item.stealthDisadvantage) effect('disadvantage', item.name || 'dice.armor')
   }
@@ -233,8 +238,8 @@ export function rollRules(c, request, answers = {}) {
     if (request.heavy && c.abilities[request.ranged ? 'dex' : 'str'] < 13) effect('disadvantage', 'dice.heavy')
     if (request.rangedWeapon) feature('archery', '', 'bonus', 2)
     if (request.ranged && !(request.rangedWeapon && has('sharpshooter'))) {
-      effect('disadvantage', 'attacks.range', 'longRange')
-      if (!(request.crossbow && has('crossbow_expert'))) effect('disadvantage', 'attacks.range', 'closeRange')
+      effect('disadvantage', 'attacks.range', 'longRange', 0, !!request.longRange)
+      if (!(request.crossbow && has('crossbow_expert'))) effect('disadvantage', 'attacks.range', 'closeRange', 0, !!request.near)
     }
     if (kind === 'spellAttack' && !has('spell_sniper')) effect('disadvantage', 'attacks.range', 'closeSpell')
     if (ability === 'str') feature('reckless_attack', 'reckless')

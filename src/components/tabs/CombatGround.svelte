@@ -11,11 +11,13 @@
   export let turn
   export let apply
   export let select
+  export let relocate = null
   let editing
   let direction
   let feet
 
   function edit(location) {
+    if (relocate) return relocate(location)
     feet = location.distance ?? undefined
     direction = location.direction || 'n'
     editing = location
@@ -42,7 +44,7 @@
     {@const distance = item.distance == null ? $t('turn.ground.unknown') : formatDistance(item.distance, $distanceUnit)}
     {@const description = 'weapon-position-' + index}
     <div class="location">
-      <button class="edit" type="button" on:click={() => edit(item)}
+      <button class="edit" type="button" disabled={relocate && turn.waiting} on:click={() => edit(item)}
         aria-label={$t('turn.names.locate') + ' · ' + name} aria-describedby={description}>
         <span><strong>{name}{item.source.used > 1 ? ' ×' + item.source.used : ''}</strong>
           <small id={description}>{distance}{item.direction ? ' · ' + $t('turn.ground.' + item.direction) : ''}</small>
@@ -50,7 +52,7 @@
         <RuleIcon type="edit" size={14} />
       </button>
       {#if item.distance == null}
-        <button class="btn keep-label" on:click={() => edit(item)}>{$t('turn.ground.set')}</button>
+        <button class="btn keep-label" disabled={relocate && turn.waiting} on:click={() => edit(item)}>{$t('turn.ground.set')}</button>
       {:else if pickup}
         <button class="btn keep-label" aria-describedby={description} disabled={!!pickup.reason} on:click={() => select(pickup)}>
           <span>{$t('turn.names.pickup')} · {name}</span>
@@ -62,6 +64,7 @@
           <span>{$t(partial ? 'turn.names.approach' : 'turn.ground.reachWeapon')} · {name}</span>
           <small>
             {#if turn.waiting}{$t('turn.reasons.waiting')}
+            {:else if item.blocked}{$t('turn.map.' + item.blocked)}
             {:else if !item.feet}{$t('turn.reasons.noMove')}
             {:else}
               {format($t('turn.cost'), { distance: formatDistance(item.cost, $distanceUnit) })}
