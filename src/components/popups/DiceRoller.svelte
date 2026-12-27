@@ -5,7 +5,7 @@
   import { characterLabel } from '../../lib/characterCatalog.js'
   import { t } from '../../i18n/index.js'
   import { diceMotion } from '../../stores/dice.js'
-  import { dieSizes, rollDie, parseDice, prepareRoll, resolveRoll, validFaces } from '../../lib/dice.js'
+  import { dieSizes, rollDie, parseDice, prepareRoll, resolveRoll, validFaces, naturalCritical } from '../../lib/dice.js'
   import { formatMod } from '../../lib/dndCalc.js'
   import { bonusParts, extraDamage, rollRules, spellFormulae, targetConditions } from '../../lib/rollRules.js'
   import Modal from '../ui/Modal.svelte'
@@ -78,7 +78,7 @@
     }
     const scored = resolveRoll(plan, values)
     if (!scored) return
-    result = { ...scored, critical: critical || (rules.attack && scored.natural >= rules.criticalAt),
+    result = { ...scored, critical: critical || (rules.attack && naturalCritical(scored.natural, rules.criticalAt)),
       criticalOnHit: rules.criticalOnHit && scored.natural !== 1,
       survivor: rules.survivor && scored.natural >= 18 }
     $history = [{ ...result, owner: character.meta.id, title }, ...$history].slice(0, 30)

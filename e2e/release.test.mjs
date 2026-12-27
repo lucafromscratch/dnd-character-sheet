@@ -800,13 +800,19 @@ test('Tavolo LAN, due avventurieri isolati, movimento, attacchi, fine turno, ann
   await orin.getByText(/Invito scaduto/).waitFor()
 })
 
+const championArcher = {
+  abilities: { dex: 16 },
+  classes: [{ classId: 'fighter', level: 5, subclassId: 'champion' }],
+  featureChoices: { fighting_style: ['archery'] },
+}
+
 test('Tavolo aggiorna la scheda aperta, risorse, pozioni e frecce. Annulla e scollega senza doppi consumi', async t => {
   const { gm, dialog, client, first } = await sharedTable(t, false)
   const page = await client()
   const origin = new URL(first).origin
   await page.goto(origin)
   await upload(page, 'Importa scheda', {
-    name: 'Alba', hp: { current: 9, max: 22, temp: 1 }, classes: [{ classId: 'fighter', level: 5 }],
+    name: 'Alba', hp: { current: 9, max: 22, temp: 1 }, ...championArcher,
     weaponMasteries: ['shortbow'],
     features: [{ id: 'action_surge', name: 'Azione impetuosa' }, { id: 'extra_attack' }],
     equipment: [
@@ -861,7 +867,15 @@ test('Tavolo aggiorna la scheda aperta, risorse, pozioni e frecce. Annulla e sco
   await checkSave(2, 1, 1)
   await page.getByText(/Attacchi rimasti 4/).waitFor()
   await page.locator('[data-cell="53"]').click()
-  await page.locator('.weapon').filter({ hasText: 'Arco corto' }).click()
+  const bow = page.locator('.weapon').filter({ hasText: 'Arco corto' })
+  assert.match(await bow.innerText(), /\+8/)
+  // The GM rolls for the player. A 19 on the d20 and two sixes on the d6s.
+  await gm.evaluate(() => { window.savedRandom = Math.random; Math.random = () => 0.91 })
+  await bow.click()
+  const result = page.locator('.result').filter({ hasText: 'Alba →' })
+  assert.match(await result.innerText(), /Arco corto · 27/)
+  assert.match(await result.innerText(), /Critico · 15 PF/)
+  await gm.evaluate(() => { Math.random = window.savedRandom; delete window.savedRandom })
   await checkSave(1, 1, 1)
   await page.reload()
   await synced.waitFor()
@@ -1971,11 +1985,14 @@ test('sul telefono raggiunge il pugnale lanciato e lo raccoglie solo a portata',
   assert.match(await page.locator('.meter').innerText(), /1\.5 m/)
 })
 
-test('in combattimento un critico raddoppia i dadi e consuma una sola freccia alla conferma', async t => {
+for (const [label, fields, face, bonus] of [
+  ['un critico', { abilities: { dex: 16 } }, 20, 3],
+  ['il 19 del Campione con Tiro', championArcher, 19, 8],
+]) test(`in combattimento ${label} raddoppia i dadi e consuma una sola freccia alla conferma`, async t => {
   const { page, url } = await setup(t, mobile)
   await page.goto(url)
   await upload(page, 'Importa scheda', {
-    name: 'Arciere', abilities: { dex: 16 },
+    name: 'Arciere', ...fields,
     equipment: [
       { id: 'bow', name: 'Arco corto', ref: 'shortbow', qty: 1, equipped: true },
       { id: 'ammo', name: 'Frecce', ref: 'arrows', qty: 2 },
@@ -1984,9 +2001,10 @@ test('in combattimento un critico raddoppia i dadi e consuma una sola freccia al
   await button(page, 'Combatt.').click()
   await button(page, 'Inizia combattimento').click()
   const bow = page.locator('.strike').filter({ hasText: /Arco corto/i }).first()
+  assert.ok((await bow.innerText()).includes('+' + bonus))
   await bow.click()
   await button(page, 'Tiro per colpire').click()
-  await physicalRoll(page, [20], 23)
+  await physicalRoll(page, [face], face + bonus)
   await button(page, 'Usa risultato').click()
   await button(page, 'Colpito').click()
   await physicalRoll(page, [5, 6], 14)

@@ -257,7 +257,7 @@ export function resolveSpell(s, resume, random, decision) {
     if (rule.attack) {
       if (!hit) {
         const distance = target === caster ? 0 : encounterTarget(next, target.id)?.feet ?? Infinity
-        const attack = attackRoll(caster, target, { hit: spell.hit, damage: rule.dice }, distance, 'normal', random)
+        const attack = attackRoll(caster, target, { kind: 'spellAttack', hit: spell.hit, damage: rule.dice }, distance, 'normal', random)
         next = afterRoll(next, caster, target)
         hit = { total: attack.roll.total, natural: attack.roll.natural, hit: attack.hit, critical: attack.critical,
           damage: attack.damage?.total ?? 0, damageType: rule.damageType, melee: rule.range <= 5 }

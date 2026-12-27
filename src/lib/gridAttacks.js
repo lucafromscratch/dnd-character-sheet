@@ -4,6 +4,8 @@ import { distanceToFeet } from './distance.js'
 import { adjacent, gridDelta, square, validCell } from './battleGrid.js'
 import { gridDistance } from './combatGround.js'
 
+export const longRangePenalty = (attack, feet) => feet > attack.range && !attack.ignoreLongRange
+
 // Walk the ray between cell centers, comparing the next horizontal and
 // vertical boundary crossings as integers. On a corner use the same wall
 // check as movement. A projectile never follows a walking detour.

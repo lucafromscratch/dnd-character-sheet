@@ -7,6 +7,7 @@
   import { modes } from '../../lib/creatures.js'
   import { defense } from '../../lib/tableEffects.js'
   import { weaponReady } from '../../lib/tableGear.js'
+  import { longRangePenalty } from '../../lib/gridAttacks.js'
   import { damageOf } from '../../lib/tableDamage.js'
   import DamageInfo from './DamageInfo.svelte'
   import { activeOf, encounterTarget, rollAttack } from '../../lib/encounter.js'
@@ -24,7 +25,7 @@
   let amount
   $: attack = actor.attacks[index]
   $: far = line && line.feet > attack.long
-  $: mode = line && line.feet > attack.range ? 'disadvantage' : 'normal'
+  $: mode = line && longRangePenalty(attack, line.feet) ? 'disadvantage' : 'normal'
 
   function roll() {
     result = rollAttack(state, target.id, index, mode)

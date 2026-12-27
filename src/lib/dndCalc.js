@@ -1,4 +1,6 @@
-import { getClass, getSpecies, getSubclass } from './dataAccess.js'
+import { getWeapon } from './dataAccess.js'
+import { attackWeapon } from './attackDetails.js'
+import { archeryBonus, weaponTraits } from './rollGrants.js'
 
 export { getSpellcastingAbility, isCaster } from './spellcasting.js'
 
@@ -53,11 +55,19 @@ export const totalLevel = (character) =>
   (character.classes || []).reduce((sum, c) => sum + c.level, 0)
 
 /** Attack bonus: ability modifier + (proficiency bonus if proficient) + manual extra bonus. */
-export const getAttackBonus = (attack, character) => {
+export const baseAttackBonus = (attack, character) => {
   const abilityScore = character.abilities[attack.ability] ?? 10
   const mod = abilityMod(abilityScore)
   const pb = attack.proficient ? proficiencyBonus(totalLevel(character)) : 0
   return mod + pb + (attack.extraBonus || 0)
+}
+
+// The roller lists the style as a separate effect. Previews and exported
+// profiles include it in the displayed total, before situational modifiers.
+export function getAttackBonus(attack, character, traits = weaponTraits(character)) {
+  const weapon = attackWeapon(attack) ?? getWeapon(attack.baseWeaponId)
+  const base = baseAttackBonus(attack, character)
+  return base + archeryBonus(weapon?.kind === 'ranged', traits)
 }
 
 export const getDamageBonus = (attack, character) => {

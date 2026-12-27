@@ -2,6 +2,7 @@
 // the sheet or a package as code, and bound expansion before allocating dice.
 export const dieSizes = [4, 6, 8, 10, 12, 20, 100]
 export const rollDie = (sides, random = Math.random) => Math.floor(random() * sides) + 1
+export const naturalCritical = (natural, threshold = 20) => natural >= threshold
 
 export function parseDice(value) {
   const input = String(value ?? '').trim().toLowerCase().replaceAll('−', '-')

@@ -1,4 +1,5 @@
 import { activeOf, canPlace, encounterTarget, footprint, occupants } from './encounter.js'
+import { longRangePenalty } from './gridAttacks.js'
 import { addEffect, attackRoll, takeDamage, defense, has, incapacitated, pawn,
   savingThrow, speedOf, updatePawn } from './tableEffects.js'
 import { pay, push, reach } from './tableMagic.js'
@@ -112,7 +113,7 @@ export function technique(s, command, random, recordStrike) {
     if (!line || line.feet > a.long || !a.remaining && a.stock) return null
     const penalty = key === 'nick' ? a.extra : -Math.max(0, a.ability)
     const damage = a.damage + (penalty ? (penalty > 0 ? '+' : '') + penalty : '')
-    const result = attackRoll(actor, chosen, { ...a, damage }, line.feet, line.feet > a.range ? 'disadvantage' : 'normal', random)
+    const result = attackRoll(actor, chosen, { ...a, damage }, line.feet, longRangePenalty(a, line.feet) ? 'disadvantage' : 'normal', random)
     return recordStrike(next, { target: chosen.id, attack: move.attack, result, damage: result.damage?.total ?? 0, random, extra: key })
   }
   let die = 0

@@ -17,7 +17,7 @@
   import { getAttacksPerAttackAction } from '../../lib/resources.js'
   import { t, format, abilityName, locale, gameDataText } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
-  import { attackFromWeapon, isWeaponProficient, customWeaponFor } from '../../lib/characterBuilder.js'
+  import { attackFromWeapon, trainedWithWeapon, customWeaponFor } from '../../lib/characterBuilder.js'
   import ItemPicker from '../popups/ItemPicker.svelte'
   import Toggle from '../ui/Toggle.svelte'
   import AddActions from '../ui/AddActions.svelte'
@@ -45,7 +45,7 @@
       return
     }
     const weapon = getWeapon(item.id)
-    const proficient = c.weaponProficiencies.includes(weapon.category) || c.classes.some((e) => isWeaponProficient(e.classId, weapon))
+    const proficient = trainedWithWeapon(c, weapon)
     addArrayItem('attacks', attackFromWeapon(weapon, c.abilities, proficient))
   }
 

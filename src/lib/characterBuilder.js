@@ -25,7 +25,7 @@ import { get } from 'svelte/store'
 import { skillName, toolName, t } from '../i18n/index.js'
 import {
   ABILITY_IDS, finalScores, getProgression, featChoiceState, featChoiceSelections, selectedFeat,
-  abilityChoices, applyLibraryFeats, draftProficiencies, isWeaponProficient, getSpellRequirements,
+  abilityChoices, applyLibraryFeats, draftProficiencies, trainedWithWeapon, getSpellRequirements,
   getBackgroundSpellRequirements, applyAbilityEffects, speciesTraits,
 } from './creationDraft.js'
 
@@ -35,7 +35,7 @@ export {
   pointBuyCost, baseScores, backgroundBonuses, asiBonuses, finalScores, getProgression, takenSkills,
   featChoiceState, featChoiceSelections, selectedFeat, abilityChoices, hasValidFeatChoices,
   applyLibraryFeats, classSkillOptions, toolChoiceOptions, choiceToolId, draftProficiencies, draftTools,
-  masteryOptions, isWeaponProficient, getRequirements, eligibleGeneralFeats, getSpellRequirements,
+  masteryOptions, isWeaponProficient, trainedWithWeapon, getRequirements, eligibleGeneralFeats, getSpellRequirements,
   spellOptions, backgroundAlternatives, startingLanguages, chooseBackgroundFeat,
   getBackgroundSpellRequirements, skillConflicts, resetClassChoices, pruneDraft,
 } from './creationDraft.js'
@@ -85,8 +85,7 @@ export const attackFromWeapon = (weapon, scores, proficient, id = uuidv4()) => {
 export function customWeaponFor(character, model) {
   const base = getWeapon(model.baseWeaponId)
   if (!base) return fromCustomModel('weapons', model)
-  const proficient = character.weaponProficiencies.includes(base.category)
-    || character.classes.some(cl => isWeaponProficient(cl.classId, base))
+  const proficient = trainedWithWeapon(character, base)
   return fromCustomModel('weapons', model, attackFromWeapon(base, character.abilities, proficient))
 }
 
@@ -470,7 +469,11 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   const attackedWeapons = new Set()
   for (const item of inventory) {
     const weapon = item.ref ? getWeapon(item.ref) : null
-    if (weapon && !attackedWeapons.has(weapon.id)) { attackedWeapons.add(weapon.id); attacks.push(attackFromWeapon(weapon, scores, isWeaponProficient(cls.id, weapon))) }
+    if (weapon && !attackedWeapons.has(weapon.id)) {
+      attackedWeapons.add(weapon.id)
+      const proficient = trainedWithWeapon({ weaponProficiencies, classes: [{ classId: cls.id }] }, weapon)
+      attacks.push(attackFromWeapon(weapon, scores, proficient))
+    }
   }
 
   // incantesimi

@@ -103,13 +103,29 @@ La pubblicazione dei soli file statici non avvia il processo Node.
   disconnette la pedina e invalida il vecchio invito.
 - Il browser del Master ricontrolla turno, movimento residuo, percorso,
   ingombri, ostacoli, distanza, attacchi e scorte. Tira i dadi, applica
-  lo svantaggio a gittata lunga, verifica la CA e scala i danni prima dai
+  lo svantaggio a gittata lunga quando previsto, verifica la CA e scala i danni prima dai
   PF temporanei. **Annulla** ripristina insieme movimento o attacco e
   le risorse che ha consumato.
 - Il limite iniziale corrisponde agli attacchi di una normale azione
   Attacco. Il Master può modificarlo nella pedina.
   Senza profilo d’attacco l’avventuriero ha un colpo
   senz’armi base, +2 per colpire, 1 danno, portata 1,5 m.
+
+### Attacchi dalla scheda
+
+- Lo stile **Tiro** aggiunge +2 per colpire con un’arma a distanza, anche
+  se la estrai dallo zaino. Vale per un dardo. Un pugnale lanciato resta
+  un’arma da mischia. **Tiratore scelto** elimina lo svantaggio a gittata
+  lunga con le armi a distanza, restando entro la gittata massima.
+- Un’arma **Pesante** dà svantaggio sotto 13 in Forza per le armi da
+  mischia o sotto 13 in Destrezza per le armi a distanza.
+- Dal 3° livello da guerriero, il **Campione** mette a segno un critico
+  con 19 o 20 sul d20 per armi e colpi senz’armi. Dal 15° livello vale
+  anche il 18. Per gli attacchi con incantesimo la soglia resta 20.
+
+Le pedine salvate con una versione precedente conservano i loro valori.
+Se manca la soglia di critico, il tavolo usa 20. Prima di iniziare un
+nuovo combattimento, riproponi la scheda per aggiornare il profilo.
 
 ## Schede personali
 
@@ -273,6 +289,8 @@ Un’arma raccolta o accettata in mano compare tra gli attacchi. Per una
 scheda aggiornata il tavolo calcola tiro per colpire, danno e maestria
 in base a chi la impugna. Per le pedine manuali senza competenze e
 caratteristiche complete, il Master può verificare e correggere il profilo.
+Se hai scelto a mano caratteristica e competenza per un attacco, la tua
+pedina le conserva quando estrae l’arma. Chi la riceve usa le proprie.
 Gli archi usano le frecce di chi spara. Le munizioni si passano separatamente.
 Un kit conserva le cariche residue e una pozione ricevuta si può usare
 da **Risorse e zaino**.

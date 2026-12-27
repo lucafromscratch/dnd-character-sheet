@@ -1,7 +1,8 @@
 import { baseId } from './data/sourceIndex.js'
-import { getSpecies, getClass, getSubclass, getClassLevelValue, getWeapon } from './dataAccess.js'
+import { getClassLevelValue, getWeapon } from './dataAccess.js'
+import { archeryBonus, rollGrants, weaponConditions, weaponTraits } from './rollGrants.js'
 import { abilityMod, getSkillMod, getSkillProfLevel, getSavingThrowMod, getInitiative,
-  getSpellAttackBonus, getDamageBonus, getAttackBonus, proficiencyBonus, totalLevel } from './dndCalc.js'
+  getSpellAttackBonus, getDamageBonus, baseAttackBonus, proficiencyBonus, totalLevel } from './dndCalc.js'
 import { characterLabel } from './characterCatalog.js'
 import { armorTraining } from './armorClass.js'
 import { armorRecord } from './sheetEntries.js'
@@ -15,29 +16,6 @@ import { parseDice } from './dice.js'
 export const targetConditions = ['blinded', 'invisible', 'paralyzed', 'petrified', 'prone', 'restrained', 'stunned', 'unconscious']
 
 const ids = list => (list ?? []).filter(id => typeof id === 'string').map(baseId)
-
-// Resolve grants by ID, including source-qualified and older partial sheets.
-// Never infer a rule from the name or description of a personal feature.
-function grants(c) {
-  const known = new Map()
-  const add = id => {
-    if (typeof id === 'string') known.set(baseId(id), characterLabel(c, 'feature', id))
-  }
-  for (const trait of getSpecies(c.speciesId)?.traits ?? []) add(trait.id ?? trait)
-  for (const cl of c.classes) {
-    for (const record of [getClass(cl.classId), getSubclass(cl.subclassId)]) {
-      for (const row of record?.levels ?? []) if (row.level <= cl.level) row.features?.forEach(add)
-    }
-  }
-  for (const f of c.features) {
-    if (f.custom || f.customFeat || typeof f.id !== 'string') continue
-    known.set(baseId(f.id), f.name || characterLabel(c, 'feature', f.id))
-  }
-  for (const selection of Object.values(c.featureChoices)) {
-    if (Array.isArray(selection)) ids(selection).forEach(add)
-  }
-  return known
-}
 
 export function weaponRequest(attack, damage = false) {
   const record = attackWeapon(attack) ?? getWeapon(attack.baseWeaponId)
@@ -63,7 +41,7 @@ export function attackInTurn(c, weapon, { id, mastery }, thrown, twoHands) {
   if (!weapon) return unarmedAttack(c, c.equipment.some(item => item.equipped && item.qty !== 0 && armorRecord(item)))
   const bonus = mastery === 'cleave' ? weapon.cleaveDamage : ['light', 'nick'].includes(id) ? weapon.extraDamage : weapon.damage
   return {
-    ...weaponRequest(weapon.profile), name: weapon.name, bonus: weapon.hit, ranged: !!thrown || !weapon.melee,
+    ...weaponRequest(weapon.profile), name: weapon.name, bonus: baseAttackBonus(weapon.profile, c), ranged: !!thrown || !weapon.melee,
     formula: twoHands ? weapon.versatile : weapon.dice, versatile: null,
     damageBonus: bonus + (thrown ? weapon.throwing.bonus : 0),
   }
@@ -84,7 +62,7 @@ function rollBonus(c, request) {
     case 'save': return getSavingThrowMod(ability, c)
     case 'skill': return getSkillMod(skill, ability, c)
     case 'initiative': return getInitiative(c)
-    case 'attack': return bonus ?? getAttackBonus(attack, c)
+    case 'attack': return bonus ?? baseAttackBonus(attack, c)
     case 'spellAttack': return bonus ?? getSpellAttackBonus(c) ?? 0
     case 'damage': return request.damageBonus ?? (attack ? getDamageBonus(attack, c) : 0)
     default: return 0
@@ -127,7 +105,7 @@ export function rollRules(c, request, answers = {}) {
   const base = Number(rollBonus(c, request))
   if (!test) return { test, effects, base, bonus: base, mode: 'normal' }
 
-  const features = grants(c)
+  const features = rollGrants(c)
   const active = new Set(ids(c.conditions))
   const disabled = incapacitating.some(id => active.has(id)) || c.hp.current <= 0
   const armor = c.equipment.filter(item => item.equipped && (item.qty ?? 1) > 0).map(armorRecord).filter(Boolean)
@@ -137,7 +115,7 @@ export function rollRules(c, request, answers = {}) {
     effects.push({ type, name, question, amount, enabled })
   }
   const feature = (id, question, type = 'advantage', amount = 0, suggested) => {
-    if (has(id)) effect(type, features.get(id), question, amount, suggested)
+    if (has(id)) effect(type, features.label(id), question, amount, suggested)
   }
   const condition = (id, type = 'disadvantage', question) => {
     if (active.has(id)) effect(type, characterLabel(c, 'conditions', id), question)
@@ -221,7 +199,10 @@ export function rollRules(c, request, answers = {}) {
     feature('champion__survivor')
   }
   let criticalOnHit = false
+  let criticalAt = 20
   if (attack) {
+    const traits = weaponTraits(c, features)
+    if (kind === 'attack') criticalAt = traits.criticalAt
     for (const id of targetConditions) {
       // Unconscious includes Prone, which also matters at a distance.
       if (!answers.target?.[id] && !(id === 'prone' && answers.target?.unconscious)) continue
@@ -235,11 +216,13 @@ export function rollRules(c, request, answers = {}) {
     condition('charmed', 'blocked', 'charmer')
     condition('grappled', 'disadvantage', 'otherTarget')
     if (active.has('invisible')) effect('advantage', characterLabel(c, 'conditions', 'invisible'), 'unseen', 0, true)
-    if (request.heavy && c.abilities[request.ranged ? 'dex' : 'str'] < 13) effect('disadvantage', 'dice.heavy')
-    if (request.rangedWeapon) feature('archery', '', 'bonus', 2)
-    if (request.ranged && !(request.rangedWeapon && has('sharpshooter'))) {
+    const { heavyPenalty, ignoreLongRange } = weaponConditions(request.rangedWeapon, request.heavy, traits)
+    if (heavyPenalty) effect('disadvantage', 'dice.heavy')
+    const archery = archeryBonus(request.rangedWeapon, traits)
+    if (archery) feature('archery', '', 'bonus', archery)
+    if (request.ranged && !ignoreLongRange) {
       effect('disadvantage', 'attacks.range', 'longRange', 0, !!request.longRange)
-      if (!(request.crossbow && has('crossbow_expert'))) effect('disadvantage', 'attacks.range', 'closeRange', 0, !!request.near)
+      if (!(request.crossbow && traits.expert)) effect('disadvantage', 'attacks.range', 'closeRange', 0, !!request.near)
     }
     if (kind === 'spellAttack' && !has('spell_sniper')) effect('disadvantage', 'attacks.range', 'closeSpell')
     if (ability === 'str') feature('reckless_attack', 'reckless')
@@ -267,23 +250,22 @@ export function rollRules(c, request, answers = {}) {
   const disadvantage = includes('disadvantage')
   const mode = advantage === disadvantage ? 'normal' : advantage ? 'advantage' : 'disadvantage'
   const bonus = enabled.reduce((sum, e) => sum + (e.type === 'bonus' ? e.amount : 0), base)
-  const criticalAt = kind !== 'attack' ? 20 : has('champion__superior_critical') ? 18 : has('champion__improved_critical') ? 19 : 20
   return { test, effects, base, mode, bonus, criticalAt, criticalOnHit, attack, cancelled: advantage && disadvantage,
     blockReason: enabled.find(e => e.type === 'fail' || e.type === 'blocked')?.type,
     minimum: includes('minimum') ? 10 : 0,
-    survivor: death && has('champion__survivor'), luck: features.get('halfling__luck') }
+    survivor: death && has('champion__survivor'), luck: features.label('halfling__luck') }
 }
 
 export function extraDamage(c) {
   const options = []
-  const features = grants(c)
+  const features = rollGrants(c)
   const rogue = c.classes.find(cl => baseId(cl.classId) === 'rogue')
   const sneak = rogue && getClassLevelValue(rogue.classId, rogue.level, 'sneakAttack')
-  if (sneak && features.has('sneak_attack')) options.push({ name: features.get('sneak_attack'), formula: sneak })
+  if (sneak && features.has('sneak_attack')) options.push({ name: features.label('sneak_attack'), formula: sneak })
   const smite = c.spellcasting.spells.find(s => baseId(s.catalogId) === 'divine_smite')
   if (smite) options.push({ name: smite.name, formula: '2d8' })
   const superiority = getCharacterResourcePools(c).find(pool => baseId(pool.id) === 'battle_master__combat_superiority')
-  if (superiority?.die) options.push({ name: features.get('battle_master__combat_superiority'), formula: '1' + superiority.die })
+  if (superiority?.die) options.push({ name: features.label('battle_master__combat_superiority'), formula: '1' + superiority.die })
   const mark = c.spellcasting.spells.find(s => s.id === c.concentration?.id && baseId(s.catalogId) === 'hunters_mark')
   if (mark) options.push({ name: mark.name, formula: features.has('foe_slayer') ? '1d10' : '1d6' })
   return options

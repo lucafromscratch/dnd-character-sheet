@@ -1,5 +1,6 @@
 import { attackIcon, attackMastery, attackWeapon } from './attackDetails.js'
-import { attackFromWeapon, isWeaponProficient } from './characterBuilder.js'
+import { attackFromWeapon, trainedWithWeapon } from './characterBuilder.js'
+import { weaponTraits } from './rollGrants.js'
 import { getRecord, getWeapon, visibleId } from './dataAccess.js'
 import { armorRecord } from './sheetEntries.js'
 import { baseId } from './data/sourceIndex.js'
@@ -12,7 +13,7 @@ const catalogKey = id => id && visibleId('weapons', id)
 
 // Inventory is authoritative for linked attacks. Older catalog attacks share
 // one profile across all copies, whereas personal copies link to one item.
-export function combatEquipment(c) {
+export function combatEquipment(c, traits = weaponTraits(c)) {
   const items = c.equipment.map(item => ({
     field: 'equipment', item, equipped: !!item.equipped && (item.qty ?? 1) > 0, armor: armorRecord(item),
   }))
@@ -40,8 +41,7 @@ export function combatEquipment(c) {
     if (row.attack) continue
     const weapon = getWeapon(row.item.ref)
     if (!weapon) continue
-    const trained = c.weaponProficiencies.includes(weapon.category)
-      || c.classes.some(cl => isWeaponProficient(cl.classId, weapon))
+    const trained = trainedWithWeapon(c, weapon)
     const attack = attackFromWeapon(weapon, c.abilities, trained, 'gear/' + row.item.id)
     const matches = items.filter(other => !other.attack && catalogKey(other.item.ref) === catalogKey(weapon.id))
     for (const other of matches) other.attack = attack
@@ -69,7 +69,6 @@ export function combatEquipment(c) {
   const hands = resolveHands(items, c.hands)
   const shield = items.some(row => row.shield && row.sides.length)
   const free = handSides.some(side => !hands[side])
-  const expert = c.features.some(f => !f.custom && !f.customFeat && baseId(f.id) === 'crossbow_expert')
   const ready = []
   for (const { attack, matches } of profiles) {
     const weapon = attackWeapon(attack)
@@ -79,7 +78,7 @@ export function combatEquipment(c) {
     const crossbow = baseId(weapon?.id ?? attack.baseWeaponId)?.endsWith('_crossbow')
     const mastery = attackMastery(attack, c)
     const blocked = !free && held.length
-      ? twoHands ? 'twoHands' : ammunition && !(expert && crossbow) ? 'loadingHand' : ''
+      ? twoHands ? 'twoHands' : ammunition && !(traits.expert && crossbow) ? 'loadingHand' : ''
       : ''
     for (const row of matches) {
       row.icon = attackIcon(attack)
@@ -102,20 +101,19 @@ export function combatEquipment(c) {
   return { items, hands, shield, armor, ready }
 }
 
-export function attackChoices(c, equipment, styles) {
-  const hasStyle = styles.has('two_weapon_fighting')
+export function attackChoices(c, equipment, traits) {
   return equipment.ready.map(({ attack: a, weapon, mastery, qty, sourceId, source, lightStillOut,
     held, matches, free, blocked, twoHands, versatile, crossbow }) => {
     const damage = getDamageBonus(a, c)
     const mod = abilityMod(c.abilities[a.ability] ?? 10)
     const reduced = damage - Math.max(0, mod)
-    const throwing = thrownSupply(a, weapon, source, qty, styles)
+    const throwing = thrownSupply(a, weapon, source, qty, traits)
     const drawThrow = !held.length && free && !!throwing
     const throws = {}
     if (throwing) {
       for (const side of held) {
         const row = matches.find(row => row.sides.includes(side))
-        throws[side] = row === source ? throwing : thrownSupply(a, weapon, row, qty, styles)
+        throws[side] = row === source ? throwing : thrownSupply(a, weapon, row, qty, traits)
       }
     }
     return {
@@ -123,9 +121,9 @@ export function attackChoices(c, equipment, styles) {
       held, drawThrow, blocked, twoHands, versatile, crossbow, throwing, throws,
       supply: weaponSupply(c.equipment, weapon?.id ?? a.baseWeaponId ?? a.weaponId),
       loading: weapon ? weapon.properties.some(p => p.id === 'loading') : /\b(ricarica|loading)\b/i.test(a.properties),
-      hit: getAttackBonus(a, c), damage, damageType: a.damageType, mod,
+      hit: getAttackBonus(a, c, traits), damage, damageType: a.damageType, mod,
       reference: a.weaponId ? { type: 'weapon', id: a.weaponId } : a.customRef && customReference('weapons', a.customRef),
-      extraDamage: hasStyle ? damage : reduced, cleaveDamage: reduced,
+      extraDamage: traits.dual ? damage : reduced, cleaveDamage: reduced,
       melee: !drawThrow && (weapon ?? getWeapon(a.baseWeaponId))?.kind !== 'ranged',
       light: matches[0].light,
       nick: baseId(mastery?.id) === 'nick',

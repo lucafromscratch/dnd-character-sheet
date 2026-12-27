@@ -6,6 +6,7 @@ import { ammoIds, weaponSpec, weaponTraining } from './tableWeapon.js'
 import { armorProfile } from './armorClass.js'
 import { armorSpec } from './tableArmor.js'
 import { findItem } from './dataAccess.js'
+import { abilityMod, getAttackBonus } from './dndCalc.js'
 
 // Only indexes leave the owner. Never use a backpack ID as a wire key.
 export function gearProfile(c, view, weapons, sources) {
@@ -21,6 +22,12 @@ export function gearProfile(c, view, weapons, sources) {
     const ammo = ammoIds.includes(baseId(item.ref))
     const match = row.equipped && row.attack && weapons.find(w => w.matches.includes(row))
     const spec = row.attack && weaponSpec(row)
+    // Keep an edited attack with its owner, outside the transferable spec.
+    const personal = spec && !row.equipped && c.attacks.includes(row.attack) && {
+      hit: getAttackBonus(row.attack, c, view.traits),
+      mod: abilityMod(c.abilities[row.attack.ability] ?? 10),
+      physical: !row.attack.ability || ['str', 'dex'].includes(row.attack.ability),
+    }
     const ref = item.ref ?? row.weaponRef
     const catalog = findItem(ref)
     const index = c.equipment.indexOf(item)
@@ -29,16 +36,17 @@ export function gearProfile(c, view, weapons, sources) {
     const entry = { name: (item.name || row.attack?.name || catalog?.name || item.ref || '—').slice(0, 150).trim() || '—',
       kind: row.shield ? 'shield' : row.armor ? 'armor' : ammo ? 'ammo' : row.attack ? 'weapon' : 'object', qty: item.qty ?? 1,
       weight: item.weight ?? catalog?.weight ?? 0, ...((catalog || ammo) && { ref }), ...(spec && { spec }),
+      ...(personal && { personal }),
       ...(row.armor ? { armor: armorSpec(row.armor) } : !row.equipped && { packed: true }),
       ...(match && { weapon: match.weapon, support: !!row.twoHands || !!row.ammunition &&
-        !(match.crossbow && c.features.some(f => !f.custom && !f.customFeat && baseId(f.id) === 'crossbow_expert')) }),
+        !(match.crossbow && view.traits.expert) }),
       ...(counter >= 0 && { counter }) }
     if (worn == null && row.equipped && row.armor && !row.shield) worn = load.length
     for (const side of handSides) if (view.hands[side] === key) grip[side] = load.length
     sources.load.push({ key, index, ...(field === 'attacks' && { standalone: item.id, ref: row.weaponRef }) })
     load.push(entry)
   }
-  return { load, grip, worn, armorProfile: armorProfile(c), handling: weaponTraining(c) }
+  return { load, grip, worn, armorProfile: armorProfile(c), handling: weaponTraining(c, view.traits) }
 }
 
 export function carried(p, slot) {

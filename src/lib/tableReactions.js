@@ -2,7 +2,7 @@ import { untrained } from './tableArmor.js'
 import { targetLine } from './gridAttacks.js'
 import { addEffect, defense, has, incapacitated, pawn, savingThrow, takeDamage, updatePawn } from './tableEffects.js'
 import { physical } from './tableDamage.js'
-import { prepareRoll, resolveRoll, rollDie } from './dice.js'
+import { naturalCritical, prepareRoll, resolveRoll, rollDie } from './dice.js'
 import { side } from './creatures.js'
 import { weaponReady } from './tableGear.js'
 
@@ -225,7 +225,7 @@ export function chooseReaction(s, id, index, random, ignored = [], cancelled = f
 }
 
 export function defended(target, hit, decision) {
-  if (decision?.key === 'shield' && hit.natural !== 20 && hit.total < defense(target)) {
+  if (decision?.key === 'shield' && !naturalCritical(hit.natural, hit.criticalAt) && hit.total < defense(target)) {
     return { hit: false, damage: 0 }
   }
   return { hit: true, damage: Math.max(0, hit.damage - (decision?.reduce ?? 0)) }

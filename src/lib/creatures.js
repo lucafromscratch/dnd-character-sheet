@@ -1,5 +1,6 @@
 import { prepareRoll } from './dice.js'
 import { attackInTurn, rollRules, unarmedAttack } from './rollRules.js'
+import { weaponConditions } from './rollGrants.js'
 import { combatOptions } from './combatOptions.js'
 import { weaponRange } from './gridAttacks.js'
 import { getSpecies } from './dataAccess.js'
@@ -69,7 +70,7 @@ export function fromSheet(c, translate = key => key, sources = {}) {
     const range = weaponRange(w, thrown)
     if (!range) return
     const request = attackInTurn(c, w, action, thrown, false)
-    const { hit, damage } = strike(request)
+    const { damage } = strike(request)
     if (!prepareRoll({ formula: damage, critical: true })) return
     const name = w ? w.name + (thrown ? ' · ' + translate('turn.throw') : '') : translate('turn.unarmed')
     const ammo = w?.supply
@@ -81,7 +82,8 @@ export function fromSheet(c, translate = key => key, sources = {}) {
       sources.stocks.push({ key, source: w.sourceId, standalone: !!stock.standalone, ref: stock.ref })
     }
     if (w && !weapons.has(w.sourceId)) weapons.set(w.sourceId, weapons.size)
-    attacks.push({ name, hit, damage, range: range.normal, long: range.max,
+    attacks.push({ name, hit: w?.hit ?? request.bonus, damage, range: range.normal, long: range.max,
+      ...weaponConditions(request.rangedWeapon, request.heavy, view.traits),
       ...(!w && monk && { unarmed: { bare: strike(unarmedAttack(c, false)), armored: strike(unarmedAttack(c, true)) } }),
       ...(request.ability && !['str', 'dex'].includes(request.ability) && { physical: false }),
       damageType: w ? normalizeType(w.damageType) : 'bludgeoning', melee: !w || (!thrown && !!w.melee),

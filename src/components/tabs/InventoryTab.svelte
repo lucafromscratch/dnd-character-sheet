@@ -17,7 +17,7 @@
   import EntryEditor from '../ui/EntryEditor.svelte'
   import RuleLink from '../ui/RuleLink.svelte'
   import { getWeapon } from '../../lib/dataAccess.js'
-  import { attackFromWeapon, isWeaponProficient, customWeaponFor, inventoryItem } from '../../lib/characterBuilder.js'
+  import { attackFromWeapon, trainedWithWeapon, customWeaponFor, inventoryItem } from '../../lib/characterBuilder.js'
   import { itemReference, personalWeaponPatch, fromCustomModel, removeEquipmentPatch } from '../../lib/sheetEntries.js'
   import { revealEntry } from '../ui/revealEntry.js'
 
@@ -101,7 +101,7 @@
     const linked = c.attacks.find(attack => attack.equipmentId === item.id && attack.custom)
     const weapon = copy && getWeapon(item.ref)
     if (weapon) {
-      const proficient = c.weaponProficiencies.includes(weapon.category) || c.classes.some(cl => isWeaponProficient(cl.classId, weapon))
+      const proficient = trainedWithWeapon(c, weapon)
       editor = { kind: 'attack', entry: attackFromWeapon(weapon, c.abilities, proficient), gear: item, copy: true }
     } else if (linked) {
       editor = { kind: 'attack', entry: linked, gear: item }

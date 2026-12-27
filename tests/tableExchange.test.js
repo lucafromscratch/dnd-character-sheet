@@ -48,6 +48,26 @@ beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Oggetti di un altro partecipante', () => {
+  it('ricalcola Tiro e competenza per chi riceve un arco senza salvarli come bonus dell’arma', async () => {
+    const a = hero('A', [gear('shortbow', 1, false)], {
+      attacks: [{ id: 'my-bow', weaponId: 'shortbow', name: 'Arco', ability: 'int',
+        proficient: false, extraBonus: 1, damageDice: '1d6', damageType: 'perforante' }],
+    })
+    const b = hero('B', [gear('arrows', 4, false)], {
+      abilities: { ...defaultCharacter().abilities, dex: 16 },
+      classes: [{ classId: 'fighter', level: 5, subclassId: 'champion' }],
+      featureChoices: { fighting_style: ['archery'] },
+    })
+    const s = await setup(a, b)
+    const done = reply(give(s, 'a', 'b', 0, null), 'b', 1)
+    const bow = p => p.attacks.find(a => a.stock === 'arrows')
+    expect(bow(pawn(done, 'b'))).toMatchObject({ hit: 9, damage: '1d6+3' })
+    await sync(done)
+    const saved = await read(b)
+    expect(saved.attacks[0]).toMatchObject({ extraBonus: 1, ability: 'dex', proficient: true })
+    expect(bow(fromSheet(saved)).hit).toBe(9)
+  })
+
   it('raccoglie lontano dal proprietario, usa la propria competenza e maestria, rilancia e restituisce alla pila originale', async () => {
     const a = hero('A', [gear('dagger')], { abilities: { ...defaultCharacter().abilities, str: 16, dex: 8 } })
     const b = hero('B', [], { abilities: { ...defaultCharacter().abilities, str: 10, dex: 18 }, weaponMasteries: ['dagger'] })

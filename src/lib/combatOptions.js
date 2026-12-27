@@ -6,6 +6,7 @@ import { getAttacksPerAttackAction, getCharacterResourcePools, getSpent } from '
 import { getSpellSlotTotals } from './spellcasting.js'
 import { movement, newTurn, incapacitating } from './combatState.js'
 import { addHandOptions } from './combatHands.js'
+import { rollGrants, weaponTraits } from './rollGrants.js'
 
 export { superiority }
 
@@ -55,9 +56,10 @@ export function combatOptions(c) {
     [p.id, { ...p, remaining: Math.max(0, p.total - getSpent(c, p.id)) }]))
   const features = new Map(c.features.filter(f => !f.custom && !f.customFeat).map(f => [baseId(f.id), f]))
   const known = id => features.has(id)
-  const choices = new Set(Object.values(c.featureChoices).flat().filter(id => typeof id === 'string').map(baseId))
-  const equipment = combatEquipment(c)
-  const weapons = attackChoices(c, equipment, choices)
+  const grants = rollGrants(c)
+  const traits = weaponTraits(c, grants)
+  const equipment = combatEquipment(c, traits)
+  const weapons = attackChoices(c, equipment, traits)
   // Keep the last shot available to its mastery even after using the last arrow.
   const usable = weapons.filter(w => (w.held.length || w.drawThrow) && !w.blocked && w.qty > 0 && w.supply?.remaining !== 0)
   const melee = usable.filter(w => w.melee)
@@ -73,7 +75,7 @@ export function combatOptions(c) {
     rows.push({ id, group, reference, ...extra })
   }
   addMasteries(c, add, weapons.filter(w => t.strike?.thrown || (w.held.length && !w.blocked)), known('tactical_master'))
-  const loaded = w => !w.loading || (w.crossbow && known('crossbow_expert')) ||
+  const loaded = w => !w.loading || (w.crossbow && traits.expert) ||
     !t.attacks || t.fired.filter(id => id === w.sourceId).length < w.qty
   add('attack', 'action', {
     weapons: usable.filter(loaded), reloading: usable.filter(w => !loaded(w)).map(w => w.name),
@@ -119,7 +121,7 @@ export function combatOptions(c) {
   const opportunity = { sentinel, weapons: melee, unarmed: true }
   add('opportunity', 'reaction', opportunity)
   if (sentinel) add('guardian', 'reaction', { ...opportunity, reference: { type: 'feat', id: features.get('sentinel').id } })
-  if (choices.has('protection')) {
+  if (grants.has('protection')) {
     add('protection', 'reaction', { reason: equipment.shield ? '' : 'noShield', reference: { type: 'feat', id: 'protection' } })
   }
   for (const f of c.features) {
@@ -146,5 +148,5 @@ export function combatOptions(c) {
     if (disabled && row.timing !== 'setup') row.reason = 'incapacitated'
   }
   return { options: rows, equipment: equipment.items, profiles: equipment.ready, weapons, hands: equipment.hands, ground, move, pools,
-    actions, attacksPerAction, attackCount, disabled }
+    actions, attacksPerAction, attackCount, disabled, traits }
 }

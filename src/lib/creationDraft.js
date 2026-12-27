@@ -373,6 +373,11 @@ export const isWeaponProficient = (classId, weapon) => {
   return false
 }
 
+export function trainedWithWeapon(c, weapon) {
+  return c.weaponProficiencies.includes(weapon.category) || c.weaponProficiencies.includes(weapon.id)
+    || c.classes.some(cl => isWeaponProficient(cl.classId, weapon))
+}
+
 /** Quanto serve scegliere per ogni parte della classe. */
 export const getRequirements = (draft) => {
   const progression = getProgression(draft)

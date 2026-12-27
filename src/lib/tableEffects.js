@@ -1,4 +1,4 @@
-import { prepareRoll, resolveRoll, rollDie } from './dice.js'
+import { naturalCritical, prepareRoll, resolveRoll, rollDie } from './dice.js'
 import { concentrationDC } from './concentration.js'
 import { conditionImmune, damageParts } from './tableDamage.js'
 import { incapacitating } from './combatState.js'
@@ -80,7 +80,7 @@ export function attackRoll(actor, victim, attack, feet, mode, random) {
     (has(actor, 'invisible') && !has(actor, 'lit') && !has(actor, 'glow')) ||
     victim.effects?.some(e => e.key === 'distracted' && e.source !== actor.id) ||
     (has(victim, 'prone') && feet <= 5)
-  const disadvantage = actor.drained || (attack.physical !== false && untrained(actor)) || mode === 'disadvantage' ||
+  const disadvantage = actor.drained || attack.heavyPenalty || (attack.physical !== false && untrained(actor)) || mode === 'disadvantage' ||
     ['prone', 'restrained', 'sap', 'frightened', 'poisoned', 'blinded'].some(k => has(actor, k)) ||
     (has(victim, 'invisible') && !has(victim, 'lit') && !has(victim, 'glow')) ||
     actor.effects?.some(e => e.key === 'goaded' && e.source !== victim.id) || (has(victim, 'prone') && feet > 5)
@@ -89,8 +89,9 @@ export function attackRoll(actor, victim, attack, feet, mode, random) {
   const adjustment = modifier(actor, random)
   roll.total += adjustment
   if (adjustment) roll.calculation += (adjustment > 0 ? ' + ' : ' − ') + Math.abs(adjustment)
-  const hit = roll.natural === 20 || (roll.natural !== 1 && roll.total >= defense(victim))
-  const critical = hit && (roll.natural === 20 || ((has(victim, 'paralyzed') || has(victim, 'unconscious')) && feet <= 5))
+  const automatic = naturalCritical(roll.natural, attack.kind === 'spellAttack' ? 20 : actor.handling?.criticalAt)
+  const hit = automatic || (roll.natural !== 1 && roll.total >= defense(victim))
+  const critical = automatic || (hit && (has(victim, 'paralyzed') || has(victim, 'unconscious')) && feet <= 5)
   const extra = (victim.effects ?? []).find(e => e.key === 'feint' && e.source === actor.id)
   const damage = hit && resolveRoll(prepareRoll({ formula: attack.damage,
     bonus: extra?.amount ?? 0, critical, damage: true }), null, random)

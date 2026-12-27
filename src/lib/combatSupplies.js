@@ -2,6 +2,7 @@ import { v4 as uuid } from 'uuid'
 import { getRecord, getWeapon } from './dataAccess.js'
 import { baseId } from './data/sourceIndex.js'
 import { inReach, positionOf } from './combatGround.js'
+import { thrownDamageBonus } from './rollGrants.js'
 
 // Use catalog IDs, never a translated property description or a personal name.
 const ammunition = new Map([
@@ -47,7 +48,7 @@ export function weaponSupply(equipment, weaponId) {
   }
 }
 
-export function thrownSupply(attack, weapon, source, remaining, styles) {
+export function thrownSupply(attack, weapon, source, remaining, traits) {
   if (!source) return
   const property = thrownProperty(weapon ?? getWeapon(attack.baseWeaponId))
   if (!property && (weapon || !/\b(lancio|thrown)\b/i.test(attack.properties))) return
@@ -55,7 +56,7 @@ export function thrownSupply(attack, weapon, source, remaining, styles) {
   return {
     item: source.item, remaining, standalone: source.field === 'attacks', ref: weapon?.id,
     range: range ? range[1] + ' m / ' + range[2] + ' m' : attack.range,
-    bonus: styles.has('thrown_weapon_fighting') ? 2 : 0,
+    bonus: thrownDamageBonus(traits),
   }
 }
 

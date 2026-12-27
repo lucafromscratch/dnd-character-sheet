@@ -18,6 +18,7 @@ import { carried, held, spendShot, throwWeapon, weaponReady } from './tableGear.
 import { ammoIds, handlingSchema, weaponSchema } from './tableWeapon.js'
 import { baseId } from './data/sourceIndex.js'
 import { answerSpirit, revivals } from './tableRevival.js'
+import { longRangePenalty } from './gridAttacks.js'
 export { actionsFor, attacksLeft }
 
 // This is the entire sheet transfer format. Strip IDs, portraits, personal
@@ -41,6 +42,7 @@ const profileSchema = z.object({
   load: z.array(z.object({ name, kind: z.enum(['weapon', 'shield', 'armor', 'object', 'ammo']), armor: armorSchema.optional(),
     ref: z.string().max(150).optional(), weight: z.number().nonnegative().optional(),
     packed: z.boolean().optional(), spec: weaponSchema.optional(),
+    personal: z.object({ hit: bonus, mod: bonus, physical: z.boolean() }).optional(),
     qty: z.number().int().nonnegative(), weapon: slot.optional(), counter: slot.optional(),
     support: z.boolean().optional() })).max(128).optional(),
   medicine: bonus.default(0), deathSaves: saveSchema.default({ successes: 0, failures: 0 }),
@@ -83,6 +85,7 @@ const profileSchema = z.object({
     ability: bonus.optional(), dc: bonus.optional(), extra: bonus.optional(), melee: z.boolean().optional(),
     damageType: z.enum(['', ...damageTypes]).optional(),
     light: z.boolean().optional(), pair: z.boolean().optional(), physical: z.boolean().optional(),
+    ignoreLongRange: z.boolean().optional(), heavyPenalty: z.boolean().optional(),
     unarmed: z.object({ bare: strike, armored: strike }).optional(),
   })).max(32),
 })
@@ -172,7 +175,7 @@ export function attackStatus(s, target, attack) {
   const line = encounterTarget(s, target)
   if (!line) return 'blocked'
   if (line.feet > attack.long) return 'far'
-  return line.feet > attack.range ? 'long' : 'normal'
+  return longRangePenalty(attack, line.feet) ? 'long' : 'normal'
 }
 
 // Called only in the Master browser. The relay binds id to the invitation.
@@ -226,7 +229,8 @@ export function recordStrike(s, { target, attack, result, damage, random = Math.
   if (!weaponReady(actor, weapon)) return null
   const event = { type: 'strike', id: actor.id, target, attack, extra, reaction, damage,
     hit: result.hit, critical: result.critical, total: result.roll.total, mode: result.roll.mode,
-    natural: result.roll.natural, melee: isMelee(weapon), damageType: actor.attacks.length ? weapon.damageType : 'bludgeoning' }
+    natural: result.roll.natural, criticalAt: actor.handling?.criticalAt,
+    melee: isMelee(weapon), damageType: actor.attacks.length ? weapon.damageType : 'bludgeoning' }
   const base = reaction ? s : { ...s, lastPower: null, checks: [] }
   const paused = event.hit && interruptHit(base, actor, victim, event, event)
   return paused || finishStrike(base, event, null, random)
