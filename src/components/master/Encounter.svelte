@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { onDestroy, tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
@@ -346,7 +347,7 @@
           <Defenses p={selected}/>
           {#if !state.finished && !state.interrupt}
             <div class="row">
-              <input aria-label={$t('encounter.amount')} type="number" min="1" max="99999" bind:value={amount} />
+              <input use:wholePoints aria-label={$t('encounter.amount')} type="number" min="1" max="99999" bind:value={amount} />
               {#if life === 'dead'}
                 <button class="btn" disabled={busy || !integer(amount, 1, selected.maxHp)} on:click={revive}>{$t('combat.revive')}</button>
               {:else}

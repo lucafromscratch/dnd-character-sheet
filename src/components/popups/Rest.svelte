@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { createEventDispatcher } from 'svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { t, format } from '../../i18n/index.js'
@@ -71,7 +72,7 @@
       {#if selected}
         <form on:submit|preventDefault={spend}>
           <label>{format($t('combat.hitDieModalTitle'), { die: selected.die })}
-            <input type="number" min="1" max={hitDieSides(selected.die)} required bind:value={roll} />
+            <input use:wholePoints={'roll'} type="number" min="1" max={hitDieSides(selected.die)} required bind:value={roll} />
           </label>
           <div class="modal-actions">
             <button type="button" class="btn" on:click={() => { dieIndex = -1; roll = undefined }}>{$t('common.cancel')}</button>

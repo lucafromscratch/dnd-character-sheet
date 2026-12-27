@@ -308,6 +308,10 @@ o in Combattimento per tirarla. La matita apre la modifica del valore.
 
 ## Punti ferita e combattimento
 
+I PF, i danni e le cure sono sempre interi. Per esempio, 5 danni dimezzati
+diventano 2. Se incolli un importo come 2,5, la scheda usa 2. Per i dadi
+devi inserire un risultato intero valido.
+
 Tocca la **barra dei PF**, anche quella compatta che compare scorrendo la scheda.
 Inserisci la quantità e scegli **Danni**, **Cura** o **Imposta PF temp.**. I danni consumano
 prima i PF temporanei. **Correggi PF attuali** imposta direttamente il valore indicato.

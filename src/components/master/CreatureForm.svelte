@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import Modal from '../ui/Modal.svelte'
   import SpellEditor from './SpellEditor.svelte'
   import Defenses from './Defenses.svelte'
@@ -152,13 +153,13 @@
         </select>
       </label>
       <label>{$t('encounter.ac')}<input type="number" min="0" max="99" bind:value={p.ac} required /></label>
-      <label>{$t('encounter.maxHp')}<input type="number" min="1" max="99999" value={p.maxHp}
+      <label>{$t('encounter.maxHp')}<input use:wholePoints type="number" min="1" max="99999" value={p.maxHp}
         on:input={e => maximum(e.currentTarget.valueAsNumber)} required /></label>
       <label>{$t('encounter.speed')} ({$distanceUnit})<input type="number" step="any" min="0"
         value={feetToDistanceNumber(p.speed, $distanceUnit)} on:change={e => p.speed = feet(e.currentTarget.value)} required /></label>
       {#if !template}
-        <label>{$t('encounter.hp')}<input type="number" min="0" max={p.maxHp} required bind:value={p.hp} /></label>
-        <label>{$t('encounter.temp')}<input type="number" min="0" max="99999" required bind:value={p.temp} /></label>
+        <label>{$t('encounter.hp')}<input use:wholePoints type="number" min="0" max={p.maxHp} required bind:value={p.hp} /></label>
+        <label>{$t('encounter.temp')}<input use:wholePoints type="number" min="0" max="99999" required bind:value={p.temp} /></label>
         {#if adding && p.team === 'monster'}
           <label>{$t('encounter.quantity')}<input type="number" min="1" max="50" required bind:value={count} /></label>
         {/if}

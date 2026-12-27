@@ -2140,3 +2140,27 @@ test('riposo su telefono, un dado numerico importato si può spendere e i PF tem
   await page.reload()
   assert.equal(await hp.innerText(), '6 / 6')
 })
+
+test('i PF restano interi digitando o incollando decimali e il danno corretto persiste', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', { name: 'Lia', hp: { current: 10, max: 10, temp: 0 } })
+  await page.locator('.hp-row .hp-block').click()
+  const amount = page.locator('#hp-amount')
+  for (const text of ['2,5', '2.5']) {
+    await amount.clear()
+    await amount.pressSequentially(text)
+    assert.equal(await amount.inputValue(), '2')
+  }
+  await amount.evaluate(input => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', '3,9')
+    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  assert.equal(await amount.inputValue(), '3')
+  await page.locator('.hp-actions .loss').click()
+  await page.locator('.hp-row .hp-text').filter({ hasText: '7 / 10' }).waitFor()
+  await saved(page)
+  await page.reload()
+  assert.equal(await page.locator('.hp-row .hp-text').innerText(), '7 / 10')
+})

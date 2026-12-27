@@ -15,7 +15,8 @@ export function lifeState(c) {
 }
 
 export function setHitPoints(c, value) {
-  const current = Math.max(0, Math.min(c.hp.max, value))
+  if (!Number.isFinite(value)) return {}
+  const current = Math.max(0, Math.min(c.hp.max, Math.floor(value)))
   return {
     hp: { ...c.hp, current },
     ...(!current && c.concentration && { concentration: null }),
@@ -25,6 +26,8 @@ export function setHitPoints(c, value) {
 
 // Correcting a maximum keeps the damage already taken and never revives a character.
 export function setMaxHitPoints(c, max) {
+  if (!Number.isFinite(max)) return {}
+  max = Math.floor(max)
   if (!Number.isSafeInteger(max) || max < 1) return {}
   const current = c.hp.current > 0 ? Math.max(1, max - (c.hp.max - c.hp.current)) : 0
   return { hp: { ...c.hp, max, current: Math.min(max, current) } }
@@ -45,7 +48,9 @@ export function resolveDeathSave(c, roll, total = roll, survivor = false) {
 }
 
 export function takeDamage(c, damage, critical = false) {
-  if (!Number.isInteger(damage) || damage <= 0 || lifeState(c) === 'dead') return {}
+  if (!Number.isFinite(damage)) return {}
+  damage = Math.floor(damage)
+  if (damage <= 0 || lifeState(c) === 'dead') return {}
   const absorbed = Math.min(c.hp.temp, damage)
   const remaining = damage - absorbed
   const hp = { ...c.hp, temp: c.hp.temp - absorbed, current: Math.max(0, c.hp.current - remaining) }

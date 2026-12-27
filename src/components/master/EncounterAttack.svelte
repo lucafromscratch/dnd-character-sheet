@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import Modal from '../ui/Modal.svelte'
   import { t } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
@@ -65,7 +66,7 @@
             {result.critical ? $t('encounter.critical') : result.hit ? $t('turn.hit') : $t('turn.miss')}</strong>
           {#if result.hit}
             <small>{$t('dice.damage')} · {result.damage.calculation} = {result.damage.total}</small>
-            <label>{$t('encounter.applyAmount')}<input type="number" min="0" max="99999" bind:value={amount} /></label>
+            <label>{$t('encounter.applyAmount')}<input use:wholePoints type="number" min="0" max="99999" bind:value={amount} /></label>
             {#if attack.damageType && Number.isInteger(amount)}
               <DamageInfo details={damageOf(target, amount, attack.damageType).details}/>
             {/if}

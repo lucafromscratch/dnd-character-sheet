@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from '../ui/wholePoints.js'
   import { customLibrary } from '../../stores/customLibrary.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { createEventDispatcher, onMount } from 'svelte'
@@ -105,7 +106,7 @@
               on:change={(e) => hpMethod = e.detail} />
             {#if hpMethod === 'roll'}
               <label class="roll"><span>{format($t('levelUp.hpRollValue'), { die: dieSize })}</span>
-                <input type="number" inputmode="numeric" min="1" max={dieSize} step="1" required
+                <input use:wholePoints={'roll'} type="number" inputmode="numeric" min="1" max={dieSize} step="1" required
                   aria-invalid={gain == null} bind:value={roll} /></label>
               {#if gain == null}
                 <p class="missing" role="status">{format($t('levelUp.invalidRoll'), { die: dieSize })}</p>

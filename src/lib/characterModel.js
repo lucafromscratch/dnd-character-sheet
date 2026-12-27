@@ -104,6 +104,11 @@ export function normalizeCharacter(value) {
   // Old sheets offered one editable total. Avoid adding Dexterity twice to a saved adjustment.
   merged.initiativeAddDex = value.initiativeAddDex ?? (Number(merged.initiativeBonus) === 0)
   merged.hp = { ...defaults.hp, ...(value.hp || {}) }
+  // Le schede precedenti potevano contenere PF frazionari dopo un avanzamento.
+  for (const key of ['max', 'current', 'temp']) {
+    const points = merged.hp[key]
+    if (Number.isFinite(points)) merged.hp[key] = Math.max(key === 'max' ? 1 : 0, Math.floor(points))
+  }
   merged.currency = { ...defaults.currency, ...(value.currency || {}) }
   merged.deathSaves = { ...defaults.deathSaves, ...(value.deathSaves || {}) }
   merged.spellcasting = { ...defaults.spellcasting, ...(value.spellcasting || {}) }

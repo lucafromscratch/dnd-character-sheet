@@ -1,4 +1,5 @@
 <script>
+  import { wholePoints } from './ui/wholePoints.js'
   import RuleIcon from './ui/RuleIcon.svelte'
   import { useDice } from '../stores/dice.js'
   import { onDestroy } from 'svelte'
@@ -156,7 +157,7 @@
     </div>
     <HpBar hp={c.hp} />
     <label for="hp-amount">{$t(state === 'dead' ? 'combat.reviveHint' : 'combat.hpAmountPrompt')}</label>
-    <input id="hp-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0" bind:value={amount} use:focusAmount />
+    <input use:wholePoints id="hp-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0" bind:value={amount} use:focusAmount />
     {#if state === 'dead'}
       <button type="button" class="btn btn-accent fill" disabled={!valid || amount < 1 || amount > c.hp.max}
         on:click={() => apply(setHitPoints(c, amount))}>{$t('combat.revive')}</button>
@@ -186,7 +187,7 @@
       <details>
         <summary>{$t('combat.editMax')}</summary>
         <label for="hp-max">{$t('combat.maxHint')}</label>
-        <input id="hp-max" type="number" min="1" step="1" inputmode="numeric" bind:value={maximum} />
+        <input use:wholePoints id="hp-max" type="number" min="1" step="1" inputmode="numeric" bind:value={maximum} />
         <button type="button" class="btn fill" disabled={!Number.isSafeInteger(maximum) || maximum < 1 || maximum === c.hp.max}
           on:click={() => apply(setMaxHitPoints(c, maximum))}>{$t('sheet.save')}</button>
       </details>
