@@ -14,6 +14,7 @@ Si consiglia [Node.js](https://nodejs.org/) 24 LTS per eseguire Vite, Vitest e g
 ```bash
 npm install
 npm run dev      # http://localhost:5173
+npm run typecheck # tipi dei modelli e dei moduli già annotati
 npm test         # suite pubblica sul catalogo SRD
 npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
@@ -50,6 +51,7 @@ Da una copia pulita del repository esegui questi comandi.
 
 ```bash
 npm ci
+npm run typecheck
 npm test
 npm run build
 npx playwright install --only-shell chromium
@@ -69,7 +71,7 @@ il PDF, il recupero da un download incompleto e il passaggio a una nuova version
 Le prove del tavolo usano un Master e più avventurieri su HTTP/WS e HTTPS/WSS.
 Per il certificato temporaneo di test serve il comando `openssl`.
 
-GitHub Actions esegue i test pubblici, la build e le prove Chromium sulle pull request
+GitHub Actions esegue il controllo dei tipi, i test pubblici, la build e le prove Chromium sulle pull request
 verso `main` e prima della pubblicazione. Solo `main` può pubblicare la build verificata.
 I controlli con il catalogo completo restano locali tramite `npm run test:all`.
 
@@ -835,19 +837,27 @@ src/
 ├── lib/
 │   ├── data/               catalogo incluso, registro, schema, composizione e archivio IndexedDB dei pacchetti
 │   ├── dataAccess.js       unico punto da cui i componenti leggono i dati
+│   ├── models.ts           tipi della scheda, del combattimento, del tavolo e del catalogo
 │   ├── characterBuilder.js creazione della scheda e interfaccia comune
 │   ├── creationDraft.js    modello della bozza e regole condivise
+│   ├── creationAbilities.js, creationChoices.js, creationTraining.js, creationSpells.js
+│   ├── creationEquipment.js inventario iniziale, attacchi e scelta dell’armatura
 │   ├── creationAutofill.js compilazione automatica delle scelte
 │   ├── creationValidation.js validazione in creazione e avanzamento
 │   ├── characterCatalog.js riferimenti ai dati di gioco, provenienza e controlli sulle schede
 │   ├── pdf/                impaginazione condivisa da anteprima, stampa e PDF
 │   ├── printCharacterPdf.js esportazione del PDF vettoriale
 │   ├── levelUp.js          avanzamento di livello, multiclasse, PF
+│   ├── levelDraft.js, levelFeatures.js, levelTraining.js, classRemoval.js
+│   ├── combat.js           convalida e applicazione di una singola azione
+│   ├── combatTurn.js, combatMovement.js, combatStrike.js
+│   ├── encounterSession.ts stato dello scontro, salvataggi, cronologia e comandi del Master
+│   ├── liveTable.js        profili pubblici e regole di accesso ai comandi dei giocatori
 │   ├── characterProgression.js  scelte che una classe richiede fino a un livello
 │   ├── resourceDefinitions.js normalizzazione delle concessioni di risorse
 │   ├── resources.js        disponibilità e runtime esistente delle risorse
 │   ├── spellcasting.js, multiclass.js, dndCalc.js
-│   └── characterModel.js, legacyMigration.js    valori predefiniti e apertura di schede vecchie
+│   └── characterDefaults.js, characterModel.js, legacyMigration.js    creazione e normalizzazione della scheda
 ├── stores/          personaggio (salvataggio automatico), tema, unità di distanza
 ├── components/
 │   ├── wizard/      creazione guidata e scelte di classe (riusate dall'avanzamento di livello)
@@ -856,16 +866,31 @@ src/
 │   └── AppNav.svelte    barra in basso (telefono) / barra laterale (desktop)
 └── i18n/            testi dell'interfaccia (it, en)
 tests/               vitest: dati, creazione di ogni classe a più livelli, avanzamento 1→20, traduzioni
+tests/types/         esempi di utilizzo dei tipi controllati dal compilatore
 e2e/                 prove della build in Chromium con Playwright
 scripts/             esportazione e verifica dei pacchetti, generazione della cache offline
 ```
 
+## Controllo progressivo dei tipi
+
+`npm run typecheck` esegue TypeScript in modalità strict senza generare file. Controlla i file
+`.ts` e i moduli JavaScript che iniziano con `// @ts-check`. I template Svelte e il resto
+del JavaScript restano fuori da questa verifica. Per estenderla a un modulo, aggiungi la
+direttiva e riusa i tipi di [models.ts](src/lib/models.ts) nelle annotazioni JSDoc.
+
+[I test dei tipi](tests/types/models.ts) verificano la compatibilità del catalogo SRD con
+`Weapon` e `Spell`, le transizioni della scheda e i comandi del tavolo. I casi contrassegnati
+con `@ts-expect-error` fanno fallire il controllo se il compilatore inizia ad accettare
+un uso errato, per esempio un comando del giocatore senza revisione. Le verifiche a runtime
+restano necessarie per i dati importati e i messaggi ricevuti in rete.
+
 ## Confini del sistema effects
 
 Gli effects (`lib/effects.js`) descrivono benefici meccanici statici concessi da una fonte, per esempio un aumento
-di caratteristica, una competenza o un incantesimo. `effectAdapter.js` normalizza i dati e alcune scelte in effects;
-`applyEffects` li raccoglie in una patch, che `effectPatch.js` applica ai campi del personaggio. Sono un passaggio
-di calcolo, non una nuova collezione del modello persistito né un motore generale di regole.
+di caratteristica, una competenza o un incantesimo. `effectAdapter.js` coordina le concessioni
+di privilegi e competenze in `effectGrants.js`, le scelte dei talenti in `featChoices.js`
+e i relativi benefici in `featEffects.js`. `applyEffects` li raccoglie in una patch, che
+`effectPatch.js` applica ai campi del personaggio. Gli effects esistono solo durante il calcolo.
 
 `modifyStatistic` applica bonus numerici permanenti a PF massimi, velocità, CA e iniziativa. Le modalità
 `perLevel` e `proficiencyBonus` ricalcolano i bonus scalari quando cambia il livello del personaggio. Non gestisce

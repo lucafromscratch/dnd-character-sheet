@@ -1,34 +1,30 @@
 // Logica pura della creazione guidata: dalla bozza (draft) con le scelte dell'utente alla scheda completa.
 // Nessun accesso a DOM o storage, così si può testare con vitest per ogni classe e livello.
-import { v4 as uuidv4 } from 'uuid'
 import {
   RULES as rules, getClass, getSpecies, getBackground, getFeat, findFeature, findSubclassFeature,
-  findItem, getWeapon,
 } from './dataAccess.js'
 import { draftFeat, isLibraryFeat } from './libraryFeats.js'
 import { hpMethod, hpIssue, startingHp } from './creationHp.js'
 import { dwarvenToughness } from './hitDice.js'
-import { fromCustomModel } from './sheetEntries.js'
 import { speciesBenefits, lineageSpellChoice } from './speciesGrants.js'
 import { featureTraining } from './proficiencyOverlaps.js'
 import { abilityMod } from './dndCalc.js'
-import { calculateArmorClass } from './armorClass.js'
-import { distanceTextToFeet } from './distance.js'
 import { toCharacterSpell } from './spellCatalog.js'
 import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
-import { FeatChoiceError, normalizeEffectsInput, resolveFeatBenefits } from './effectAdapter.js'
+import { normalizeEffectsInput, resolvedFeatBenefitEffects } from './effectAdapter.js'
 import { applyEffects } from './effects.js'
 import {
-  applyEffectPatch, applyArmorProficiencyPatch, applyLanguagePatch, applySavingThrowPatch,
-  applySkillPatch, applyToolProficiencyPatch, applyWeaponProficiencyPatch,
+  applyEffectPatch, applyArmorProficiencyPatch, applyLanguagePatch, applySavingThrowPatch, applySkillPatch,
+  applyToolProficiencyPatch, applyWeaponProficiencyPatch,
 } from './effectPatch.js'
 import { get } from 'svelte/store'
-import { skillName, toolName, t } from '../i18n/index.js'
+import { skillName, t } from '../i18n/index.js'
 import {
   ABILITY_IDS, finalScores, getProgression, featChoiceState, featChoiceSelections, selectedFeat,
-  abilityChoices, applyLibraryFeats, draftProficiencies, trainedWithWeapon, getSpellRequirements,
+  abilityChoices, applyLibraryFeats, draftProficiencies, getSpellRequirements,
   getBackgroundSpellRequirements, applyAbilityEffects, speciesTraits,
 } from './creationDraft.js'
+import { buildEquipment } from './creationEquipment.js'
 
 // Conserva il punto di ingresso usato dal wizard e dai test dei pacchetti.
 export {
@@ -42,83 +38,7 @@ export {
 } from './creationDraft.js'
 export { autofillDraft } from './creationAutofill.js'
 export { validateClassSelections, validateStep, isDraftComplete } from './creationValidation.js'
-
-// ---------------------------------------------------------------- equipaggiamento, CA, attacchi
-
-export const startingEquipment = (draft) => {
-  const cls = getClass(draft.classId)
-  const bg = getBackground(draft.backgroundId)
-  const classOption = cls?.startingEquipment.find((o) => o.id === draft.equipment) ?? { items: [], gold: 0 }
-  const bgOption = draft.bgEquipment === 'b' ? bg?.equipment.b : bg?.equipment.a
-  const items = [...(classOption.items ?? []), ...(bgOption?.items ?? [])].map((item) => {
-    return item.toolChoice && draft.bgTool ? { ...item, name: toolName(draft.bgTool), ref: undefined } : item
-  })
-  return { items, gold: (classOption.gold ?? 0) + (bgOption?.gold ?? 0) }
-}
-
-export const inventoryItem = (item) => {
-  const found = item.ref ? findItem(item.ref) : null
-  const note = found?.pack ? `${get(t)('inventory.contains')}: ${found.pack.map((p) => `${p.quantity > 1 ? p.quantity + ' ' : ''}${p.name}`).join(', ')}` : ''
-  return {
-    id: uuidv4(), name: item.name, qty: item.quantity ?? 1, weight: found?.weight ?? 0,
-    equipped: false, notes: note, ref: item.ref,
-  }
-}
-
-export const attackFromWeapon = (weapon, scores, proficient, id = uuidv4()) => {
-  const finesse = weapon.properties.some((p) => p.id === 'finesse')
-  const ranged = weapon.kind === 'ranged'
-  const ability = ranged || (finesse && abilityMod(scores.dex) > abilityMod(scores.str)) ? 'dex' : 'str'
-  const reach = weapon.properties.some((p) => p.id === 'reach')
-  const thrown = weapon.properties.find((p) => p.id === 'thrown')
-  const range = thrown?.detail ?? (ranged ? weapon.properties.find((p) => p.id === 'ammunition')?.detail : undefined)
-  const normal = range?.match(/gittata\s*(\d+(?:[.,]\d+)?)\/(\d+(?:[.,]\d+)?)/i)
-  return {
-    id, weaponId: weapon.id, name: weapon.name, ability, proficient, extraBonus: 0,
-    damageDice: weapon.damage, extraDamageBonus: 0, damageType: weapon.damageType,
-    range: distanceTextToFeet(normal ? `${normal[1]} m` : reach ? '3 m' : '1,5 m'),
-    properties: weapon.properties.map((p) => (p.detail ? `${p.name} (${p.detail})` : p.name)).join(', '),
-    mastery: weapon.mastery, notes: '',
-  }
-}
-
-// Training is personal even when the weapon definition is shared.
-export function customWeaponFor(character, model) {
-  const base = getWeapon(model.baseWeaponId)
-  if (!base) return fromCustomModel('weapons', model)
-  const proficient = trainedWithWeapon(character, base)
-  return fromCustomModel('weapons', model, attackFromWeapon(base, character.abilities, proficient))
-}
-
-/** Indossa la migliore armatura (e lo scudo) per cui la classe ha competenza. */
-const autoEquip = (inventory, scores, classId) => {
-  const cls = getClass(classId)
-  const armors = inventory.map((i) => ({ i, a: findItem(i.ref) })).filter((x) => x.a?.kind === 'armor' && cls.armorProficiencies.includes(x.a.category))
-  const body = armors.filter((x) => x.a.category !== 'shields')
-  const best = body.sort((x, y) => computeArmorClass(scores, classId, [y.i]) - computeArmorClass(scores, classId, [x.i]))[0]
-  const shield = armors.find((x) => x.a.category === 'shields')
-  if (best) best.i.equipped = true
-  if (shield) shield.i.equipped = true
-  inventory.filter((i) => getWeapon(i.ref)).forEach((i) => { i.equipped = true })
-}
-
-// ---------------------------------------------------------------- scheda finale
-const resolvedFeatBenefitEffects = (feat, selections, context, selectionState, strict, onDiagnostic) => {
-  let resolved
-  try {
-    resolved = resolveFeatBenefits(feat, {
-      ...(selections ?? {}),
-      ...selectionState,
-    }, { onDiagnostic, context })
-  } catch (error) {
-    if (strict || !(error instanceof FeatChoiceError)) throw error
-    return []
-  }
-  return normalizeEffectsInput({
-    featBenefits: resolved,
-    ...context,
-  }, { onDiagnostic })
-}
+export { startingEquipment, inventoryItem, attackFromWeapon, customWeaponFor } from './creationEquipment.js'
 
 const collectFeatureEffects = (feature, level, sourceFallback, spellCatalog, onDiagnostic) => {
   const source = feature.id ?? sourceFallback
@@ -213,7 +133,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
         source: `feat:${feat.id}`,
         level: 1,
         choiceId: trait.id,
-      }, featChoiceState(draft, `species:${trait.id}`), strictFeatChoices, onDiagnostic))
+      }, featChoiceState(draft, `species:${trait.id}`), { strict: strictFeatChoices, onDiagnostic }))
       feature.name = `${trait.name} (${feat.name})`
       features.push(selectedFeat(feat, speciesSource, selections))
     }
@@ -250,7 +170,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
       source: `feat:${bgFeat.id}`,
       level: 1,
       choiceId: bgFeat.id,
-    }, featChoiceState(draft, bgSource), strictFeatChoices, onDiagnostic))
+    }, featChoiceState(draft, bgSource), { strict: strictFeatChoices, onDiagnostic }))
   }
   if (draft.useCustomFeat && !draft.backgroundFeatId && draft.customFeat) {
     const benefits = draft.customFeat.benefits ?? {}
@@ -393,7 +313,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
       source: `feat:${boon.id}`,
       level: 19,
       choiceId: boon.id,
-    }, featChoiceState(draft, `boon:${boon.id}`), strictFeatChoices, onDiagnostic))
+    }, featChoiceState(draft, `boon:${boon.id}`), { strict: strictFeatChoices, onDiagnostic }))
     features.push(selectedFeat(boon, classSource, selections, 19))
   }
   for (const level of progression.asiLevels) {
@@ -407,7 +327,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
       source: `feat:${feat.id}`,
       level,
       choiceId: feat.id,
-    }, featChoiceState(draft, `asi:${level}:${feat.id}`), strictFeatChoices, onDiagnostic))
+    }, featChoiceState(draft, `asi:${level}:${feat.id}`), { strict: strictFeatChoices, onDiagnostic }))
     features.push(selectedFeat(feat, classSource, selections, level))
   }
 
@@ -436,11 +356,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
 
   // PF e dadi vita
   const baseMaxHp = startingHp(draft, abilityMod(scores.con) + dwarvenToughness(speciesTraits(draft)))
-
-  // equipaggiamento
-  const equipment = startingEquipment(draft)
-  const inventory = equipment.items.map(inventoryItem)
-  autoEquip(inventory, scores, cls.id)
+  const { inventory, gold, attacks, ac } = buildEquipment(draft, scores, weaponProficiencies)
   const statisticPatch = {}
   for (const patch of [customFeatEffectResult?.patch.statistics, featBenefitEffectResult.patch.statistics]) {
     for (const [target, operations] of Object.entries(patch ?? {})) {
@@ -452,24 +368,10 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
   }
   const statisticCharacter = applyEffectPatch({
     hp: { max: baseMaxHp },
-    ac: calculateArmorClass(scores, cls.id, inventory.filter((i) => i.equipped))
-      + (Object.values(draft.styles).includes('defense') &&
-        inventory.some((item) => item.equipped && findItem(item.ref)?.kind === 'armor' && findItem(item.ref)?.category !== 'shields')
-        ? 1
-        : 0),
+    ac,
     speed,
     initiativeBonus: 0,
   }, { statistics: statisticPatch }, { level, onDiagnostic })
-  const attacks = []
-  const attackedWeapons = new Set()
-  for (const item of inventory) {
-    const weapon = item.ref ? getWeapon(item.ref) : null
-    if (weapon && !attackedWeapons.has(weapon.id)) {
-      attackedWeapons.add(weapon.id)
-      const proficient = trainedWithWeapon({ weaponProficiencies, classes: [{ classId: cls.id }] }, weapon)
-      attacks.push(attackFromWeapon(weapon, scores, proficient))
-    }
-  }
 
   // incantesimi
   const spellReq = getSpellRequirements(draft)
@@ -528,7 +430,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     initiativeBonus: statisticCharacter.initiativeBonus, initiativeAddDex: true,
     hitDice: [{ classId: cls.id, die: cls.hitDie, total: level, current: level }],
     attacks, equipment: inventory,
-    currency: { cp: 0, sp: 0, ep: 0, gp: equipment.gold, pp: 0 },
+    currency: { cp: 0, sp: 0, ep: 0, gp: gold, pp: 0 },
     spellcasting: { ability: spellReq?.ability ?? draft.speciesSpellcastingAbility ?? '', slots: {}, spells: spellList },
     features, featureChoices, abilityChoices: abilityChoices(draft, progression.asiLevels),
     armorProficiencies, weaponProficiencies,

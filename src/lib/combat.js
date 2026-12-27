@@ -1,116 +1,17 @@
 import { combatOptions, superiority } from './combatOptions.js'
-import { newTurn, movement } from './combatState.js'
-import { finishCombat, locateWeapon, putWeaponOnGround, recordShot, spendSupply } from './combatSupplies.js'
-import { approachPlan, bearing, gridDistance, offset, translateWeapons } from './combatGround.js'
-import { cellName, expandGrid, expandedCell, gridDelta, gridPaths, impassable, markerCell, newGrid, normalizeGrid, paintCell, rows, straightRoute, validCell } from './battleGrid.js'
-import { attackAt, targetLine } from './gridAttacks.js'
-import { changeHand, handSides } from './combatHands.js'
+import { newTurn, inRange, record } from './combatTurn.js'
+import { finishCombat, recordShot, spendSupply } from './combatSupplies.js'
+import { offset, translateWeapons } from './combatGround.js'
+import { cellName, markerCell, newGrid, normalizeGrid, rows, straightRoute } from './battleGrid.js'
+import { changeHand } from './combatHands.js'
 import { combatEquipment } from './combatEquipment.js'
 import { setHitPoints } from './health.js'
 import { requiresConcentration } from './concentration.js'
 import { getSpent } from './resources.js'
+import { moveOnGrid, movementPatch } from './combatMovement.js'
+import { applyStrike } from './combatStrike.js'
 
-const inRange = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 const text = s => typeof s === 'string' ? s.trim().slice(0, 250) : ''
-
-function record(t, entry, patch = {}) {
-  t.log = [...t.log.slice(-39), entry]
-  return { ...patch, combat: t }
-}
-
-function editGrid(t, id, { cell, tile }) {
-  if (t.waiting) return null
-  const grid = t.grid ?? newGrid()
-  if (id === 'expandGrid') {
-    t.grid = expandGrid(grid)
-    if (t.strike?.targetCell != null) t.strike = { ...t.strike, targetCell: expandedCell(grid, t.strike.targetCell) }
-    return t.grid && record(t, { id, detail: t.grid.size + ' × ' + rows(t.grid) })
-  }
-  if (id === 'place') {
-    if (t.grid || !validCell(grid, cell)) return null
-    t.grid = { ...grid, actor: cell }
-  } else {
-    if (impassable(tile) && t.thrownWeapons.some(s => markerCell(grid, s.position) === cell)) return null
-    t.grid = paintCell(grid, cell, tile)
-    if (!t.grid) return null
-  }
-  return record(t, { id, detail: cellName(grid, cell) })
-}
-
-function moveOnGrid(t, grid, route, entry) {
-  const delta = gridDelta(grid, route.cell)
-  t.canPickUpAfter = false
-  t.spent += route.cost
-  t.grid = { ...grid, actor: route.cell }
-  t.thrownWeapons = translateWeapons(t.thrownWeapons, delta)
-  entry.feet = route.feet
-  entry.cost = route.cost
-  entry.detail = [entry.detail, cellName(grid, grid.actor) + ' → ' + cellName(grid, route.cell)].filter(Boolean).join(' · ')
-}
-
-function travel(c, t, id, input) {
-  if (t.waiting) return null
-  const { feet, direction } = input
-  const m = movement(c)
-  if (id === 'terrain') return { combat: { ...t, difficult: !t.difficult } }
-  if (id !== 'correct') t.canPickUpAfter = false
-  if (id === 'stand') {
-    if (!m.prone || !m.speed || m.remaining < m.stand) return null
-    t.spent += m.stand
-    return record(t, { id, cost: m.stand }, { conditions: c.conditions.filter(s => s !== 'prone') })
-  }
-  if (id === 'correct') {
-    if (!inRange(feet, 0, m.total)) return null
-    t.spent = m.total - feet
-    return record(t, { id, feet })
-  }
-  if (id === 'gridMove') {
-    const grid = t.grid ?? newGrid()
-    if (input.from !== grid.actor || input.cell === grid.actor) return null
-    const route = gridPaths(grid, m).get(input.cell)
-    if (!route) return null
-    // Validate Dash as a regular action, but commit it and the walk as
-    // one change. A cancelled preview never consumes an action.
-    if (input.dash != null) {
-      if (route.cost <= m.remaining || !['dash', 'quickDash'].includes(input.dash)) return null
-      const dash = combatPatch(c, input.dash)
-      if (!dash || route.cost > movement({ ...c, ...dash }).remaining) return null
-      t = dash.combat
-    } else if (route.cost > m.remaining) return null
-    const entry = { id }
-    moveOnGrid(t, grid, route, entry)
-    return record(t, entry)
-  }
-  if (id === 'approach') {
-    if (!input.groundId) return null
-    const source = t.thrownWeapons.find(s => s.groundId === input.groundId)
-    if (!source) return null
-    if (input.map?.cell != null && markerCell(t.grid, source.position) !== input.map.cell) return null
-    const plan = approachPlan(source, m, t.grid)
-    if (!plan.delta) return null
-    if (t.grid) {
-      const entry = { id, name: source.name }
-      moveOnGrid(t, t.grid, plan, entry)
-      return record(t, entry)
-    }
-    t.spent += plan.cost
-    t.thrownWeapons = translateWeapons(t.thrownWeapons, plan.delta)
-    return record(t, { id, name: source.name, feet: plan.feet, cost: plan.cost, direction: plan.direction })
-  }
-  const cost = feet * m.rate
-  const delta = offset(feet, direction)
-  if (!delta || !inRange(feet, 1, m.remaining) || cost > m.remaining) return null
-  if (t.grid) {
-    const route = straightRoute(t.grid, delta, m)
-    if (!route || route.cost > m.remaining) return null
-    const entry = { id, direction: direction ?? 'n' }
-    moveOnGrid(t, t.grid, route, entry)
-    return record(t, entry)
-  }
-  t.spent += cost
-  t.thrownWeapons = translateWeapons(t.thrownWeapons, delta)
-  return record(t, { id, feet, cost, ...(t.thrownWeapons.length && { direction: direction ?? 'n' }) })
-}
 
 // Re-evaluate the menu at commit time. A stale dialog or a double tap
 // must never spend a second resource or grant a free action.
@@ -137,42 +38,19 @@ export function combatPatch(c, id, input = {}) {
       stoppedTarget: false, cleaved: false, relentless: false } }
   }
   if (id === 'next') return t.waiting ? { combat: newTurn(t.turn + 1, t) } : null
-  if (id === 'loadGrid') {
-    if (t.waiting) return null
-    const grid = normalizeGrid(input.grid)
-    if (!grid || t.thrownWeapons.some(s => impassable(grid.tiles[markerCell(grid, s.position)]))) return null
-    t.grid = grid
-    if (t.strike?.targetCell != null) {
-      t.strike = { ...t.strike }
-      delete t.strike.targetCell
-    }
-    return record(t, { id, name: grid.name })
-  }
-  if (['move', 'gridMove', 'approach', 'correct', 'stand', 'terrain'].includes(id)) return travel(c, t, id, input)
-  if (['place', 'paint', 'expandGrid'].includes(id)) return editGrid(t, id, input)
-  if (id === 'locate') {
-    if (!input.groundId) return null
-    const target = t.thrownWeapons.find(s => s.groundId === input.groundId)
-    const cell = input.map?.cell
-    if (input.map && (t.waiting || !validCell(t.grid, cell) || impassable(t.grid.tiles[cell]))) return null
-    const position = input.map ? gridDelta(t.grid, cell) : offset(input.feet, input.direction)
-    if (!target || !position) return null
-    t.thrownWeapons = locateWeapon(t.thrownWeapons, target, position)
-    return record(t, { id, name: target.name, feet: gridDistance(position),
-      ...(input.map && { detail: cellName(t.grid, cell) }), ...(bearing(position) && { direction: bearing(position) }) })
+  if (['loadGrid', 'place', 'paint', 'expandGrid', 'locate', 'move', 'gridMove', 'approach', 'correct', 'stand', 'terrain'].includes(id)) {
+    return movementPatch(c, t, id, input, combatPatch)
   }
   if (id === 'cancelReady') return t.ready ? { combat: { ...t, ready: null } } : null
 
   const view = combatOptions(c)
-  const { options, pools, attackCount } = view
+  const { options, pools } = view
   const row = options.find(o => o.id === id)
   if (!row || row.reason) return null
   const entry = { id, name: row.name ?? '', detail: '' }
   const patch = {}
-  let supply = row.supply
   let resource = row.pool
   let amount = 1
-  let aim
 
   if (row.cost === 'action') {
     // Spend the restricted action first if both are available.
@@ -195,76 +73,9 @@ export function combatPatch(c, id, input = {}) {
     }
     return change && c.combat ? record(t, entry, change) : change
   }
-  if (row.usesAttack || id === 'nick') {
-    t.canPickUpAfter = (id === 'attack' || id === 'nick') && !t.pickedUpBefore
-    t.pickedUpBefore = false
-  }
-  if (row.usesAttack) {
-    if (!t.attacks) t.fired = []
-    t.attacks = attackCount - 1
-    t.strike = null
-    t.canSweep = false
-  }
-  if (row.weapons) {
-    t.aiming = false
-    // Older reaction calls did not select a weapon or report an outcome.
-    const selected = input.weapon ?? (row.cost === 'reaction' ? 'unarmed' : null)
-    const weapon = row.weapons.find(w => w.id === selected)
-    if (!weapon && !(row.unarmed && selected === 'unarmed')) return null
-    if (input.hit !== undefined && typeof input.hit !== 'boolean') return null
-    if (input.mode !== undefined && !['throw', 'melee'].includes(input.mode)) return null
-    const thrown = input.mode === 'throw' || (input.mode === undefined && !!weapon?.throwing && !weapon.melee)
-    if (thrown && (!row.allowThrow || !weapon?.throwing)) return null
-    if (input.mode === 'melee' && weapon && !weapon.melee) return null
-    if (input.map) {
-      aim = targetLine(t.grid, input.map.cell)
-      if (!aim || typeof input.hit !== 'boolean' ||
-          attackAt(t.grid, aim, row, weapon, thrown, c.combat.strike?.targetCell).reason) return null
-    }
-    const second = (id === 'nick' || id === 'light') && t.strike?.weapon === selected && weapon?.held.length > 1
-    const available = weapon?.drawThrow ? handSides.filter(side => !view.hands[side]) : weapon?.held
-    const hand = input.hand ?? (second ? available.find(side => side !== t.strike.hand) : available?.[0])
-    if (hand != null && !available?.includes(hand)) return null
-    if (second && hand === t.strike.hand) return null
-    if (input.twoHands && (!weapon?.versatile || thrown)) return null
-    if (hand) entry.hand = hand
-    if (input.twoHands) entry.detail = weapon.versatile
-    if (weapon?.throwing) entry.mode = thrown ? 'throw' : 'melee'
-    if (weapon) entry.name = [entry.name, weapon.name].filter(Boolean).join(' · ')
-    if (thrown) {
-      const position = aim?.delta ?? offset(input.landingFeet, input.direction)
-      if (input.landingFeet !== undefined && !position) return null
-      const result = putWeaponOnGround(c, weapon.throws[hand] ?? weapon.throwing, position)
-      if (!result) return null
-      Object.assign(patch, result.patch)
-      patch.hands = { ...view.hands }
-      if (hand) patch.hands[hand] = null
-      t.thrownWeapons = result.thrownWeapons
-      const count = weapon.throwing.remaining
-      if (position) entry.feet = gridDistance(position)
-      if (entry.feet) entry.direction = bearing(position)
-      entry.detail = count + ' → ' + (count - 1)
-      if (id === 'attack' && weapon.light) t.thrownLight = [...new Set([...t.thrownLight, selected])]
-    } else supply = weapon?.supply
-    if (input.hit !== undefined) entry.hit = input.hit
-    const grantsNick = id === 'attack' && weapon?.nick && !t.nickSources.includes(selected)
-    t.strike = {
-      weapon: selected, ...(hand && { hand }), thrown, hit: input.hit ?? null, maneuver: id === 'riposte',
-      ...(aim && { targetCell: aim.cell }),
-      mastery: id === 'nick' && !!weapon?.nick, grantsNick: !!grantsNick,
-    }
-    t.canSweep = !thrown && (weapon?.melee ?? true) && input.hit !== false && !t.strike.maneuver
-    if (id === 'attack' && weapon?.light) t.light = [...new Set([...t.light, weapon.id])]
-    if (grantsNick) t.nickSources = [...t.nickSources, selected]
-    if ((id === 'attack' || id === 'nick') && weapon?.loading) t.fired = [...t.fired, weapon.sourceId]
-    if (id === 'light' || id === 'nick') t.extra = true
-    if (row.mastery === 'cleave') t.cleaved = true
-  } else if (row.mastery) {
-    // Tactical Master replaces the original mastery for this strike only.
-    if (t.strike.grantsNick) t.nickSources = t.nickSources.filter(id => id !== t.strike.weapon)
-    t.strike = { ...t.strike, mastery: true }
-    entry.detail = row.weaponName
-  }
+  const strike = applyStrike(c, t, view, row, input, entry, patch)
+  if (!strike) return null
+  const { aim, supply } = strike
   if (row.die) {
     let die = row.die
     if (input.relentless) {

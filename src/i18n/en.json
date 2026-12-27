@@ -535,6 +535,7 @@
     "syncConflict": "The sheet was changed elsewhere or removed. Sync paused to protect your local edits.",
     "syncOutdated": "The encounter was changed or deleted in another window. Return to the encounter list to refresh it.",
     "syncFailed": "Could not update the sheet. Check available storage and try again.",
+    "publishFailed": "Encounter saved on this device. Players may not see the latest change. Check the table connection.",
     "pausedSync": "Sync paused",
     "slot": "Spell slot level",
     "pact": "Pact slot level",

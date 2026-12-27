@@ -535,6 +535,7 @@
     "syncConflict": "La scheda è stata modificata altrove o rimossa. Sincronizzazione sospesa per proteggere le modifiche locali.",
     "syncOutdated": "Lo scontro è stato modificato o eliminato in un’altra finestra. Torna all’elenco degli scontri per aggiornare i dati.",
     "syncFailed": "Impossibile aggiornare la scheda. Verifica lo spazio disponibile e riprova.",
+    "publishFailed": "Scontro salvato sul dispositivo. I giocatori potrebbero non vedere l’ultima modifica. Verifica il collegamento al tavolo.",
     "pausedSync": "Sincronizzazione sospesa",
     "slot": "Slot di livello",
     "pact": "Slot del Patto di livello",

@@ -14,6 +14,8 @@ import {
   normalizeFeatBenefits,
   normalizeGrant,
   resolveFeatBenefits,
+  resolvedFeatBenefitEffects,
+  FeatChoiceError,
   featChoiceCount,
   normalizeSavingThrows,
 } from '../src/lib/effectAdapter.js'
@@ -955,6 +957,25 @@ describe('adapter legacy', () => {
       { type: 'language', language: 'Draconico' },
     ])
     expect(feat).toEqual(snapshot)
+  })
+
+  it('segnala una volta le scelte mancanti e le tollera solo in anteprima', () => {
+    const feat = {
+      id: 'studio',
+      choices: [{ id: 'pick', type: 'skill', count: 1, options: ['arcana'] }],
+      benefits: [{ type: 'skillProficiency', choice: 'pick' }],
+    }
+    const context = { source: 'feat:studio', level: 4 }
+    const onDiagnostic = vi.fn()
+    const preview = { strict: false, onDiagnostic }
+    expect(resolvedFeatBenefitEffects(feat, {}, context, {}, preview)).toEqual([])
+    expect(onDiagnostic).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      phase: 'resolve', reason: 'missing_choice', context: expect.objectContaining({ ...context, featId: feat.id }),
+    }))
+    expect(() => resolvedFeatBenefitEffects(feat, {}, context, {})).toThrow(FeatChoiceError)
+    expect(() => resolvedFeatBenefitEffects(null, {}, context, {}, preview)).toThrow(TypeError)
+    const resolved = resolvedFeatBenefitEffects(feat, { pick: 'arcana' }, context, {})
+    expect(resolved).toEqual([expect.objectContaining({ ...context, type: 'grantSkillProficiency', target: 'arcana' })])
   })
 
   it('segnala una scelta mancante', () => {

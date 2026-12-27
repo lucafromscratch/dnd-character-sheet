@@ -21,6 +21,26 @@ const reload = c => normalizeCharacter(JSON.parse(JSON.stringify(c)))
 const next = c => play(play(c, 'end'), 'next')
 
 describe('Mappa di combattimento', () => {
+  it('annulla insieme lancio, presa e bersaglio e rifiuta il riuso della mira dopo un movimento', () => {
+    const c = start({ equipment: [{ id: 'p', name: 'Pugnale', ref: 'dagger', qty: 1, equipped: true }] })
+    const before = structuredClone(c)
+    const input = {
+      weapon: 'gear/p', mode: 'throw', hit: true,
+      map: { from: origin, size: blank.size, cell: at(3) },
+    }
+    const change = combatChange(c, 'attack', input)
+    const after = { ...c, ...change.patch }
+    expect(c).toEqual(before)
+    expect(after.combat.strike).toMatchObject({ thrown: true, targetCell: at(3), hit: true })
+    expect(markerCell(after.combat.grid, after.combat.thrownWeapons[0].position)).toBe(at(3))
+    expect(after.hands.right).toBeNull()
+    expect({ ...after, ...change.before }).toEqual(before)
+    const moved = walk(c, at(1))
+    const saved = structuredClone(moved)
+    expect(combatChange(moved, 'attack', input)).toBeNull()
+    expect(moved).toEqual(saved)
+  })
+
   it('un passo diagonale costa una casella, le righe non si avvolgono ai bordi', () => {
     const c = play(start(), 'place', { cell: 0 })
     expect(cellName(blank, 0)).toBe('A1')

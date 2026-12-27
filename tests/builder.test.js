@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { SPELLS as spells, CLASSES, SPECIES, BACKGROUNDS } from '../src/lib/dataAccess.js'
 import { validateGameData } from '../src/lib/validateData.js'
 import {
+  resetClassChoices, pruneDraft, getRequirements,
   ABILITY_IDS, baseScores, backgroundBonuses, createDraft, autofillDraft, validateStep, STEPS, buildCharacter, isDraftComplete, getSpellRequirements, getBackgroundSpellRequirements,
 } from '../src/lib/characterBuilder.js'
 import { normalizeCharacter } from '../src/lib/characterModel.js'
@@ -10,6 +11,31 @@ import { createCustomFeat, customFeatSummary } from '../src/lib/customFeat.js'
 
 const make = (classId, level, speciesId = 'human', backgroundId = 'soldier') =>
   autofillDraft({ ...createDraft(), classId, level, speciesId, backgroundId }, spells)
+
+describe('modifiche alla bozza', () => {
+  it('non propone incantesimi per un livello assente dalla progressione', () => {
+    expect(getSpellRequirements({ ...createDraft(), classId: 'wizard', level: 21 })).toBeNull()
+  })
+
+  it('ricalcola le scelte al cambio di livello e classe senza alterare la bozza precedente', () => {
+    const wizard = make('wizard', 4)
+    const original = structuredClone(wizard)
+    const reduced = pruneDraft({ ...wizard, level: 1 })
+    const requirements = getSpellRequirements(reduced)
+    expect(reduced.spells.cantrips).toHaveLength(requirements.cantrips)
+    expect(reduced.spells.prepared).toHaveLength(requirements.prepared)
+    expect(reduced.subclassId).toBe('')
+    expect(reduced.asi).toEqual({})
+    const fighter = resetClassChoices(reduced, 'fighter')
+    expect(getSpellRequirements(fighter)).toBeNull()
+    expect(getRequirements(fighter).masteries).toBeGreaterThan(0)
+    expect(fighter).toMatchObject({
+      speciesChoices: wizard.speciesChoices, bgAbility: wizard.bgAbility, languages: wizard.languages,
+      classSkills: [], spells: { cantrips: [], prepared: [] },
+    })
+    expect(wizard).toEqual(original)
+  })
+})
 
 describe('privilegi statici di classe e sottoclasse', () => {
   it('concede Druidico durante la creazione', () => {

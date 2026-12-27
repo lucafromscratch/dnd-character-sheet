@@ -25,6 +25,24 @@ const draftWithAsi = (character, selection) => {
 }
 
 describe('scelte condivise tra creazione e avanzamento', () => {
+  it('avanza il mago conservando bonus, incantesimi e dadi già spesi senza modificare la scheda iniziale', () => {
+    const wizard = start('wizard', 3)
+    wizard.initiativeBonus = 3
+    wizard.hitDice[0].current = 1
+    const original = structuredClone(wizard)
+    const draft = autofillDraft(levelUpDraft(wizard, 'wizard'), spells)
+    draft.asi[4] = { choice: 'asi', mode: 'plus2', a: 'int' }
+    expect(validateLevelUp(draft)).toEqual([])
+    const patch = applyLevelUp(wizard, draft, hpGain(wizard, 'wizard'))
+    expect(wizard).toEqual(original)
+    expect(patch.initiativeBonus).toBe(3)
+    expect(patch.hitDice).toEqual([{ ...original.hitDice[0], total: 4, current: 2 }])
+    expect(patch.abilities.int).toBe(wizard.abilities.int + 2)
+    expect(patch.abilityChoices.at(-1)).toMatchObject({ classId: 'wizard', level: 4, bonuses: { int: 2 } })
+    expect(patch.spellcasting.spells).toEqual(expect.arrayContaining(original.spellcasting.spells))
+    expect(applyLevelUp({ ...wizard, ...patch }, draft, 5)).toEqual({})
+  })
+
   it('richiede le competenze in entrambi i percorsi e l’equipaggiamento solo in creazione', () => {
     const draft = autofillDraft({
       ...createDraft(), speciesId: 'human', classId: 'fighter', backgroundId: 'soldier',

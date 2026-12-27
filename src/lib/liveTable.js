@@ -178,6 +178,18 @@ export function attackStatus(s, target, attack) {
   return longRangePenalty(attack, line.feet) ? 'long' : 'normal'
 }
 
+// The GM can resolve local actions directly. Remote commands always go
+// through playerChange, including a request to end the turn.
+export function masterChange(state, type, input) {
+  switch (type) {
+    case 'player': return playerChange(state, input)
+    case 'react': return respond(state, input)
+    case 'power': return powerChange(state, input)
+    case 'strike': return recordStrike(state, input)
+    default: return encounterChange(state, type, input)
+  }
+}
+
 // Called only in the Master browser. The relay binds id to the invitation.
 // Rebuild commands rather than accepting patches, rolls or costs over the wire.
 export function playerChange(s, command, random = Math.random) {

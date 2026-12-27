@@ -6,8 +6,8 @@
   import { formatDistance } from '../../lib/distance.js'
   import { formatMod } from '../../lib/dndCalc.js'
   import { cellName } from '../../lib/battleGrid.js'
-  import { activeOf, canWaitForArmor, canWaitForRite, eligible, encounterChange, encounterPaths, initiativeMode, ready } from '../../lib/encounter.js'
-  import { encounters, MapConflict } from '../../lib/mapLibrary.js'
+  import { activeOf, canWaitForArmor, canWaitForRite, eligible, encounterPaths, initiativeMode, ready } from '../../lib/encounter.js'
+  import { createEncounterSession } from '../../lib/encounterSession.ts'
   import { integer, side } from '../../lib/creatures.js'
   import { askConfirm, dialogState, showNotice } from '../../stores/dialog.js'
   import { createHost } from '../../stores/liveTable.js'
@@ -19,7 +19,7 @@
   import LifeStatus from './LifeStatus.svelte'
   import AidPanel from './AidPanel.svelte'
   import { lifeOf } from '../../lib/tableLife.js'
-  import { attacksLeft, playerChange, powerChange, publicProfile, recordStrike, respond } from '../../lib/liveTable.js'
+  import { attacksLeft } from '../../lib/liveTable.js'
   import { canReact } from '../../lib/tableReactions.js'
   import ReactionPanel from './ReactionPanel.svelte'
   import DamageSelect from './DamageSelect.svelte'
@@ -40,10 +40,9 @@
   export let catalog
   export let close
 
-  let state = record.encounter
-  let selectedId = state.activeId ?? state.participants.find(p => p.cell == null)?.id ?? state.participants[0]?.id
-  let busy = false
-  let history = []
+  const initial = record.encounter
+  let selectedId = initial.activeId ?? initial.participants.find(p => p.cell == null)?.id ?? initial.participants[0]?.id
+  let linking = false
   let dialog = ''
   let amount = 1
   let damageType = ''
@@ -56,11 +55,21 @@
   let list
   let tactics, aim
   const host = createHost(record, receive)
-  const sync = createSheetSync(() => record.revision)
+  const session = createEncounterSession(record, {
+    commit: next => host.commit(next),
+    failed: phase => showNotice($t(phase === 'publish' ? 'live.publishFailed' : 'master.failed')),
+    copyName: async name => await askConfirm($t('encounter.stale'), { danger: false, confirmLabel: $t('master.saveCopy') })
+      ? format($t('archive.copyName'), { name }) : null,
+    approve: approveProfile,
+    online: id => $host.online.includes(id),
+  })
+  const sync = createSheetSync(() => $session.record.revision)
   onDestroy(host.destroy)
+  $: busy = linking || $session.busy
+  $: state = $session.record.encounter
   $: participants = state.participants
   $: for (const p of participants) {
-    if (p.sheetId && p.binding) sync.sync('master/' + record.id, p)
+    if (p.sheetId && p.binding) sync.sync('master/' + $session.record.id, p)
   }
   $: selected = participants.find(p => p.id === selectedId)
   $: life = selected && lifeOf(selected)
@@ -82,31 +91,28 @@
     close()
   }
 
+  function approveProfile(owner, profile) {
+    const description = format($t('live.approve'), {
+      owner: owner.name, name: profile.name, ac: profile.ac, hp: profile.hp, max: profile.maxHp,
+      speed: formatDistance(profile.speed, $distanceUnit), count: profile.attacksPerTurn,
+      weapons: profile.attacks.map(a => a.name + ' ' + formatMod(a.hit) + ' (' + a.damage + ')').join(', '),
+    })
+    const counters = profile.counters.map(row => row.name + ' ' + row.remaining + '/' + row.total)
+    const equipment = profile.load?.map(row => row.name) ?? []
+    const masteries = profile.attacks.filter(a => a.mastery).map(a => getRecord('masteryRules', a.mastery)?.name ?? a.mastery)
+    const powers = [...profile.spells, ...(profile.training?.moves ?? [])].map(entry => entry.name)
+    const details = [description, counters.length && $t('live.counters') + ' · ' + counters.join(', '),
+      equipment.length && $t('inventory.equipment') + ' · ' + equipment.join(', '),
+      powers.length && $t('powers.choose') + ' · ' + powers.join(', '),
+      masteries.length && $t('powers.groups.mastery') + ' · ' + [...new Set(masteries)].join(', ')].filter(Boolean).join('\n')
+    return askConfirm(details, { danger: false, confirmLabel: $t('live.accept') })
+  }
+
   async function receive(command) {
-    if (busy || $dialogState || (dialog && dialog !== 'share') || command.version !== record.revision) return false
-    if (command.kind === 'offer') {
-      const owner = state.participants.find(p => p.id === command.id)
-      const profile = publicProfile(command.profile)
-      if (!profile || owner?.team !== 'hero' || state.round || state.finished) return false
-      const description = format($t('live.approve'), {
-        owner: owner.name, name: profile.name, ac: profile.ac, hp: profile.hp, max: profile.maxHp,
-        speed: formatDistance(profile.speed, $distanceUnit), count: profile.attacksPerTurn,
-        weapons: profile.attacks.map(a => a.name + ' ' + formatMod(a.hit) + ' (' + a.damage + ')').join(', '),
-      })
-      const counters = profile.counters.map(row => row.name + ' ' + row.remaining + '/' + row.total)
-      const equipment = profile.load?.map(row => row.name) ?? []
-      const masteries = profile.attacks.filter(a => a.mastery).map(a => getRecord('masteryRules', a.mastery)?.name ?? a.mastery)
-      const powers = [...profile.spells, ...(profile.training?.moves ?? [])].map(entry => entry.name)
-      const details = [description, counters.length && $t('live.counters') + ' · ' + counters.join(', '),
-        equipment.length && $t('inventory.equipment') + ' · ' + equipment.join(', '),
-        powers.length && $t('powers.choose') + ' · ' + powers.join(', '),
-        masteries.length && $t('powers.groups.mastery') + ' · ' + [...new Set(masteries)].join(', ')].filter(Boolean).join('\n')
-      if (!await askConfirm(details, { danger: false, confirmLabel: $t('live.accept') }) ||
-          command.version !== record.revision || !$host.online.includes(owner.id)) return false
-      // Replacing a local hero must not keep writing to the GM's sheet.
-      return apply('edit', { id: owner.id, creature: { ...owner, sheetId: undefined, binding: undefined, ...profile } })
-    }
-    return apply(command.kind === 'next' ? 'next' : 'player', command, true)
+    if (busy || $dialogState || (dialog && dialog !== 'share')) return false
+    const before = state
+    if (!await session.receive(command, selectedId)) return false
+    return afterChange(before, command.kind === 'next' ? 'next' : 'player', command)
   }
 
   function reset() {
@@ -126,41 +132,15 @@
     }
   }
 
-  // Commit one entire transition, including turn and resource changes. The
-  // UI only adopts the new state after IndexedDB confirms its revision.
-  async function persist(next) {
-    if (busy || !next) return false
-    busy = true
-    try {
-      record = await encounters.save(next, record)
-      state = next
-      host.commit(record)
-      return true
-    } catch (error) {
-      if (error instanceof MapConflict) {
-        if (await askConfirm($t('encounter.stale'), { danger: false, confirmLabel: $t('master.saveCopy') })) {
-          try {
-            const copy = { ...next, name: format($t('archive.copyName'), { name: next.name }) }
-            record = await encounters.save(copy)
-            state = copy
-            host.commit(record)
-            return true
-          } catch { state = record.encounter }
-        } else return false
-      }
-      await showNotice($t('master.failed'))
-      return false
-    } finally { busy = false }
+  async function apply(type, input = {}) {
+    const before = state
+    // showForm can finish linking in this same tick, before busy updates.
+    if (linking || !await session.apply(type, input, selectedId)) return false
+    return afterChange(before, type, input)
   }
 
-  async function apply(type, input = {}, remote = false) {
-    if (busy) return false
-    const before = state
-    const next = remote ? playerChange(state, input) : type === 'react' ? respond(state, input) :
-      type === 'power' ? powerChange(state, input) :
-      type === 'strike' ? recordStrike(state, input) : encounterChange(state, type, input)
-    if (!next || !await persist(next)) return false
-    history = [...history.slice(-39), { state: before, selectedId }]
+  async function afterChange(before, type, input) {
+    const next = $session.record.encounter
     reset()
     if (type === 'add' || type === 'place') {
       const first = type === 'add' ? next.participants.find(p => !before.participants.some(other => p.id === other.id)) :
@@ -174,9 +154,8 @@
     return true
   }
   async function undo() {
-    const previous = history.at(-1)
-    if (!previous || !await persist(previous.state)) return
-    history = history.slice(0, -1)
+    const previous = await session.undo()
+    if (!previous) return
     selectedId = previous.selectedId
     reset()
   }
@@ -189,14 +168,14 @@
   async function showForm(creature, count, sourceRow) {
     if (sourceRow) {
       if (busy) return false
-      busy = true
+      linking = true
       try {
-        const profile = await linkProfile('master/' + record.id, sourceRow, $t)
+        const profile = await linkProfile('master/' + $session.record.id, sourceRow, $t)
         creature = { ...creature, binding: profile.binding }
       } catch {
         await showNotice($t('live.syncFailed'))
         return false
-      } finally { busy = false }
+      } finally { linking = false }
     }
     return dialog === 'add' ? apply('add', { creature, count }) : apply('edit', { id: selectedId, creature })
   }
@@ -262,7 +241,7 @@
         {$host.status === 'idle' ? $t('live.share') : $host.status === 'connected' ? $t('live.table') + ' · ' + $host.online.length : $t('live.check')}
       </button>
     {/if}
-    <button class="btn keep-label" disabled={busy || !history.length} on:click={undo}><RuleIcon type="undo" size={16}/> {$t('combat.undo')}</button>
+    <button class="btn keep-label" disabled={busy || !$session.canUndo} on:click={undo}><RuleIcon type="undo" size={16}/> {$t('combat.undo')}</button>
   </header>
   <div class="turn">
     <strong>{turnLabel}</strong>
@@ -288,7 +267,7 @@
       <ReactionPanel {state} ready={!busy} submit={index => apply('react', { id: state.interrupt.id, index })}/>
       {#if state.lastStrike}<StrikeResult strike={state.lastStrike}/>{/if}
       {#if active?.hp && !placing && !state.finished && !state.interrupt}
-        <TacticsPanel bind:this={tactics} bind:aim {state} ready={!busy} version={record.revision}
+        <TacticsPanel bind:this={tactics} bind:aim {state} ready={!busy} version={$session.record.revision}
           submit={(kind, data) => apply(kind === 'disengage' ? kind : 'power', { ...data, id: active.id, kind })}/>
       {/if}
       <EncounterBoard {state} {selected} {paths} {destination} {remaining} {choose} {aim} />
@@ -338,12 +317,12 @@
           </div>
           <LifeStatus p={selected} round={state.round}/>
           {#if selected.sheetId && selected.binding}
-            <SheetSync {sync} participant={selected} owner={'master/' + record.id} />
+            <SheetSync {sync} participant={selected} owner={'master/' + $session.record.id} />
           {/if}
           <TableGear {state} actor={selected} ready={!busy}
             submit={data => apply('power', { ...data, id: selected.id, kind: 'grip' })}/>
           <TableCounters {state} participant={selected} ready={!busy}
-            spend={(index, amount) => apply('player', { kind: 'use', id: selected.id, index, amount }, true)}/>
+            spend={(index, amount) => apply('player', { kind: 'use', id: selected.id, index, amount })}/>
           <Defenses p={selected}/>
           {#if !state.finished && !state.interrupt}
             <div class="row">
