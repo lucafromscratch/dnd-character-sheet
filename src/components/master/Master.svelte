@@ -7,6 +7,7 @@
   import { fitBackground } from '../../lib/mapImage.js'
   import { masterLibrary, saveMap, deleteMap, MapConflict, encounters, monsters } from '../../lib/mapLibrary.js'
   import { bestiary } from '../../lib/creatures.js'
+  import { openLinkedEncounter } from '../../lib/tableSheet.js'
   import { activeOf, newEncounter } from '../../lib/encounter.js'
   import { formatMod } from '../../lib/dndCalc.js'
   import { distanceUnit } from '../../stores/distance.js'
@@ -94,7 +95,7 @@
   }
   function resume({ id }) {
     return write(async () => {
-      const latest = await encounters.get(id)
+      const latest = await openLinkedEncounter(id)
       if (!latest) throw new MapConflict()
       openSession(latest)
     })

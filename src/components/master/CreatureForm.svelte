@@ -14,7 +14,7 @@
   import { archiveRows, normalizeCharacter } from '../../stores/archive.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { distanceToFeet, feetToDistanceNumber } from '../../lib/distance.js'
-  import { blankCreature, fromSheet, integer, modes, sizes, teams, validCreature } from '../../lib/creatures.js'
+  import { blankCreature, detached, fromSheet, integer, modes, sizes, teams, validCreature } from '../../lib/creatures.js'
 
   export let initial = null
   export let template = false
@@ -112,7 +112,8 @@
       creature.deathRound = (round || 1) - age
       creature.deathTurn = null
     }
-    const success = await submit({ ...creature, name: p.name.trim() }, count, link && sourceRow)
+    const profile = sourceRow && !link ? detached(creature) : creature
+    const success = await submit({ ...profile, name: p.name.trim() }, count, link && sourceRow)
     if (success) close()
     else problem = 'encounter.formProblem'
   }

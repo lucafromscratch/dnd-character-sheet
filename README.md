@@ -271,13 +271,18 @@ subito i collegamenti e raggruppa le scritture in finestre di 150 ms. Quando esc
 dal Diario avvia subito il salvataggio. Se la pagina passa in secondo piano o si
 chiude durante una scrittura, l'app prova a conservare in `localStorage` una copia
 temporanea delle campagne modificate. Alla riapertura del Diario recupera la copia
-e la elimina dopo il salvataggio in IndexedDB. Se nel frattempo è cambiato l'archivio,
-trovi le modifiche in una campagna separata con il nome **Recuperata**.
+e la elimina dopo il salvataggio in IndexedDB. Se nel frattempo qualcuno ha
+modificato o eliminato la stessa campagna, cerca una copia contrassegnata
+come **Recuperata**.
 
-Se modifichi il Diario in due finestre,
-la finestra con la versione superata conserva le modifiche in memoria e avvisa del
-conflitto. Usa **Esporta diario** prima di ricaricare. Se manca spazio, puoi anche
-liberarlo e scegliere **Riprova**.
+Puoi modificare campagne diverse in più finestre. Ogni finestra mantiene la sua
+selezione e riceve gli aggiornamenti delle altre. Se due modifiche alla stessa
+campagna si sovrappongono, il Diario sospende il salvataggio e conserva il testo
+locale. **Conserva entrambe** salva le modifiche in conflitto in una campagna
+separata e mantiene la versione dell’altra finestra. **Usa versione salvata**
+chiede conferma prima di scartare le sole modifiche locali in conflitto. Puoi
+anche usare **Esporta diario** prima di decidere. Se manca spazio, liberalo e
+scegli **Riprova**.
 **Esporta diario** e **Stampa diario** includono solo la campagna attiva.
 Per recuperare un file del Diario (versioni 1 e 2), tocca il nome della campagna e poi
 **Importa diario**. Controlla il riepilogo e conferma per aggiungere una campagna separata.
@@ -508,6 +513,19 @@ mostri personali e scontri del Master sono locali al browser e restano
 separati dal backup delle schede. Quando aggiungi una scheda locale,
 **Sincronizza PF, risorse e scorte con la scheda personale** è attivo
 in partenza. Disattivalo se vuoi giocare con una copia indipendente.
+**Scollega** interrompe la sincronizzazione e rende la scheda nuovamente
+disponibile. **Annulla** continua a funzionare sulle azioni di gioco senza
+riattivare un collegamento revocato.
+
+Per associare una pedina a una scheda locale, seleziona l’avventuriero e apri
+**Collega scheda**. Scegli la scheda e controlla i PF prima di confermare. Il
+profilo della scheda sostituisce quello della pedina, che mantiene posizione e
+iniziativa. Recupera prima gli oggetti lasciati a terra e completa le azioni
+in corso. Se la scheda viene modificata altrove, la sincronizzazione si sospende
+e puoi ripetere il collegamento usando i dati aggiornati.
+
+Se due finestre modificano lo stesso scontro, **Salva copia** crea uno scontro
+indipendente, scollegato dalle schede personali e dal tavolo condiviso.
 **Riprendi** carica l’ultima versione salvata. Se un’altra finestra modifica lo scontro
 durante la sincronizzazione, l’app blocca l’aggiornamento della scheda dalla versione
 superata. Torna a **Scontri** per riaprire la versione aggiornata.

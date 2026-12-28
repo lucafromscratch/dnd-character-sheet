@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { read, transaction } from '../src/lib/data/browserStorage.js'
-import { loadJournalArchive } from '../src/lib/journalArchive.js'
+import { JournalConflict, loadJournalArchive, storeJournalArchive } from '../src/lib/journalArchive.js'
 import { importCampaign, normalizeCampaign, updateItem } from '../src/lib/journal.js'
 
 vi.mock('../src/stores/character.js', async () => {
@@ -389,9 +389,159 @@ describe('Ripristino dei diari', () => {
     }
     vi.resetModules()
     await (await open()).editCampaign(c => ({ ...c, name: 'Modifiche esterne' }))
-    expect(await saveJournals({ campaigns: [...old.campaigns, campaign], activeId: campaign.id }, { importing: true })).toBe(false)
-    expect(get(journals)).toEqual(old)
+    expect(await saveJournals({ campaigns: [...old.campaigns, campaign], activeId: campaign.id }, { importing: true })).toBe(true)
+    expect(get(journals).campaigns.map(c => c.name)).toEqual(['Modifiche esterne', campaign.name])
     vi.resetModules()
-    expect(get((await open()).journals).campaigns[0].name).toBe('Modifiche esterne')
+    expect(get((await open()).journals)).toEqual(get(journals))
+  })
+})
+
+describe('Revisioni indipendenti del Diario', () => {
+  const a = normalizeCampaign({ id: 'a', name: 'Isola', entries: [{ id: 'x', title: 'Porto' }] })
+  const b = normalizeCampaign({ id: 'b', name: 'Terra' })
+  const initial = { campaigns: [a, b], activeId: 'a' }
+  const rename = name => c => ({ ...c, name })
+  const names = value => value.campaigns.map(c => c.name)
+  const windows = async () => {
+    const first = await open()
+    vi.resetModules()
+    return [first, await open()]
+  }
+  beforeEach(() => storage.set(savedKey, JSON.stringify(initial)))
+
+  it('aggiorna solo la revisione della campagna scritta e combina salvataggi simultanei', async () => {
+    const [left, right] = await Promise.all([loadJournalArchive(), loadJournalArchive()])
+    const [one, two] = await Promise.all([
+      storeJournalArchive(left, { campaigns: [rename('A1')(a), left.value.campaigns[1]], activeId: 'a' }),
+      storeJournalArchive(right, { campaigns: [right.value.campaigns[0], rename('B1')(b)], activeId: 'b' }),
+    ])
+    const saved = await loadJournalArchive()
+    expect(names(saved.value)).toEqual(['A1', 'B1'])
+    expect(saved.revisions.get('a')).toBe(one.revision)
+    expect(saved.revisions.get('b')).toBe(two.revision)
+    expect(saved.indexRevision).toBe(two.revision)
+    const last = await storeJournalArchive(saved, { ...saved.value, campaigns: [rename('A2')(a), saved.value.campaigns[1]] })
+    expect(last.indexRevision).toBe(saved.indexRevision)
+    expect(last.revisions.get('b')).toBe(saved.revisions.get('b'))
+    await expect(storeJournalArchive(left, { ...left.value, campaigns: [a] })).rejects.toThrow(JournalConflict)
+    expect(names((await loadJournalArchive()).value)).toEqual(['A2', 'B1'])
+  })
+
+  it('legge gli indici precedenti senza creare revisioni incompatibili tra finestre', async () => {
+    await transaction(['archive'], 'readwrite', ({ archive }) => {
+      archive.put({ activeId: 'a', ids: ['a', 'b'], revision: 'v1' }, 'journals')
+      archive.put(a, 'journalCampaign:a')
+      archive.put(b, 'journalCampaign:b')
+    })
+    const [left, right] = await windows()
+    await left.editCampaign(rename('Nuova isola'))
+    await right.saveJournals({ ...get(right.journals), activeId: 'b' })
+    expect(await right.editCampaign(rename('Nuova terra'))).toBe(true)
+    await left.refreshJournals()
+    expect(names(get(left.journals))).toEqual(['Nuova isola', 'Nuova terra'])
+    expect(get(left.journals).activeId).toBe('a')
+    expect(get(right.journals).activeId).toBe('b')
+    expect(new Map((await manifest()).revisions).size).toBe(2)
+  })
+
+  it('non perde inserimenti o eliminazioni esterne salvando un indice precedente', async () => {
+    const left = await loadJournalArchive()
+    const right = await loadJournalArchive()
+    const extra = normalizeCampaign({ id: 'c', name: 'Luna' })
+    await storeJournalArchive(left, { campaigns: [left.value.campaigns[0], extra], activeId: 'c' })
+    const saved = await storeJournalArchive(right, { campaigns: [rename('Mare')(a), right.value.campaigns[1]], activeId: 'a' })
+    expect(names(saved.value)).toEqual(['Mare', 'Luna'])
+    expect(saved.value.activeId).toBe('a')
+    expect((await manifest()).activeId).toBe('c')
+  })
+
+  it('un conflitto si risolve salvando la sola campagna modificata come copia indipendente', async () => {
+    const [left, right] = await windows()
+    await left.editCampaign(rename('Salvata'))
+    expect(await right.editCampaign(rename('Locale'))).toBe(false)
+    expect(get(right.journalConflicts)).toEqual(['a'])
+    expect(await right.resolveJournalConflict('copy')).toBe(true)
+    const result = get(right.journals)
+    expect(names(result)).toEqual(['Salvata', 'Terra', 'Locale · notes.localCopy'])
+    expect(result.activeId).toBe(result.campaigns[2].id)
+    expect(result.campaigns[2].entries).toEqual(a.entries)
+    expect(get(right.notesProblem)).toBe('')
+    expect(await right.editCampaign(rename('Copia'))).toBe(true)
+    expect(names((await loadJournalArchive()).value)).toEqual(['Salvata', 'Terra', 'Copia'])
+  })
+
+  it('usa la versione salvata solo per i conflitti e non resuscita una campagna eliminata', async () => {
+    const [left, right] = await windows()
+    await left.saveJournals({ campaigns: [get(left.journals).campaigns[1]], activeId: 'b' })
+    expect(await right.saveJournals({ campaigns: [rename('Locale')(a), rename('Foresta')(b)], activeId: 'a' })).toBe(false)
+    expect(await right.resolveJournalConflict('remote')).toBe(true)
+    expect(names(get(right.journals))).toEqual(['Foresta'])
+    expect(get(right.journals).activeId).toBe('b')
+    expect((await loadJournalArchive()).value).toEqual(get(right.journals))
+  })
+
+  it('non scarta altri conflitti nati durante la conferma della risoluzione', async () => {
+    const [left, right] = await windows()
+    await left.editCampaign(rename('A1'))
+    expect(await right.saveJournals({ campaigns: [rename('A2')(a), rename('B2')(b)], activeId: 'a' })).toBe(false)
+    await left.saveJournals({ campaigns: [get(left.journals).campaigns[0], rename('B1')(b)], activeId: 'b' })
+    expect(await right.resolveJournalConflict('remote')).toBe(false)
+    expect(get(right.journalConflicts)).toEqual(['a', 'b'])
+    expect(names(get(right.journals))).toEqual(['A2', 'B2'])
+    expect(names((await loadJournalArchive()).value)).toEqual(['A1', 'B1'])
+  })
+
+  it('un aggiornamento esterno non sostituisce la digitazione in attesa di scrittura', async () => {
+    const [left, right] = await windows()
+    await left.editCampaign(rename('A1'))
+    const editing = right.editCampaign(rename('A2'))
+    await right.refreshJournals()
+    expect(get(right.journals).campaigns[0].name).toBe('A2')
+    await right.flushJournals()
+    expect(await editing).toBe(false)
+    expect(await right.resolveJournalConflict('remote')).toBe(true)
+    expect(get(right.journals).campaigns[0].name).toBe('A1')
+    expect(get(right.notesProblem)).toBe('')
+  })
+
+  it('recupera la bozza nella campagna originale se nel frattempo cambia solo un’altra campagna', async () => {
+    const snapshot = await loadJournalArchive()
+    const { keepJournalDraft } = await import('../src/lib/journalArchive.js')
+    keepJournalDraft(snapshot, null, { revision: 'draft' },
+      { campaigns: [rename('Mare')(a), snapshot.value.campaigns[1]], activeId: 'a' })
+    await storeJournalArchive(snapshot, { campaigns: [snapshot.value.campaigns[0], rename('Costa')(b)], activeId: 'b' })
+    const recovered = await loadJournalArchive()
+    expect(names(recovered.value)).toEqual(['Mare', 'Costa'])
+    expect(recovered.value.activeId).toBe('b')
+    expect(recovered.warning).toBeUndefined()
+    expect((await loadJournalArchive()).value).toEqual(recovered.value)
+  })
+
+  it('non riapplica una bozza già salvata dopo una scrittura su una campagna diversa', async () => {
+    const snapshot = await loadJournalArchive()
+    const { keepJournalDraft } = await import('../src/lib/journalArchive.js')
+    const updated = { campaigns: [rename('Mare')(a), snapshot.value.campaigns[1]], activeId: 'a' }
+    keepJournalDraft(snapshot, null, { revision: 'draft' }, updated)
+    const next = await storeJournalArchive(snapshot, updated, 'draft')
+    await storeJournalArchive(next, { campaigns: [next.value.campaigns[0], rename('Costa')(b)], activeId: 'b' })
+    const before = await manifest()
+    const recovered = await loadJournalArchive()
+    expect(await manifest()).toEqual(before)
+    expect(names(recovered.value)).toEqual(['Mare', 'Costa'])
+    expect(recovered.value.activeId).toBe('b')
+  })
+
+  it('mantiene in memoria le modifiche in conflitto se fallisce la scrittura della copia', async () => {
+    const [left, right] = await windows()
+    await left.editCampaign(rename('A1'))
+    expect(await right.editCampaign(rename('A2'))).toBe(false)
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    expect(await right.resolveJournalConflict('copy')).toBe(false)
+    expect(get(right.notesProblem)).toBe('conflict')
+    expect(names(get(right.journals))).toEqual(['A2', 'Terra'])
+    expect(names((await loadJournalArchive()).value)).toEqual(['A1', 'Terra'])
+    expect(await right.resolveJournalConflict('copy')).toBe(true)
+    expect(names((await loadJournalArchive()).value)).toEqual(['A1', 'Terra', 'A2 · notes.localCopy'])
   })
 })

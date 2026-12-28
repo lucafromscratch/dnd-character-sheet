@@ -6,7 +6,7 @@ import { prepareLink, rememberLink, forgetLink, syncLinkedSheet } from '../lib/t
 import { normalizeCharacter, requireArchive } from './archive.js'
 import { canSyncCharacter, flushCharacterSave, publishTableChange } from './character.js'
 
-export async function linkProfile(owner, row, t) {
+export async function prepareProfile(owner, row, t) {
   requireArchive()
   await flushCharacterSave()
   const c = normalizeCharacter(row.sheet)
@@ -14,8 +14,13 @@ export async function linkProfile(owner, row, t) {
   const sources = {}
   const profile = fromSheet(c, t, sources)
   const link = prepareLink(owner, row, c, profile, sources)
+  return { profile: { ...profile, binding: link.binding }, link }
+}
+
+export async function linkProfile(owner, row, t) {
+  const { profile, link } = await prepareProfile(owner, row, t)
   await rememberLink(link)
-  return { ...profile, binding: link.binding }
+  return profile
 }
 
 // Process snapshots in arrival order, including a final update immediately
@@ -27,7 +32,7 @@ export function createSheetSync(getEncounterRevision = () => undefined) {
   function status(binding, value) {
     store.update(s => ({ ...s, [binding]: value }))
   }
-  function sync(owner, p, retry = false) {
+  function sync(owner, p, retry = false, sheetRevision) {
     const binding = p?.binding
     if (!binding) return
     const signature = JSON.stringify([owner, p.hp, p.maxHp, p.temp, p.deathSaves, p.counters, p.focus, p.load, p.grip, p.worn,
@@ -36,17 +41,24 @@ export function createSheetSync(getEncounterRevision = () => undefined) {
     // A movement can supersede an in-flight write without changing the balances.
     const revision = getEncounterRevision()
     const previous = seen.get(binding)
-    if (!retry && previous?.signature === signature && (previous.synced || previous.revision === revision)) return
-    const job = { signature, revision, synced: false }
+    if (!retry && previous?.signature === signature && previous.sheetRevision === sheetRevision &&
+        (previous.synced || previous.revision === revision)) return
+    const job = { signature, revision, sheetRevision, synced: false }
     seen.set(binding, job)
     status(binding, { state: 'syncing' })
     queue = queue.then(async () => {
       try {
         requireArchive()
         const result = await syncLinkedSheet(owner, p, canSyncCharacter, revision)
-        if (result?.row) publishTableChange(result)
-        job.synced = true
-        if (seen.get(binding) === job) status(binding, result && { state: 'synced', name: result.name })
+        if (result?.row) {
+          // Publishing our own write updates archiveRows. Do not enqueue a
+          // second sync for that notification, only for an external revision.
+          if (sheetRevision !== undefined) job.sheetRevision = result.row.revision
+          publishTableChange(result)
+        }
+        job.synced = !!result
+        if (seen.get(binding) === job) status(binding, result
+          ? { state: 'synced', name: result.name } : { state: 'syncDetached' })
       } catch (error) {
         if (seen.get(binding) !== job) return
         const state = error instanceof MapConflict ? 'syncOutdated' : error instanceof CharacterConflict ? 'syncConflict' : 'syncFailed'
@@ -54,11 +66,12 @@ export function createSheetSync(getEncounterRevision = () => undefined) {
       }
     })
   }
-  function disconnect(binding) {
+  function disconnect(binding, owner) {
     queue = queue.then(async () => {
       try {
-        await forgetLink(binding)
-        status(binding, null)
+        await forgetLink(binding, owner)
+        seen.delete(binding)
+        status(binding, { state: 'syncDetached' })
       } catch { status(binding, { state: 'syncFailed' }) }
     })
   }

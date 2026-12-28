@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import attribution from '../../public/ATTRIBUTION.txt?raw'
 import { impassable, normalizeGrid, terrain, validCell } from './battleGrid.js'
-import { validCreature } from './creatures.js'
+import { detached, validCreature } from './creatures.js'
 import { footprint } from './encounter.js'
 import { addMasterCopies, masterLibrary } from './mapLibrary.js'
 import { armorProfileSchema, armorSchema, validArmor, validOutfit } from './tableArmor.js'
@@ -26,12 +26,6 @@ const grid = z.object({
   }
   return clean
 })
-
-// A restored pawn keeps its combat statistics but cannot write back to a
-// sheet on either device. Discard these fields both on export and on import.
-function detached({ binding, sheetId, ...profile }) {
-  return profile
-}
 
 const item = z.looseObject({
   name: id, qty: count, kind: z.enum(['weapon', 'shield', 'armor', 'object', 'ammo']),

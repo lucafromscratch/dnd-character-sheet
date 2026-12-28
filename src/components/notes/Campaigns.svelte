@@ -32,6 +32,7 @@
   }
 
   let editing = ''
+  let original
   let name = ''
   $: display = c => c.name || $t('notes.defaultCampaign')
   $: duplicate = $journals.campaigns.some(c => c.id !== editing && fold(display(c)) === fold(name))
@@ -44,6 +45,11 @@
   function submit() {
     if (!name.trim() || duplicate) return
     if (editing) {
+      if (!$journals.campaigns.includes(original)) {
+        editing = ''
+        name = ''
+        return showNotice($t('notes.staleCampaign'))
+      }
       choose($journals.activeId, $journals.campaigns.map(c => c.id === editing ? { ...c, name: name.trim() } : c))
     } else {
       const campaign = normalizeCampaign({ name: name.trim() })
@@ -53,6 +59,7 @@
 
   async function remove(campaign) {
     if ($journals.campaigns.length < 2 || !await askConfirm(format($t('notes.removeCampaign'), { name: display(campaign) }))) return
+    if (!$journals.campaigns.includes(campaign) || $journals.campaigns.length < 2) return showNotice($t('notes.staleCampaign'))
     const keep = $journals.campaigns.filter(c => c.id !== campaign.id)
     choose(campaign.id === $journals.activeId ? keep[0].id : $journals.activeId, keep)
   }
@@ -67,7 +74,7 @@
         {display(c)}{#if c.id === $journals.activeId}<Icon name="check" />{/if}
       </button>
       <button class="icon" title={$t('notes.rename')} aria-label={$t('notes.rename') + ' ' + display(c)}
-        on:click={() => { editing = c.id; name = display(c) }}><Icon name="edit" /></button>
+        on:click={() => { original = c; editing = c.id; name = display(c) }}><Icon name="edit" /></button>
       {#if $journals.campaigns.length > 1}
         <button class="icon danger" title={$t('common.delete')} aria-label={$t('common.delete') + ' ' + display(c)}
           on:click={() => remove(c)}><Icon name="trash" /></button>

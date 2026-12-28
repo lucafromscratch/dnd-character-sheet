@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
+import { IDBFactory, IDBKeyRange, IDBObjectStore } from 'fake-indexeddb'
 import { get } from 'svelte/store'
 import { newGrid } from '../src/lib/battleGrid.js'
-import { blankCreature } from '../src/lib/creatures.js'
+import { blankCreature, fromSheet } from '../src/lib/creatures.js'
+import { defaultCharacter } from '../src/lib/characterModel.js'
+import { fetchCharacter, recordFor, saveRecords } from '../src/lib/characterArchive.js'
+import { openLinkedEncounter, prepareLink, syncLinkedSheet } from '../src/lib/tableSheet.js'
 import { encounterChange, newEncounter } from '../src/lib/encounter.js'
 import { createEncounterSession } from '../src/lib/encounterSession.ts'
 import { encounters } from '../src/lib/mapLibrary.js'
@@ -32,7 +35,133 @@ async function setup() {
   return { session, options, initial, id, damage, command, offer }
 }
 
+async function linked() {
+  const { session, options, initial, id, damage } = await setup()
+  const c = { ...defaultCharacter(), name: 'Lia', hp: { current: 11, max: 14, temp: 0 } }
+  const [row] = await saveRecords([{ record: recordFor(c), expected: null }])
+  const sources = {}
+  const profile = fromSheet(c, undefined, sources)
+  const owner = 'master/' + initial.id
+  const link = prepareLink(owner, row, c, profile, sources)
+  const creature = { ...profile, binding: link.binding }
+  const connect = () => session.apply('edit', { id, creature, replaceProfile: true }, id, link)
+  const latest = () => get(session).record
+  const hero = () => latest().encounter.participants[0]
+  const sync = () => syncLinkedSheet('master/' + latest().id, hero(), undefined, latest().revision)
+  const sheet = async () => (await fetchCharacter(c.meta.id)).sheet
+  return { session, options, id, damage, c, row, owner, link, connect, latest, hero, sync, sheet }
+}
+
 describe('sessione Master', () => {
+  it('la copia di uno scontro sincronizzato è indipendente anche dopo più annullamenti', async () => {
+    const { connect, session, latest, hero, damage, options, sheet, sync, owner } = await linked()
+    await connect()
+    await session.apply('initiative', { id: hero().id, value: 15 }, hero().id)
+    const original = await encounters.save({ ...latest().encounter, name: 'Originale' }, latest())
+    options.copyName.mockResolvedValueOnce('Copia')
+    expect(await damage()).toBe(true)
+    expect(hero().hp).toBe(8)
+    expect(hero()).not.toHaveProperty('binding')
+    expect(hero()).not.toHaveProperty('sheetId')
+    expect((await sheet()).hp.current).toBe(11)
+    expect(await sync()).toBeNull()
+    for (let i = 0; i < 2; i++) {
+      expect(await session.undo()).not.toBeNull()
+      expect(latest().encounter.name).toBe('Copia')
+      expect(hero().binding).toBeUndefined()
+      expect(hero().sheetId).toBeUndefined()
+    }
+    expect(await openLinkedEncounter(original.id)).toEqual(original)
+    expect(await syncLinkedSheet(owner, original.encounter.participants[0], undefined, original.revision)).toEqual({ name: 'Lia' })
+  })
+
+  it('scollega, libera la scheda e permette di ricollegarla senza riscrivere i vecchi PF', async () => {
+    const { connect, session, latest, hero, damage, sheet, sync, c, owner, row, id } = await linked()
+    expect(await connect()).toBe(true)
+    const old = hero()
+    expect(await session.apply('add', { creature: { ...old } }, id)).toBe(false)
+    await damage()
+    await sync()
+    expect((await sheet()).hp.current).toBe(8)
+    expect(await session.disconnect(old)).toBe(false)
+    expect(await session.disconnect(hero())).toBe(true)
+    expect((await openLinkedEncounter(latest().id)).encounter.participants[0].sheetId).toBeUndefined()
+    await session.undo()
+    expect(hero().hp).toBe(11)
+    expect(hero().binding).toBeUndefined()
+    expect(await syncLinkedSheet(owner, old, undefined, latest().revision)).toBeNull()
+    const fresh = await fetchCharacter(row.sheet.meta.id)
+    const sources = {}
+    const profile = fromSheet(fresh.sheet, undefined, sources)
+    const link = prepareLink(owner, fresh, fresh.sheet, profile, sources)
+    const creature = { ...profile, binding: link.binding }
+    expect(await session.apply('edit', { id, creature, replaceProfile: true }, id, link)).toBe(true)
+    expect(hero()).toMatchObject({ id, sheetId: c.meta.id, hp: 8 })
+    await damage()
+    await sync()
+    expect((await sheet()).hp.current).toBe(5)
+    await session.undo()
+    await sync()
+    expect((await sheet()).hp.current).toBe(8)
+    await session.undo()
+    expect(hero().binding).toBeUndefined()
+    expect(await syncLinkedSheet(owner, { ...creature, id }, undefined, latest().revision)).toBeNull()
+  })
+
+  it('ripara vecchie copie senza revocare il collegamento dello scontro originale', async () => {
+    const { connect, latest, session, hero, sync, damage, sheet, options } = await linked()
+    await connect()
+    const copy = await encounters.save(latest().encounter)
+    expect((await openLinkedEncounter(copy.id)).encounter.participants[0].binding).toBeUndefined()
+    const stale = createEncounterSession(copy, options)
+    expect(await stale.disconnect(copy.encounter.participants[0])).toBe(true)
+    expect((await openLinkedEncounter(latest().id)).encounter.participants[0].binding).toBe(hero().binding)
+    await damage()
+    await sync()
+    expect((await sheet()).hp.current).toBe(8)
+    expect(get(session).canUndo).toBe(true)
+  })
+
+  it('non collega una scheda modificata durante la conferma e lascia intatto lo scontro', async () => {
+    const { c, row, connect, latest, options, sheet } = await linked()
+    const original = latest()
+    await saveRecords([{ record: recordFor({ ...c, name: 'Aggiornata' }), expected: row.revision }])
+    expect(await connect()).toBe(false)
+    expect(options.failed).toHaveBeenCalledWith('link')
+    expect(await encounters.get(original.id)).toEqual(original)
+    expect((await sheet()).name).toBe('Aggiornata')
+  })
+
+  it('ripristina anche il collegamento se manca spazio per salvare lo scollegamento', async () => {
+    const { connect, latest, session, hero, damage, sync, sheet } = await linked()
+    await connect()
+    const original = latest()
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('QuotaExceededError') })
+    expect(await session.disconnect(hero())).toBe(false)
+    expect(await openLinkedEncounter(original.id)).toEqual(original)
+    await damage()
+    await sync()
+    expect((await sheet()).hp.current).toBe(8)
+  })
+
+  it('la copia creata annullando non riattiva il profilo remoto di un giocatore', async () => {
+    const { session, options, offer, id, damage } = await setup()
+    offer.profile.binding = crypto.randomUUID()
+    expect(await session.receive(offer, id)).toBe(true)
+    await damage()
+    const current = get(session).record
+    await encounters.save(current.encounter, current)
+    options.copyName.mockResolvedValueOnce('Ponte 2')
+    const restored = await session.undo()
+    expect(restored.state.participants[0]).not.toHaveProperty('binding')
+    expect(restored.state.name).toBe('Ponte 2')
+    await session.undo()
+    const [pawn] = get(session).record.encounter.participants
+    expect(pawn.sheetId).toBeUndefined()
+    expect(pawn.binding).toBeUndefined()
+    expect((await encounters.get(current.id)).encounter.participants[0].binding).toBe(offer.profile.binding)
+  })
+
   it('pubblica solo la revisione salvata e annulla insieme stato e selezione', async () => {
     const { session, options, initial, damage, id } = await setup()
     const pending = damage()

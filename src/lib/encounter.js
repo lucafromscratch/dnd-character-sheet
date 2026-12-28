@@ -225,15 +225,19 @@ export function encounterChange(s, type, input = {}, random = Math.random) {
     case 'edit': {
       const c = input.creature
       if (!validCreature(c) || (p.cell !== null && !canPlace(s, { ...c, id }, p.cell))) return null
+      if (c.sheetId && s.participants.some(other => other !== p && other.sheetId === c.sheetId)) return null
+      // Equipment on the ground still points to the old profile's slots.
+      if (input.replaceProfile && (p.changing || p.rite || s.ground?.some(item => item.owner === id))) return null
       const split = c.bonus !== p.bonus || c.mode !== p.mode || c.team !== p.team
       const effects = (c.effects ?? p.effects ?? []).filter(e => !conditionImmune(c, e.key))
       if (s.round && lifeOf(p) === 'dead' && c.hp) return null
-      const updated = normalizeLife({ ...p, ...c, effects, id, number: p.number, cell: p.cell, out: p.out,
+      const updated = normalizeLife({ ...(input.replaceProfile ? {} : p), ...c, effects, id, number: p.number, cell: p.cell, out: p.out,
         initiative: p.initiative, roll: split ? [] : p.roll, group: split ? uuid() : p.group }, s.round, random)
       if (updated.counters?.some((row, i) => !integer(row.remaining, 0, counterLimit(updated, i, s.ground)))) return null
       if (!updated.hp) updated.effects = updated.effects.filter(e => e.key !== 'rage')
       const edited = { ...s, participants: s.participants.map(row => row === p ? trimGrip(updated) : row) }
-      return fallen(c.hp === 0 && p.focus ? endFocus(edited, id) : edited, id)
+      const endConcentration = p.focus && (c.hp === 0 || input.replaceProfile)
+      return fallen(endConcentration ? endFocus(edited, id) : edited, id)
     }
     case 'remove': {
       const clean = removeEffects(endFocus(s, id), e => e.source === id && e.key !== 'prone')

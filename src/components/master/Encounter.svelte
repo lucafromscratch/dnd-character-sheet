@@ -11,7 +11,8 @@
   import { integer, side } from '../../lib/creatures.js'
   import { askConfirm, dialogState, showNotice } from '../../stores/dialog.js'
   import { createHost } from '../../stores/liveTable.js'
-  import { createSheetSync, linkProfile } from '../../stores/tableSheet.js'
+  import { archiveRows } from '../../stores/archive.js'
+  import { createSheetSync, prepareProfile } from '../../stores/tableSheet.js'
   import SheetSync from './SheetSync.svelte'
   import TableCounters from './TableCounters.svelte'
   import TableGear from './TableGear.svelte'
@@ -57,7 +58,7 @@
   const host = createHost(record, receive)
   const session = createEncounterSession(record, {
     commit: next => host.commit(next),
-    failed: phase => showNotice($t(phase === 'publish' ? 'live.publishFailed' : 'master.failed')),
+    failed: phase => showNotice($t(phase === 'publish' ? 'live.publishFailed' : phase === 'link' ? 'live.syncConflict' : 'master.failed')),
     copyName: async name => await askConfirm($t('encounter.stale'), { danger: false, confirmLabel: $t('master.saveCopy') })
       ? format($t('archive.copyName'), { name }) : null,
     approve: approveProfile,
@@ -69,7 +70,10 @@
   $: state = $session.record.encounter
   $: participants = state.participants
   $: for (const p of participants) {
-    if (p.sheetId && p.binding) sync.sync('master/' + $session.record.id, p)
+    if (p.sheetId && p.binding) {
+      const row = $archiveRows.find(r => r.sheet.meta.id === p.sheetId)
+      sync.sync('master/' + $session.record.id, p, false, row && !row.trashedAt ? row.revision : null)
+    }
   }
   $: selected = participants.find(p => p.id === selectedId)
   $: life = selected && lifeOf(selected)
@@ -132,10 +136,10 @@
     }
   }
 
-  async function apply(type, input = {}) {
+  async function apply(type, input = {}, link) {
     const before = state
     // showForm can finish linking in this same tick, before busy updates.
-    if (linking || !await session.apply(type, input, selectedId)) return false
+    if (linking || !await session.apply(type, input, selectedId, link)) return false
     return afterChange(before, type, input)
   }
 
@@ -166,18 +170,38 @@
       { danger: false, confirmLabel: $t('combat.revive') }) && state === before) await apply('revive', command)
   }
   async function showForm(creature, count, sourceRow) {
+    let prepared
     if (sourceRow) {
       if (busy) return false
       linking = true
       try {
-        const profile = await linkProfile('master/' + $session.record.id, sourceRow, $t)
-        creature = { ...creature, binding: profile.binding }
+        prepared = await prepareProfile('master/' + $session.record.id, sourceRow, $t)
+        creature = { ...creature, binding: prepared.link.binding }
       } catch {
         await showNotice($t('live.syncFailed'))
         return false
       } finally { linking = false }
     }
-    return dialog === 'add' ? apply('add', { creature, count }) : apply('edit', { id: selectedId, creature })
+    return dialog === 'add' ? apply('add', { creature, count }, prepared?.link) : apply('edit', { id: selectedId, creature })
+  }
+  async function associate(pawn, row) {
+    if (busy || pawn !== selected) return false
+    linking = true
+    try {
+      await sync.settled()
+      const { profile, link } = await prepareProfile('master/' + $session.record.id, row, $t)
+      if (pawn !== selected || !participants.includes(pawn)) return false
+      const creature = { ...profile, name: profile.name.trim() || pawn.name, notes: pawn.notes }
+      return await session.apply('edit', { id: pawn.id, creature, replaceProfile: true }, pawn.id, link)
+    } finally { linking = false }
+  }
+  async function disconnect(pawn) {
+    if (busy || pawn !== selected) return
+    linking = true
+    try {
+      await sync.settled()
+      await session.disconnect(pawn)
+    } finally { linking = false }
   }
   function initiative(p) {
     select(p)
@@ -316,8 +340,11 @@
             <span>{formatDistance(speedOf(selected), $distanceUnit)}</span>
           </div>
           <LifeStatus p={selected} round={state.round}/>
-          {#if selected.sheetId && selected.binding}
-            <SheetSync {sync} participant={selected} owner={'master/' + $session.record.id} />
+          {#if selected.team === 'hero' && (!selected.binding || selected.sheetId)}
+            {#key selected.id}
+              <SheetSync {sync} participant={selected} owner={'master/' + $session.record.id}
+                {participants} {busy} {disconnect} associate={state.finished || state.interrupt ? null : associate} />
+            {/key}
           {/if}
           <TableGear {state} actor={selected} ready={!busy}
             submit={data => apply('power', { ...data, id: selected.id, kind: 'grip' })}/>
@@ -400,7 +427,7 @@
                 <strong>{p.name}</strong>
                 <LifeStatus {p} compact/>
                 {#if $host.online.includes(p.id)}<small class="present">● {$t('live.present')}</small>{/if}
-                {#if p.sheetId && ['syncConflict', 'syncFailed'].includes($sync[p.binding]?.state)}
+                {#if p.sheetId && ['syncConflict', 'syncFailed', 'syncDetached', 'syncOutdated'].includes($sync[p.binding]?.state)}
                   <small class="error">{$t('live.pausedSync')}</small>
                 {/if}
                 <small>{p.hp}/{p.maxHp} {$t('encounter.hp')} · {$t('encounter.ac')} {defense(p)} ·

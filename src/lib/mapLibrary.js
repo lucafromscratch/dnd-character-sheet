@@ -20,12 +20,15 @@ function collection(prefix, field) {
     const id = uuid()
     archive.add({ id, [field]: row[field], revision: uuid(), updatedAt: row.updatedAt }, prefix + id)
   }
-  function write(value, original) {
+  function write(value, original, updateLink) {
     const id = original?.id ?? uuid()
     const key = prefix + id
-    return transaction(['archive'], 'readwrite', async ({ archive }) => {
+    // A personal sheet link and the encounter that uses it must commit together.
+    return transaction(updateLink ? ['archive', 'characters'] : ['archive'], 'readwrite', async db => {
+      const { archive } = db
       const stored = await read(archive.get(key))
       if (stored?.revision !== original?.revision) throw new MapConflict()
+      if (updateLink) await updateLink(db)
       if (value === null) {
         archive.delete(key)
         return

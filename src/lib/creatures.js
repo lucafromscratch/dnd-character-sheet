@@ -20,6 +20,16 @@ export const teams = ['hero', 'ally', 'monster']
 export const side = creature => Math.max(1, sizes.indexOf(creature.size) - 1)
 export const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 
+// A copied combat profile never carries permission to update a personal sheet.
+/** @template {object} T
+ * @param {T} original */
+export function detached(original) {
+  const profile = { ...original }
+  delete profile.sheetId
+  delete profile.binding
+  return profile
+}
+
 export function blankCreature(team = 'monster') {
   return { name: '', team, size: 'medium', maxHp: 10, hp: 10, temp: 0, ac: 10, speed: 30,
     bonus: 0, mode: 'normal', notes: '', attacks: [], attacksPerTurn: 1,

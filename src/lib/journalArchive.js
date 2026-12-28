@@ -4,7 +4,12 @@ import { normalizeCampaign, validCampaignData } from './journal.js'
 
 const indexKey = 'journals'
 const campaignKey = id => 'journalCampaign:' + id
-export class JournalConflict extends Error {}
+export class JournalConflict extends Error {
+  constructor(ids = []) {
+    super('Journal conflict')
+    this.ids = ids
+  }
+}
 
 function campaignsOf(saved, title) {
   if (!Array.isArray(saved?.campaigns) || !saved.campaigns.length) throw new Error('Empty journal archive')
@@ -32,21 +37,132 @@ function checkIds(ids) {
       new Set(ids.map(String)).size !== ids.length) throw new Error('Invalid journal index')
 }
 
-// Each campaign has its own record. A single revision protects the selection,
-// campaign order and deletions as well as the contents changed by this edit.
-function write(archive, previous, value, revision = uuid()) {
-  const { campaigns, activeId } = value
-  const ids = campaigns.map(c => c.id)
+// The last transaction token keeps old emergency drafts readable. Only the
+// index (order and selection) and the campaigns actually edited advance their
+// respective versions. Entries are pairs so numeric IDs stay distinct.
+const byId = value => new Map(value.campaigns.map(c => [c.id, c]))
+const idsOf = value => value.campaigns.map(c => c.id)
+const sameOrder = (a, b) => a.length === b.length && a.every((id, i) => id === b[i])
+
+export function journalSnapshot(previous, value, revision) {
+  const ids = idsOf(value)
   checkIds(ids)
-  if (!ids.includes(activeId)) throw new Error('Missing active campaign')
-  const before = new Map(previous?.campaigns.map(c => [c.id, c]))
+  if (!ids.includes(value.activeId)) throw new Error('Missing active campaign')
+  const before = previous && byId(previous.value)
+  const sameIndex = previous?.value.activeId === value.activeId && sameOrder(ids, idsOf(previous.value))
+  const revisions = new Map(value.campaigns.map(c => [c.id,
+    before?.get(c.id) === c ? previous.revisions.get(c.id) : revision]))
+  return { revision, indexRevision: sameIndex ? previous.indexRevision : revision, revisions, value }
+}
+
+async function readSnapshot(archive, title, cached) {
+  const index = await read(archive.get(indexKey))
+  if (index === undefined) return null
+  const { ids, activeId, revision, indexRevision = revision } = index
+  checkIds(ids)
+  if (!revision || !indexRevision || !ids.includes(activeId)) throw new Error('Invalid journal revision')
+  // An old archive used one token for everything. Upgrade on the next write.
+  const revisions = new Map(index.revisions ?? ids.map(id => [id, revision]))
+  const before = cached && byId(cached.value)
+  const campaigns = await Promise.all(ids.map(async id => {
+    const token = revisions.get(id)
+    if (!token || typeof token !== 'string') throw new Error('Missing campaign revision')
+    if (cached?.revisions?.get(id) === token) return before.get(id)
+    const campaign = await read(archive.get(campaignKey(id)))
+    if (campaign?.id !== id || !validCampaignData(campaign)) throw new Error('Missing campaign')
+    return normalizeCampaign(campaign, title)
+  }))
+  return { revision, indexRevision, revisions, value: { campaigns, activeId } }
+}
+
+function write(archive, previous, next) {
+  const { value, revision, indexRevision, revisions } = next
+  const { campaigns, activeId } = value
   for (const campaign of campaigns) {
-    if (before.get(campaign.id) !== campaign) archive.put(campaign, campaignKey(campaign.id))
-    before.delete(campaign.id)
+    if (previous?.revisions.get(campaign.id) !== revisions.get(campaign.id)) {
+      archive.put(campaign, campaignKey(campaign.id))
+    }
   }
-  for (const id of before.keys()) archive.delete(campaignKey(id))
-  archive.put({ activeId, ids, revision }, indexKey)
-  return { revision, value }
+  for (const id of previous?.revisions.keys() ?? []) {
+    if (!revisions.has(id)) archive.delete(campaignKey(id))
+  }
+  archive.put({ activeId, ids: idsOf(value), revision, indexRevision, revisions: [...revisions] }, indexKey)
+  return next
+}
+
+function delta(previous, value, revision, writing) {
+  const before = byId(previous.value)
+  const inFlight = writing && byId(writing.value)
+  const versions = new Map(previous.revisions)
+  // Include additions subsequently deleted while the first write was pending.
+  if (inFlight) for (const id of inFlight.keys()) if (!versions.has(id)) versions.set(id, null)
+  return {
+    revision, base: previous.revision, writing: writing?.revision, versions: [...versions],
+    baseIndex: previous.indexRevision, baseActive: previous.value.activeId,
+    activeId: value.activeId, ids: idsOf(value),
+    campaigns: value.campaigns.filter(c => !previous.revision || before.get(c.id) !== c || (inFlight && inFlight.get(c.id) !== c)),
+  }
+}
+
+// Reapply just this window's changes under the IndexedDB write lock. Never
+// replay an entire stale index over additions or deletions in another window.
+function merge(current, change, resolution, suffix, confirmed) {
+  const { ids, revision, activeId } = change
+  const versions = new Map(change.versions)
+  const rows = byId(current.value)
+  const conflicts = new Set()
+  const matches = id => {
+    const token = current.revisions.get(id)
+    return token === (versions.get(id) ?? undefined) || (change.writing && token === change.writing) || token === revision
+  }
+  const removed = [...versions.keys()].filter(id => !ids.includes(id) && rows.has(id))
+  for (const id of removed) {
+    if (matches(id)) rows.delete(id)
+    else conflicts.add(id)
+  }
+  let selected = activeId
+  for (const c of change.campaigns) {
+    if (matches(c.id)) {
+      if (current.revisions.get(c.id) !== revision) rows.set(c.id, c)
+      continue
+    }
+    conflicts.add(c.id)
+    if (resolution !== 'copy' && resolution !== 'recover') continue
+    const id = revision + ':' + c.id
+    if (!rows.has(id)) rows.set(id, { ...c, id, name: [c.name, suffix].filter(Boolean).join(' · ') })
+    if (resolution === 'copy' && selected === c.id) selected = id
+  }
+  // Two windows may each have tried to remove the last remaining campaign.
+  if (!rows.size) {
+    for (const id of removed) conflicts.add(id)
+    if (resolution) return current
+  }
+  if (conflicts.size && (!resolution || (confirmed && [...conflicts].some(id => !confirmed.includes(id))))) {
+    throw new JournalConflict([...conflicts])
+  }
+  const sameIndex = change.baseIndex === current.indexRevision || change.writing === current.indexRevision
+  const campaigns = sameIndex && !conflicts.size && ids.length === rows.size && ids.every(id => rows.has(id))
+    ? ids.map(id => rows.get(id)) : [...rows.values()]
+  const switchTo = selected !== change.baseActive && rows.has(selected)
+  const persisted = switchTo ? selected : rows.has(current.value.activeId) ? current.value.activeId : campaigns[0].id
+  const result = journalSnapshot(current, { campaigns, activeId: persisted }, revision)
+  if (conflicts.size && resolution === 'recover') result.recovered = true
+  return result
+}
+
+// The last selection is used on startup. A remote window changing its own
+// selection should not move the cursor in an already open editor.
+function localSelection(snapshot, id) {
+  return snapshot.revisions.has(id)
+    ? { ...snapshot, value: { ...snapshot.value, activeId: id } } : snapshot
+}
+
+export function refreshJournalArchive(previous, title) {
+  return transaction(['archive'], 'readonly', async ({ archive }) => {
+    const latest = await readSnapshot(archive, title, previous)
+    if (!latest) throw new Error('Missing journal archive')
+    return localSelection(latest, previous.value.activeId)
+  })
 }
 
 // A page can close before IndexedDB commits. Leave a synchronous, per-document
@@ -56,13 +172,7 @@ const draftKey = prefix + uuid()
 let draftWritten = false
 
 export function keepJournalDraft(previous, writing, batch, value) {
-  const before = new Map(previous.value.campaigns.map(c => [c.id, c]))
-  const inFlight = writing && new Map(writing.value.campaigns.map(c => [c.id, c]))
-  const draft = {
-    base: previous.revision, writing: writing?.revision, revision: batch?.revision ?? writing?.revision ?? uuid(),
-    activeId: value.activeId, ids: value.campaigns.map(c => c.id),
-    campaigns: value.campaigns.filter(c => !previous.revision || before.get(c.id) !== c || (inFlight && inFlight.get(c.id) !== c)),
-  }
+  const draft = delta(previous, value, batch?.revision ?? writing?.revision ?? uuid(), writing)
   localStorage.setItem(draftKey, JSON.stringify(draft))
   draftWritten = true
 }
@@ -95,14 +205,25 @@ function applyDraft(current, raw, title, recoveredName) {
       !Array.isArray(draft.campaigns) || draft.campaigns.some(c => !validCampaignData(c) || !draft.ids.includes(c.id))) {
     throw new Error('Invalid journal draft')
   }
-  if (current.revision === draft.revision) return current
+  // A later edit to an unrelated campaign can advance the archive token
+  // before the original window clears its draft. The write was atomic.
+  if (current.revision === draft.revision || current.indexRevision === draft.revision ||
+      [...current.revisions.values()].includes(draft.revision)) return current
   if (draft.campaigns.length) checkIds(draft.campaigns.map(c => c.id))
   const changes = draft.campaigns.map(c => normalizeCampaign(c, title))
+  if (draft.versions && current.revision) {
+    if (!Array.isArray(draft.versions) || draft.versions.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
+        (pair[1] !== null && typeof pair[1] !== 'string'))) throw new Error('Invalid campaign versions')
+    checkIds(draft.versions.map(([id]) => id))
+    const known = new Set([...draft.versions.map(([id]) => id), ...changes.map(c => c.id)])
+    if (draft.ids.some(id => !known.has(id))) throw new Error('Missing campaign in draft')
+    return merge(current, { ...draft, campaigns: changes }, 'recover', recoveredName)
+  }
   if (current.revision === draft.base || current.revision === draft.writing) {
     const byId = new Map([...current.value.campaigns, ...changes].map(c => [c.id, c]))
     const campaigns = draft.ids.map(id => byId.get(id))
     if (campaigns.includes(undefined)) throw new Error('Missing campaign in draft')
-    return { revision: draft.revision, value: { activeId: draft.activeId, campaigns } }
+    return journalSnapshot(current.revision ? current : null, { activeId: draft.activeId, campaigns }, draft.revision)
   }
   // An unrelated revision won. Preserve edits as separate campaigns without
   // replaying stale deletions or switching away from the latest active campaign.
@@ -114,7 +235,7 @@ function applyDraft(current, raw, title, recoveredName) {
     campaigns.push({ ...change, id, name })
   }
   if (campaigns.length === current.value.campaigns.length) return current
-  return { revision: uuid(), value: { ...current.value, campaigns }, recovered: true }
+  return { ...journalSnapshot(current.revision ? current : null, { ...current.value, campaigns }, uuid()), recovered: true }
 }
 
 export async function loadJournalArchive(current, title, recoveredName) {
@@ -122,16 +243,10 @@ export async function loadJournalArchive(current, title, recoveredName) {
   const cleanup = []
   try {
     const result = await transaction(['archive'], 'readwrite', async ({ archive }) => {
-      const index = await read(archive.get(indexKey))
-      if (index === undefined) {
+      original = await readSnapshot(archive, title)
+      if (!original) {
         // Only the first tab migrates. Never delete or rewrite the originals.
-        original = { revision: null, value: legacyJournals(current, title) }
-      } else {
-        checkIds(index.ids)
-        if (!index.revision || !index.ids.includes(index.activeId)) throw new Error('Invalid journal revision')
-        const campaigns = await Promise.all(index.ids.map(id => read(archive.get(campaignKey(id)))))
-        if (campaigns.some((c, i) => c?.id !== index.ids[i])) throw new Error('Missing campaign')
-        original = { revision: index.revision, value: campaignsOf({ ...index, campaigns }, title) }
+        original = journalSnapshot(null, legacyJournals(current, title), null)
       }
       let latest = original
       let warning
@@ -143,9 +258,10 @@ export async function loadJournalArchive(current, title, recoveredName) {
         } catch { warning = 'recoveryError' }
       }
       if (!original.revision || latest !== original) {
-        latest = write(archive, original.revision ? original.value : null, latest.value, latest.revision ?? uuid())
+        if (!latest.revision) latest = journalSnapshot(null, latest.value, uuid())
+        write(archive, original.revision ? original : null, latest)
       }
-      return { ...latest, warning }
+      return { ...latest, warning, restored: latest !== original && !!original.revision }
     })
     for (const [key, raw] of cleanup) {
       try { if (localStorage.getItem(key) === raw) localStorage.removeItem(key) } catch { /* keep the copy */ }
@@ -160,12 +276,18 @@ export async function loadJournalArchive(current, title, recoveredName) {
   }
 }
 
-export function storeJournalArchive(previous, value, revision) {
+export function storeJournalArchive(previous, value, revision = uuid(), { resolution, suffix, title, confirmed } = {}) {
+  const change = delta(previous, value, revision)
+  checkIds(change.ids)
+  if (!change.ids.includes(value.activeId)) throw new Error('Missing active campaign')
   return transaction(['archive'], 'readwrite', async ({ archive }) => {
-    const index = await read(archive.get(indexKey))
-    // Another window may already have replayed this exact pending snapshot.
-    if (revision && index?.revision === revision) return { revision, value }
-    if (previous.revision === null ? index !== undefined : index?.revision !== previous.revision) throw new JournalConflict()
-    return write(archive, previous.revision ? previous.value : null, value, revision)
+    const current = await readSnapshot(archive, title, previous)
+    if (!current && previous.revision === null) return write(archive, null, journalSnapshot(null, value, revision))
+    if (!current) throw new JournalConflict()
+    if (current.revision === revision) return localSelection(current, value.activeId)
+    const next = merge(current, change, resolution, suffix, confirmed)
+    if (next !== current) write(archive, current, next)
+    return resolution === 'copy' && next.revisions.has(revision + ':' + value.activeId)
+      ? next : localSelection(next, value.activeId)
   })
 }

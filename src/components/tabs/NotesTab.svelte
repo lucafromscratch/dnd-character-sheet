@@ -1,8 +1,11 @@
 <script>
   import { tick, onDestroy } from 'svelte'
   import { t, locale } from '../../i18n/index.js'
-  import { journals, saveJournals, flushJournals, editCampaign, notesProblem, exportNotesJson } from '../../stores/notes.js'
-  import { askConfirm } from '../../stores/dialog.js'
+  import {
+    journals, saveJournals, flushJournals, editCampaign, notesProblem, exportNotesJson,
+    journalConflicts, resolveJournalConflict,
+  } from '../../stores/notes.js'
+  import { askConfirm, showNotice } from '../../stores/dialog.js'
   import {
     createJournalIndex, resolveReferences, searchJournal, keyFor, sections, excerpt, fold, newItem,
     updateItem, deleteItem, linkEntries, unlinkEntries,
@@ -33,6 +36,8 @@
   let workspace
   let editor
   let activeId = $journals.activeId
+  let resolving = false
+  $: conflicted = $journals.campaigns.filter(c => $journalConflicts.includes(c.id))
   $: if (activeId !== $journals.activeId) reset($journals.activeId)
   $: campaign = $journals.campaigns.find(c => c.id === $journals.activeId)
   $: index = journalIndex(campaign, $t, $locale)
@@ -121,19 +126,29 @@
   }
   const link = target => editCampaign(current => linkEntries(current, node.item.id, target.item.id))
   async function unlink(target) {
-    if (await askConfirm($t('notes.confirmUnlink'), { confirmLabel: $t('notes.unlink') })) {
+    const original = campaign
+    if (await askConfirm($t('notes.confirmUnlink'), { confirmLabel: $t('notes.unlink') }) && original === campaign) {
       editCampaign(current => unlinkEntries(current, node.item.id, target.item.id))
     }
   }
   async function remove() {
-    if (!await askConfirm($t('notes.' + deleteLabel[kind]))) return
+    const original = campaign
+    if (!await askConfirm($t('notes.' + deleteLabel[kind])) || original !== campaign) return
     trail = trail.filter(p => p.key !== node.key)
     editCampaign(current => deleteItem(current, kind, node.item.id))
     selected = { ...selected, [kind]: '' }
   }
+  async function resolve(method) {
+    if (method === 'remote' && !await askConfirm($t('notes.useRemoteConfirm'),
+      { confirmLabel: $t('notes.useRemote') })) return
+    resolving = true
+    try {
+      if (!await resolveJournalConflict(method)) await showNotice($t('notes.resolveFailed'))
+    } finally { resolving = false }
+  }
 </script>
 
-<div class="journal no-print">
+<div class="journal no-print" inert={resolving} aria-busy={resolving}>
   <header>
     <div class="identity">
       <h1>{$t('appSection.notes')}</h1>
@@ -148,12 +163,18 @@
     </div>
   </header>
   {#if $notesProblem}
-    <p class="problem" role="alert">
+    <div class="problem" role="alert">
       {$t('notes.' + $notesProblem)}
       {#if $notesProblem === 'saveError'}
         <button class="btn" on:click={() => saveJournals($journals)}>{$t('common.retry')}</button>
+      {:else if $notesProblem === 'conflict'}
+        {#if conflicted.length}
+          <strong>{conflicted.map(c => c.name || $t('notes.defaultCampaign')).join(', ')}</strong>
+          <button class="btn btn-accent keep-label" on:click={() => resolve('copy')}>{$t('notes.keepBoth')}</button>
+        {/if}
+        <button class="btn keep-label" on:click={() => resolve('remote')}>{$t('notes.useRemote')}</button>
       {/if}
-    </p>
+    </div>
   {/if}
   <div class="bar">
     <div class="tabs" role="group" aria-label={$t(searching ? 'notes.filter' : 'notes.sections')}>
@@ -326,7 +347,8 @@
   .emblem { width: 68px; height: 68px; margin: 0 auto 20px; display: grid; place-items: center; border-radius: 50%; color: var(--tone); background: color-mix(in srgb, var(--tone) 9%, var(--surface)); }
   p { color: var(--text-muted); font: 14px/1.6 var(--font-body); }
   .empty p { margin: 10px auto 22px; max-width: 420px; }
-  .problem { color: var(--danger); font-weight: 600; }
+  .problem { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--danger); font-size: 14px; line-height: 1.5; }
+  .problem strong { overflow-wrap: anywhere; }
   @container journal (max-width: 840px) {
     .bar { flex-direction: column-reverse; gap: 4px; }
     .search { width: 100%; margin-bottom: 0; }

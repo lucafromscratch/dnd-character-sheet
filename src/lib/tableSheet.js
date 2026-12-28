@@ -14,6 +14,7 @@ import { findItem, getWeapon } from './dataAccess.js'
 import { attackFromWeapon } from './characterBuilder.js'
 import { CharacterConflict } from './characterArchive.js'
 import { encounters, MapConflict } from './mapLibrary.js'
+import { detached } from './creatures.js'
 
 const keyFor = binding => 'tableSheet:' + binding
 function check(value) {
@@ -296,16 +297,46 @@ export function prepareLink(owner, row, c, profile, sources) {
   return { binding: uuid(), owner, sheetId: c.meta.id, revision: row.revision, index, last: balances(index, profile) }
 }
 
-export function rememberLink(link) {
-  return transaction(['archive', 'characters'], 'readwrite', async db => {
+export function changeLink(owner, previous, link) {
+  return async db => {
+    if (previous) {
+      const old = await read(db.archive.get(keyFor(previous)))
+      // Old copies may still refer to the original encounter's receipt.
+      if (old?.owner === owner) db.archive.delete(keyFor(previous))
+    }
+    if (!link) return
+    check(link.owner === owner)
     const row = await read(db.characters.get(link.sheetId))
     check(row && !row.trashedAt && row.revision === link.revision)
-    db.archive.put(link, keyFor(link.binding))
+    db.archive.add(link, keyFor(link.binding))
+  }
+}
+
+export function rememberLink(link) {
+  return transaction(['archive', 'characters'], 'readwrite', changeLink(link.owner, null, link))
+}
+
+export function forgetLink(binding, owner) {
+  return transaction(['archive'], 'readwrite', async db => {
+    if (owner) return changeLink(owner, binding, null)(db)
+    db.archive.delete(keyFor(binding))
   })
 }
 
-export function forgetLink(binding) {
-  return transaction(['archive'], 'readwrite', db => db.archive.delete(keyFor(binding)))
+// Repair old independent copies in memory on open. The next successful
+// save persists the repair. Remote player bindings have no local sheetId.
+export function openLinkedEncounter(id) {
+  return transaction(['archive'], 'readonly', async ({ archive }) => {
+    const record = await encounters.get(id, archive)
+    if (!record) return
+    const { encounter } = record
+    encounter.participants = await Promise.all(encounter.participants.map(async p => {
+      if (!p.sheetId) return p
+      const link = p.binding && await read(archive.get(keyFor(p.binding)))
+      return link?.owner === 'master/' + id && link.sheetId === p.sheetId ? p : detached(p)
+    }))
+    return record
+  })
 }
 
 // The sheet and its receipt must commit together, even across a tab reload.
@@ -320,6 +351,9 @@ export function syncLinkedSheet(owner, p, canWrite = () => true, encounterRevisi
     if (owner.startsWith('master/')) {
       const current = await encounters.get(owner.slice('master/'.length), db.archive)
       if (!encounterRevision || current?.revision !== encounterRevision) throw new MapConflict()
+      const saved = current.encounter.participants.find(row => row.id === p.id)
+      if (saved?.binding !== p.binding || saved.sheetId !== link.sheetId || p.sheetId !== link.sheetId) return null
+      p = saved
     }
     const row = await read(db.characters.get(link.sheetId))
     check(row && !row.trashedAt && row.revision === link.revision && canWrite(link.sheetId, row.revision))

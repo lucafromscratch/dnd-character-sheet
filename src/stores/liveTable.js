@@ -127,7 +127,8 @@ export function createHost(record, command) {
     },
     commit(next) {
       if (next.id !== record.id) {
-        try { sessionStorage.removeItem(storageKey) } catch { /* optional */ }
+        // A conflict copy must not publish to the original table's guests.
+        stop()
         storageKey = 'table.v1.' + next.id
       }
       record = next

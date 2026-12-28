@@ -180,6 +180,11 @@ modifichi separatamente la scheda, il tavolo sospende la scrittura per
 proteggere la versione locale. In caso di spazio insufficiente libera spazio
 e scegli **Riprova**. Se c’è un conflitto, confronta le quantità e, se
 necessario, usa **Scollega** e riporta le differenze manualmente.
+Per una pedina gestita localmente dal Master, **Collega scheda** permette di
+ripartire dai valori della scheda personale. Controlla prima i PF, le scorte
+e le risorse che vuoi conservare. La conferma sostituisce il profilo della
+pedina e riattiva gli aggiornamenti successivi. Nelle copie indipendenti di
+uno scontro i collegamenti sono disattivati anche se usi **Annulla**.
 
 ## Scambiare oggetti e usare le armi altrui
 
