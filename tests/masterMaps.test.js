@@ -3,7 +3,11 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { cellAt, cellName, expandGrid, gridPaths, markerCell, newGrid, normalizeGrid, rows } from '../src/lib/battleGrid.js'
 import { drawTerrain, pointerCell, resizeMap, strokeCells, suggestedSize } from '../src/lib/mapEditor.js'
 import { fitBackground, importMapImage, validBackground } from '../src/lib/mapImage.js'
-import { deleteMap, listMaps, MapConflict, saveMap } from '../src/lib/mapLibrary.js'
+import {
+  addMasterCopies, deleteMap, encounters, listMapCards, listMaps, mapForCard, MapConflict,
+  masterOverview, previewGrid, saveMap,
+} from '../src/lib/mapLibrary.js'
+import { newEncounter } from '../src/lib/encounter.js'
 import { read, transaction } from '../src/lib/data/browserStorage.js'
 import { targetLine } from '../src/lib/gridAttacks.js'
 import { defaultCharacter, normalizeCharacter } from '../src/lib/characterModel.js'
@@ -93,6 +97,28 @@ describe('Libreria locale', () => {
     vi.stubGlobal('IDBKeyRange', IDBKeyRange)
   })
   afterEach(() => vi.unstubAllGlobals())
+
+  it('mantiene leggeri gli elenchi anche dopo un ripristino e controlla la revisione all’apertura', async () => {
+    const grid = { ...map(), tiles: { 3: 'wall' } }
+    const encounter = newEncounter('Partenza', grid)
+    encounter.participants.push({ id: 'a', name: 'Lia', notes: 'Privato' })
+    encounter.activeId = 'a'
+    await addMasterCopies({ maps: [{ grid, updatedAt: 12 }], encounters: [{ encounter, updatedAt: 14 }], monsters: [] })
+    const [library, sessions] = await masterOverview()
+    expect(library).toEqual(await listMapCards())
+    const [card] = library
+    expect(card.grid).toEqual({ name: grid.name, size: grid.size, height: grid.height, actor: grid.actor })
+    expect(sessions[0]).toMatchObject({ name: 'Partenza', count: 1, active: 'Lia' })
+    expect(JSON.stringify(sessions)).not.toMatch(/Privato|participants|background/)
+    expect(await previewGrid(card)).toEqual(grid)
+    expect(await previewGrid(sessions[0])).toEqual(grid)
+    const latest = await saveMap({ ...grid, name: 'Nuova' }, card)
+    await expect(mapForCard(card)).rejects.toBeInstanceOf(MapConflict)
+    expect((await listMapCards())[0].grid.name).toBe('Nuova')
+    await deleteMap(latest)
+    await encounters.remove(sessions[0])
+    expect(await masterOverview()).toEqual([[], [], []])
+  })
 
   it('salva, modifica, duplica ed elimina senza toccare la scheda attiva', async () => {
     await transaction(['archive'], 'readwrite', ({ archive }) => archive.put('eroe', 'active'))

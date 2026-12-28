@@ -65,8 +65,11 @@ localhost. Il server di sviluppo `npm run dev` lascia disattivata la cache offli
 
 La suite verifica l’archivio oltre gli otto recenti, le collisioni di ID, due finestre
 concorrenti, il ripristino del Diario, la CA dopo l’avanzamento e la stampa da tastiera.
-Controlla anche il budget iniziale di 950 kB di JavaScript senza compressione sulla Home
-con SRD. Le prove offline coprono la riapertura a freddo, il turno compatto su telefono,
+Controlla che la Home con il solo SRD carichi meno di 800 kB di JavaScript senza compressione.
+Con 100 personaggi e cinque modifiche alla stessa scheda, la seconda finestra deve leggere
+solo cinque voci dell’indice. Su telefono, con 64 mappe dotate di sfondo, la suite conta
+le anteprime caricate all’apertura e verifica l’ultima mappa dopo lo scorrimento.
+Le prove offline coprono la riapertura a freddo, il turno compatto su telefono,
 il PDF, il recupero da un download incompleto e il passaggio a una nuova versione.
 Le prove del tavolo usano un Master e più avventurieri su HTTP/WS e HTTPS/WSS.
 Per il certificato temporaneo di test serve il comando `openssl`.
@@ -986,6 +989,12 @@ personaggio per ciascuna classe.
 
 La scheda si salva automaticamente in IndexedDB e si riapre alla visita successiva.
 Tornando alla Home si chiude la scheda dopo la conferma del salvataggio.
+
+Al primo avvio dopo l’aggiornamento, l’app indicizza una sola volta i personaggi,
+le mappe e gli scontri già salvati. Con archivi grandi questo passaggio può richiedere
+più tempo. In seguito la Home legge i riepiloghi e aggiorna le singole voci modificate
+nelle altre finestre. La libreria carica le anteprime delle mappe man mano che scorri.
+I backup continuano a includere le schede complete.
 
 Anche la creazione guidata si salva sul dispositivo a partire dalla prima scelta.
 Puoi tornare alla Home con la X. In **Personaggi in creazione** scegli

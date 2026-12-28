@@ -5,10 +5,10 @@
   import { newGrid, rows, cellName } from '../../lib/battleGrid.js'
   import { suggestedSize } from '../../lib/mapEditor.js'
   import { fitBackground } from '../../lib/mapImage.js'
-  import { masterLibrary, saveMap, deleteMap, MapConflict, encounters, monsters } from '../../lib/mapLibrary.js'
+  import { masterOverview, mapForCard, saveMap, deleteMap, MapConflict, encounters, monsters } from '../../lib/mapLibrary.js'
   import { bestiary } from '../../lib/creatures.js'
   import { openLinkedEncounter } from '../../lib/tableSheet.js'
-  import { activeOf, newEncounter } from '../../lib/encounter.js'
+  import { newEncounter } from '../../lib/encounter.js'
   import { formatMod } from '../../lib/dndCalc.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
@@ -17,6 +17,7 @@
   import Encounter from './Encounter.svelte'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import MapArt from '../ui/MapArt.svelte'
+  import MapPreview from '../ui/MapPreview.svelte'
   import MapEditor from './MapEditor.svelte'
   import ImportImage from './ImportImage.svelte'
   import MasterBackup from './MasterBackup.svelte'
@@ -40,7 +41,8 @@
   let selectedMap = ''
   let title = ''
   $: catalog = [...custom, ...bestiary($t)]
-  $: template = library.find(r => r.id === selectedMap)?.grid ?? newGrid(16, 12)
+  const blank = newGrid(16, 12)
+  $: template = library.find(r => r.id === selectedMap)
 
   const sample = newGrid(16, 10)
   const symbols = { '#': 'wall', '*': 'grass', '~': 'water', '=': 'stone', '+': 'door', ':': 'rough' }
@@ -64,7 +66,7 @@
   async function refresh() {
     failed = false
     loading = true
-    try { [library, sessions, custom] = await masterLibrary() }
+    try { [library, sessions, custom] = await masterOverview() }
     catch { failed = true }
     finally { loading = false }
   }
@@ -97,6 +99,10 @@
     selectedMap = id
     title = library.find(r => r.id === id)?.grid.name ?? $t('encounter.untitled')
     setup = true
+  }
+  async function createSession() {
+    const grid = template ? (await mapForCard(template)).grid : blank
+    openSession(await encounters.save(newEncounter(title, grid)))
   }
   function openSession(record) {
     session = record
@@ -132,18 +138,22 @@
     if (await askConfirm(format($t('encounter.delete'), { name }), { confirmLabel: $t('common.delete') }))
       await write(() => collection.remove(record))
   }
-  async function manage(record, remove) {
+  async function manage(record, action) {
     const name = record.grid.name
-    if (remove && !await askConfirm(format($t('master.delete'), { name }), { confirmLabel: $t('common.delete') })) return
+    if (action === 'delete' && !await askConfirm(format($t('master.delete'), { name }), { confirmLabel: $t('common.delete') })) return
     busy = true
     try {
-      if (remove) await deleteMap(record)
-      else await saveMap({ ...record.grid, name: format($t('archive.copyName'), { name: name.slice(0, 70) }) })
+      if (action === 'delete') await deleteMap(record)
+      else {
+        const full = await mapForCard(record)
+        if (action === 'edit') open(full.grid, name, full)
+        else await saveMap({ ...full.grid, name: format($t('archive.copyName'), { name: name.slice(0, 70) }) })
+      }
     } catch (error) {
       await showNotice(error instanceof MapConflict ? $t('master.changed') : $t('master.failed'))
     } finally {
       busy = false
-      refresh()
+      if (!draft) refresh()
     }
   }
 </script>
@@ -208,18 +218,17 @@
       {:else if tab === 'sessions'}
         <div class="cards">
           {#each sessions as record (record.id)}
-            {@const state = record.encounter}
             <article>
               <button class="preview" disabled={busy} on:click={() => resume(record)}>
-                <span class="frame"><MapArt grid={state.grid} contain spawn={false} /></span>
-                <strong>{state.name}<RuleIcon type="arrowRight" size={20} /></strong>
-                <small>{state.participants.length} {$t('encounter.participants')} ·
-                  {state.finished ? $t('encounter.ended') : state.round ? $t('encounter.round') + ' ' + state.round + ' · ' + activeOf(state)?.name : $t('encounter.setup')}
+                <span class="frame"><MapPreview card={record} /></span>
+                <strong>{record.name}<RuleIcon type="arrowRight" size={20} /></strong>
+                <small>{record.count} {$t('encounter.participants')} ·
+                  {record.finished ? $t('encounter.ended') : record.round ? $t('encounter.round') + ' ' + record.round + ' · ' + record.active : $t('encounter.setup')}
                 </small>
               </button>
               <div class="actions">
-                <button class="btn" disabled={busy} on:click={() => resume(record)}>{state.finished ? $t('encounter.view') : $t('encounter.resume')}</button>
-                <button class="btn btn-danger" disabled={busy} on:click={() => remove(encounters, record, state.name)}>{$t('common.delete')}</button>
+                <button class="btn" disabled={busy} on:click={() => resume(record)}>{record.finished ? $t('encounter.view') : $t('encounter.resume')}</button>
+                <button class="btn btn-danger" disabled={busy} on:click={() => remove(encounters, record, record.name)}>{$t('common.delete')}</button>
               </div>
             </article>
           {:else}
@@ -267,8 +276,8 @@
           {#each library as record (record.id)}
             {@const grid = record.grid}
             <article>
-              <button class="preview" disabled={busy} on:click={() => open(grid, grid.name, record)}>
-                <span class="frame"><MapArt {grid} contain /></span>
+              <button class="preview" disabled={busy} on:click={() => manage(record, 'edit')}>
+                <span class="frame"><MapPreview card={record} /></span>
                 <strong>{grid.name} <RuleIcon type="edit" size={18} /></strong>
                 <small>{grid.size} × {rows(grid)} · {$t('master.spawn')} {cellName(grid, grid.actor)}</small>
               </button>
@@ -276,8 +285,8 @@
                 <RuleIcon type="class" size={18}/> {$t('encounter.prepare')}
               </button>
               <div class="actions">
-                <button class="btn" disabled={busy} on:click={() => manage(record, false)}>{$t('archive.duplicate')}</button>
-                <button class="btn btn-danger" disabled={busy} on:click={() => manage(record, true)}>{$t('common.delete')}</button>
+                <button class="btn" disabled={busy} on:click={() => manage(record, 'duplicate')}>{$t('archive.duplicate')}</button>
+                <button class="btn btn-danger" disabled={busy} on:click={() => manage(record, 'delete')}>{$t('common.delete')}</button>
               </div>
             </article>
           {/each}
@@ -290,18 +299,20 @@
       close={() => backup = false} {refresh} />
   {/if}
   {#if setup}
-    <Modal title={$t('encounter.new')} on:close={() => setup = false}>
-      <form on:submit|preventDefault={() => write(async () => openSession(await encounters.save(newEncounter(title, template))))}>
-        <label>{$t('encounter.name')}<input bind:value={title} maxlength="80" required /></label>
+    <Modal title={$t('encounter.new')} on:close={() => !busy && (setup = false)}>
+      <form on:submit|preventDefault={() => write(createSession)}>
+        <label>{$t('encounter.name')}<input bind:value={title} disabled={busy} maxlength="80" required /></label>
         <label>{$t('turn.map.short')}
-          <select bind:value={selectedMap}>
+          <select bind:value={selectedMap} disabled={busy}>
             <option value="">{$t('encounter.blank')}</option>
             {#each library as map}
               <option value={map.id}>{map.grid.name} · {map.grid.size} × {rows(map.grid)}</option>
             {/each}
           </select>
         </label>
-        <span class="frame"><MapArt grid={template} contain /></span>
+        <span class="frame">
+          {#if template}<MapPreview card={template} />{:else}<MapArt grid={blank} contain />{/if}
+        </span>
         <button class="btn btn-accent" disabled={busy || !title.trim()}>{$t('encounter.prepare')}</button>
       </form>
     </Modal>

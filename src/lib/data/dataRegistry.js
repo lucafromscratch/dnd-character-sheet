@@ -3,7 +3,7 @@ import { composeCatalog } from './composeCatalog.js'
 import { catalogSchema } from './packageSchema.js'
 
 // Publish all records and build indexes once before importing consumers.
-// With only the SRD active, the Home can defer non-indexed spell descriptions.
+// With only the SRD active, the Home can defer non-indexed descriptions.
 let active
 
 // Use the same completeness checks before persisting a change and on startup.

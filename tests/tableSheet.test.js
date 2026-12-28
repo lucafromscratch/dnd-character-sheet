@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
-import { CharacterConflict, editRecord, fetchCharacter, recordFor, saveRecords } from '../src/lib/characterArchive.js'
+import { CharacterConflict, editRecord, fetchCharacter, listCards, recordFor, saveRecords } from '../src/lib/characterArchive.js'
 import { defaultCharacter } from '../src/lib/characterModel.js'
 import { blankCreature, fromSheet } from '../src/lib/creatures.js'
 import { newGrid } from '../src/lib/battleGrid.js'
@@ -415,6 +415,7 @@ describe('Schede collegate al tavolo', () => {
 
   it('salva ricevuta e scheda in un’unica transazione anche se esaurisce lo spazio', async () => {
     const { start, c, read } = await link()
+    const before = await listCards()
     const put = IDBObjectStore.prototype.put
     const mock = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
       if (this.name === 'archive') throw new DOMException('Full', 'QuotaExceededError')
@@ -423,7 +424,10 @@ describe('Schede collegate al tavolo', () => {
     await expect(sync(attack(start))).rejects.toThrow()
     mock.mockRestore()
     expect((await read()).equipment).toEqual(c.equipment)
-    await sync(attack(start))
+    expect(await listCards()).toEqual(before)
+    const { row } = await sync(attack(start))
+    expect((await listCards())[0].revision).toBe(row.revision)
+    expect(row.revision).not.toBe(before[0].revision)
     expect((await read()).equipment[2].qty).toBe(0)
   })
 })

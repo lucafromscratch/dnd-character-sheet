@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte'
   import { t, format } from '../../i18n/index.js'
   import { archiveRows, normalizeCharacter } from '../../stores/archive.js'
+  import { fullCharacter } from '../../lib/characterArchive.js'
   import { askConfirm } from '../../stores/dialog.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { createGuest, inviteDetails } from '../../stores/liveTable.js'
@@ -103,7 +104,8 @@
         { danger: false, confirmLabel: $t('live.offer') }) || version !== $guest.version || state.round) return
     preparing = true
     try {
-      const source = link ? await linkProfile($guest.owner, row, $t) : fromSheet(normalizeCharacter(row.sheet), $t)
+      const source = link ? await linkProfile($guest.owner, row, $t)
+        : fromSheet(normalizeCharacter((await fullCharacter(row)).sheet), $t)
       const profile = publicProfile(source)
       if (!profile) { feedback = 'invalidProfile'; return }
       if (version === $guest.version && !state.round) guest.send('offer', { profile })

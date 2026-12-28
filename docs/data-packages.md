@@ -188,8 +188,13 @@ Se più pacchetti impediscono il ripristino, puoi rimuoverli tutti dopo conferma
 ## Registro e identificatori
 
 `src/main.js` inizializza [il registro](../src/lib/data/dataRegistry.js) prima degli import dinamici
-di App, i18n e validazione. L'app carica [bundledCatalog.js](../src/lib/data/bundledCatalog.js)
-solo quando serve il catalogo SRD. Le funzionalità dell'app passano da [dataAccess.js](../src/lib/dataAccess.js).
+di App, i18n e validazione. Con il solo SRD attivo, la Home usa
+[bundledCatalogIndex.js](../src/lib/data/bundledCatalogIndex.js). Vite separa le descrizioni
+di incantesimi, privilegi, privilegi di sottoclasse, sottoclassi, tratti, talenti, condizioni
+e padronanze. `loadDetails()` le recupera da [bundledCatalog.js](../src/lib/data/bundledCatalog.js)
+e aggiorna in memoria sia le voci di base sia quelle con l'identificatore del manuale.
+Se sono attivi anche altri pacchetti, il confronto fra fonti richiede i testi completi
+già all'avvio. Le funzionalità dell'app passano da [dataAccess.js](../src/lib/dataAccess.js).
 Il registro viene inizializzato una volta per pagina. La ricarica dopo il salvataggio ricostruisce
 anche gli indici creati dai moduli all'avvio.
 

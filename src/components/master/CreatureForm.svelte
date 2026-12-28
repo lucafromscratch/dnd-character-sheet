@@ -12,6 +12,7 @@
   import { lifeOf } from '../../lib/tableLife.js'
   import { t } from '../../i18n/index.js'
   import { archiveRows, normalizeCharacter } from '../../stores/archive.js'
+  import { fullCharacter } from '../../lib/characterArchive.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { distanceToFeet, feetToDistanceNumber } from '../../lib/distance.js'
   import { blankCreature, detached, fromSheet, integer, modes, sizes, teams, validCreature } from '../../lib/creatures.js'
@@ -31,6 +32,8 @@
   let source = ''
   let link = true
   let sourceRow
+  let loading = false
+  let selection = 0
   let problem = ''
   const armorSetup = p => ({ dex: p.armorProfile?.dex ?? 0, str: p.armorProfile?.str ?? 10,
     trained: [...(p.armorProfile?.trained ?? categories)], items: [] })
@@ -50,6 +53,8 @@
   $: sheets = $archiveRows.filter(r => !r.trashedAt && !participants.some(other => other.sheetId === r.sheet.meta.id))
   $: valid = validCreature(p) && integer(count, 1, 50)
   function changeTeam(team) {
+    selection++
+    loading = false
     choices = { right: '', left: '' }
     source = ''
     sourceRow = null
@@ -58,7 +63,9 @@
     p = blankCreature(team)
     armor = armorSetup(p)
   }
-  function load(value) {
+  async function load(value) {
+    const request = ++selection
+    loading = false
     choices = { right: '', left: '' }
     source = value
     sourceRow = null
@@ -66,8 +73,19 @@
     problem = ''
     if (!source) p = blankCreature(p.team)
     else if (p.team === 'hero') {
-      sourceRow = sheets.find(r => r.sheet.meta.id === source)
-      p = fromSheet(normalizeCharacter(sourceRow.sheet), $t)
+      const card = sheets.find(r => r.sheet.meta.id === source)
+      loading = true
+      try {
+        const row = await fullCharacter(card)
+        if (request !== selection) return
+        p = fromSheet(normalizeCharacter(row.sheet), $t)
+        sourceRow = card
+      } catch {
+        if (request !== selection) return
+        problem = 'live.syncFailed'
+        source = ''
+        p = blankCreature('hero')
+      } finally { if (request === selection) loading = false }
     }
     else p = { ...copy(catalog.find(r => r.id === source).creature), team: p.team }
     armor = armorSetup(p)
@@ -80,7 +98,7 @@
   }
   const feet = value => value === '' ? null : Math.round(distanceToFeet(value, $distanceUnit))
   async function save() {
-    if (!valid || busy) return
+    if (!valid || busy || loading) return
     const creature = structuredClone(p)
     if (manual && !p.load?.length && handSides.some(side => choices[side])) {
       creature.grip = { right: null, left: null }
@@ -288,7 +306,7 @@
     {:else if p.name.trim() && !valid}<small role="alert">{$t('encounter.invalid')}</small>{/if}
     <footer>
       <button type="button" class="btn" disabled={busy} on:click={close}>{$t('common.cancel')}</button>
-      <button class="btn btn-accent" disabled={busy || !valid}>{adding ? $t('encounter.join') : $t('encounter.save')}</button>
+      <button class="btn btn-accent" disabled={loading || busy || !valid}>{adding ? $t('encounter.join') : $t('encounter.save')}</button>
     </footer>
   </form>
 </Modal>

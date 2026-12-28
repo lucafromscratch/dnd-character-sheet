@@ -1,10 +1,11 @@
 import { v4 as uuid } from 'uuid'
 import { read, transaction } from './data/browserStorage.js'
+import { indexCharacter, thumbnailKey } from './data/archiveIndex.js'
 import { putCustom } from './data/packageStorage.js'
 import { isStoredSheet } from './characterTransfer.js'
 import { isPortraitOriginal } from './portrait.js'
 
-const stores = ['characters', 'characterOriginals', 'archive']
+const stores = ['characters', 'characterCards', 'characterOriginals', 'archive']
 const currentKey = 'dnd-character-sheet.character.v1'
 const recentKey = 'dnd-character-sheet.recent-characters.v1'
 const recoveryPrefix = 'dnd-character-sheet.pending.v2.'
@@ -89,14 +90,16 @@ export function recordFor(value, revision = uuid(), opened = Date.now()) {
 async function write(db, record, previous) {
   const { image, ...row } = record
   if (image) db.characterOriginals.add(image, row.sheet.portraitKey)
-  db.characters.put(row)
+  if (previous) db.characters.put(row)
+  else db.characters.add(row)
+  indexCharacter(db, row, previous)
   const old = previous?.sheet.portraitKey
   if (old && old !== row.sheet.portraitKey) await release(db, old)
   return row
 }
 
-async function checked(db, id, revision) {
-  const previous = await read(db.characters.get(id))
+async function checked(store, id, revision) {
+  const previous = await read(store.get(id))
   if ((previous?.revision ?? null) !== revision) throw new CharacterConflict()
   return previous
 }
@@ -115,8 +118,13 @@ export function saveRecords(changes, { active, library } = {}) {
 export async function saveRecordsIn(db, changes) {
   const rows = []
   for (const { record, expected, source } of changes) {
-    if (source) await checked(db, idOf(source), source.revision)
-    const previous = await checked(db, idOf(record), expected)
+    if (source) await checked(db.characterCards, idOf(source), source.revision)
+    // The card is updated under the same lock as the sheet. No need to
+    // deserialize the previous biography, inventory or battle map to save.
+    const previous = await checked(db.characterCards, idOf(record), expected)
+    if (previous?.hasPortrait && record.sheet.portrait) {
+      previous.sheet.portrait = await read(db.archive.get(thumbnailKey(idOf(record))))
+    }
     rows.push(await write(db, record, previous))
   }
   return rows
@@ -126,14 +134,33 @@ export function listCharacters() {
   return transaction(['characters'], 'readonly', async db => (await read(db.characters.getAll())).sort(order))
 }
 
+export function listCards(ids) {
+  return transaction(['characterCards'], 'readonly', async ({ characterCards }) => {
+    const rows = ids
+      ? await Promise.all(ids.map(id => read(characterCards.get(id))))
+      : await read(characterCards.getAll())
+    return rows.filter(Boolean).sort(order)
+  })
+}
+
+export function readThumbnail(id) {
+  return transaction(['archive'], 'readonly', ({ archive }) => read(archive.get(thumbnailKey(id))))
+}
+
 export function fetchCharacter(id) {
   return transaction(['characters'], 'readonly', db => read(db.characters.get(id)))
+}
+
+export async function fullCharacter(card) {
+  const row = card && await fetchCharacter(idOf(card))
+  if (!row || row.revision !== card.revision) throw new CharacterConflict()
+  return row
 }
 
 export function editRecord(row, action) {
   return transaction(stores, 'readwrite', async db => {
     const id = idOf(row)
-    const previous = await checked(db, id, row.revision)
+    const previous = await checked(db.characters, id, row.revision)
     const next = { ...previous }
     if (action === 'open' && !next.trashedAt) {
       next.opened = Date.now()
@@ -149,10 +176,13 @@ export function editRecord(row, action) {
       if (await read(db.archive.get('active')) === id) db.archive.delete('active')
     } else if (action === 'delete' && next.trashedAt) {
       db.characters.delete(id)
+      db.characterCards.delete(id)
+      db.archive.delete(thumbnailKey(id))
       await release(db, next.sheet.portraitKey)
       return null
     } else throw new CharacterConflict()
     db.characters.put(next)
+    indexCharacter(db, next, previous)
     return next
   })
 }
@@ -227,6 +257,7 @@ export async function initializeArchive() {
           delete row.sheet.portraitOriginal
         }
         db.characters.add(row)
+        indexCharacter(db, row)
       }
       if (legacy.active) db.archive.put(legacy.active, 'active')
       migration = { warning: legacy.warning, count: legacy.rows.length }
@@ -242,9 +273,11 @@ export async function initializeArchive() {
       if (raw) cleanup.push([key, raw])
     } catch { warning = true }
   }
-  const archive = await transaction(['characters', 'archive'], 'readonly', async db => {
-    const rows = (await read(db.characters.getAll())).sort(order)
+  const archive = await transaction(['characters', 'characterCards', 'archive'], 'readonly', async db => {
+    const rows = (await read(db.characterCards.getAll())).sort(order)
     const active = await read(db.archive.get('active'))
+    const index = rows.findIndex(row => idOf(row) === active && !row.trashedAt)
+    if (index >= 0) rows[index] = await read(db.characters.get(active))
     return { rows, active, warning }
   })
   for (const [key, raw] of cleanup) {

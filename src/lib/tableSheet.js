@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { z } from 'zod'
 import { read, transaction } from './data/browserStorage.js'
+import { indexCharacter } from './data/archiveIndex.js'
 import { baseId } from './data/sourceIndex.js'
 import { combatEquipment } from './combatEquipment.js'
 import { setHitPoints } from './health.js'
@@ -342,7 +343,7 @@ export function openLinkedEncounter(id) {
 // The sheet and its receipt must commit together, even across a tab reload.
 // A stale, trashed or replaced character is never silently overwritten.
 export function syncLinkedSheet(owner, p, canWrite = () => true, encounterRevision) {
-  return transaction(['archive', 'characters'], 'readwrite', async db => {
+  return transaction(['archive', 'characters', 'characterCards'], 'readwrite', async db => {
     const key = keyFor(p.binding)
     const link = await read(db.archive.get(key))
     if (!link || link.owner !== owner) return null
@@ -362,6 +363,7 @@ export function syncLinkedSheet(owner, p, canWrite = () => true, encounterRevisi
     const sheet = { ...change.sheet, meta: { ...row.sheet.meta, updatedAt: Date.now() } }
     const updated = { ...row, sheet, revision: uuid() }
     db.characters.put(updated)
+    indexCharacter(db, updated, row)
     db.archive.put({ ...link, revision: updated.revision, last: change.last }, key)
     return { name: row.sheet.name, row: updated, previous: row.revision }
   })

@@ -30,7 +30,7 @@
     const row = sheets.find(r => r.sheet.meta.id === choice)
     if (!row || busy) return
     const message = format($t('live.associateConfirm'), { pawn: pawn.name, name: row.sheet.name || $t('common.unnamed'),
-      hp: row.sheet.hp.current, max: row.sheet.hp.max })
+      hp: row.sheet.hp?.current ?? '—', max: row.sheet.hp?.max ?? '—' })
     if (!await askConfirm(message, { confirmLabel: $t('live.associate') })) return
     if (pawn !== participant || !associate || !sheets.some(r => r.revision === row.revision && r.sheet.meta.id === choice)) {
       failed = true

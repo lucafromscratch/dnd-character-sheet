@@ -17,6 +17,28 @@ describe('Built-in SRD switch', () => {
   beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
   afterEach(() => vi.unstubAllGlobals())
 
+  it('deferisce i testi delle regole SRD senza perdere ID, alias o record già consultati', async () => {
+    const { manager, registry } = await boot({ deferSpellText: true })
+    const groups = ['features', 'subclassFeatures', 'subclasses', 'traits', 'feats', 'conditions', 'masteryRules']
+    const samples = groups.map(group => {
+      const { id, description } = base[group].find(row => row.description)
+      const row = registry.get(group, id)
+      const alias = registry.get(group, id + '@#srd')
+      expect(row.description).toBeUndefined()
+      expect(alias.description).toBeUndefined()
+      return { group, id, description, row, alias }
+    })
+    const { FEATURES } = await import('../../src/lib/dataAccess.js')
+    await manager.loadDetails()
+    expect(FEATURES).toEqual(base.features)
+    for (const { group, id, description, row, alias } of samples) {
+      expect(registry.get(group, id)).toBe(row)
+      expect(registry.get(group, id + '@#srd')).toBe(alias)
+      expect(alias.description).toBe(description)
+      expect(registry.catalog[group]).toEqual(base[group])
+    }
+  })
+
   it('loads all spell descriptions on demand without replacing Home records or their qualified aliases', async () => {
     const { manager, registry } = await boot({ deferSpellText: true })
     const first = registry.get('spells', spells[0].id)

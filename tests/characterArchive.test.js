@@ -2,16 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb'
 import { get } from 'svelte/store'
 import {
-  CharacterConflict, editRecord, fetchCharacter, idOf, initializeArchive, keepPending,
-  listCharacters, recordFor, recoveryKey, saveRecords,
+  CharacterConflict, editRecord, fetchCharacter, fullCharacter, idOf, initializeArchive, keepPending,
+  listCards, listCharacters, readThumbnail, recordFor, recoveryKey, saveRecords,
 } from '../src/lib/characterArchive.js'
 import { readOriginal } from '../src/lib/portraitStorage.js'
+import { inspectCharacterCatalog } from '../src/lib/characterCatalog.js'
 import { encounters } from '../src/lib/mapLibrary.js'
 import { newGrid } from '../src/lib/battleGrid.js'
 import { newEncounter } from '../src/lib/encounter.js'
 import { readCustom, readPackages, PackageConflictError } from '../src/lib/data/packageStorage.js'
 import {
-  archiveBackup, archiveRows, changeArchive, recentCharacters, refreshArchive, restoreBackup, restoreCharacter,
+  archiveBackup, archiveRows, changeArchive, publish, recentCharacters, refreshArchive, restoreBackup, restoreCharacter,
 } from '../src/stores/archive.js'
 
 const active = 'dnd-character-sheet.character.v1'
@@ -116,6 +117,71 @@ describe('Migrazione dei salvataggi', () => {
 })
 
 describe('Archivio e transazioni', () => {
+  it('tiene fuori dall’indice immagini, testi e mappe, conservando gli avvisi del catalogo', async () => {
+    const text = 'privato'.repeat(5000)
+    const portrait = 'data:image/jpeg;base64,/9j/AAAA'
+    const sheet = { ...fixture(1), portrait, portraitOriginal: photo, notes: text, backstory: text,
+      features: [{ id: 'mancante', source: 'class:lost', description: text }],
+      equipment: [{ ref: 'unknown_item', description: text }], combat: { grid: { background: { src: text } } },
+      spellcasting: { spells: [{ catalogId: 'lost_spell', description: text }] } }
+    await saveRecords([insert(sheet)])
+    const [card] = await listCards()
+    expect(JSON.stringify(card).length).toBeLessThan(1000)
+    expect(card.hasPortrait).toBe(true)
+    expect(await readThumbnail('1')).toBe(portrait)
+    expect(inspectCharacterCatalog(card.sheet).missing.map(r => r.id))
+      .toEqual(inspectCharacterCatalog(sheet).missing.map(r => r.id))
+    expect((await fullCharacter(card)).sheet.backstory).toBe(text)
+    const copy = await changeArchive(card, 'duplicate', 'Copia')
+    expect(copy.sheet.notes).toBe(text)
+    expect(await readThumbnail(idOf(copy))).toBe(portrait)
+    publish([await fullCharacter(card), copy])
+    expect(get(archiveRows).filter(row => row.hasPortrait && !row.sheet.portrait)).toHaveLength(2)
+    const removed = await editRecord(card, 'trash')
+    await expect(fullCharacter(card)).rejects.toBeInstanceOf(CharacterConflict)
+    await editRecord(removed, 'delete')
+    expect(await readThumbnail('1')).toBeUndefined()
+    expect(await listCards(['1'])).toEqual([])
+    expect((await fullCharacter(copy)).sheet.combat).toEqual(sheet.combat)
+  })
+
+  it('applica notifiche sovrapposte, rimozioni e scritture locali solo agli ID interessati', async () => {
+    const rows = await saveRecords([1, 2, 3].map(id => insert(fixture(id))))
+    await refreshArchive()
+    const before = get(archiveRows).find(row => idOf(row) === '3')
+    await editRecord(rows[0], 'hide')
+    await editRecord(await editRecord(rows[1], 'trash'), 'delete')
+    const all = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+    const read = vi.spyOn(IDBObjectStore.prototype, 'get')
+    const older = refreshArchive(['1', '2', '1'])
+    const latest = refreshArchive(['1'])
+    await Promise.all([older, latest])
+    expect(all).not.toHaveBeenCalled()
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(get(archiveRows).find(row => idOf(row) === '3')).toBe(before)
+    expect(get(archiveRows).some(row => idOf(row) === '2')).toBe(false)
+    expect(get(archiveRows).find(row => idOf(row) === '1').hidden).toBe(true)
+    const scan = refreshArchive()
+    const pending = refreshArchive(['1'])
+    publish([], ['1'])
+    await Promise.all([scan, pending])
+    expect(get(archiveRows).map(idOf)).toEqual(['3'])
+  })
+
+  it('annulla anche la scheda se fallisce la scrittura dell’indice', async () => {
+    const [row] = await saveRecords([insert(fixture(1))])
+    const put = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (...args) {
+      if (this.name === 'characterCards') quota()
+      return put.apply(this, args)
+    })
+    const change = recordFor({ ...row.sheet, name: 'Modifica', portraitOriginal: photo })
+    await expect(saveRecords([{ record: change, expected: row.revision }])).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    expect(await fetchCharacter('1')).toEqual(row)
+    expect(await listCards()).toEqual([row])
+    expect(await readOriginal(change.sheet.portraitKey)).toBeUndefined()
+  })
+
   it('ignora il risultato superato da una lettura concorrente dell’archivio', async () => {
     await initializeArchive()
     const [row] = await saveRecords([insert(fixture(1))])
@@ -244,6 +310,36 @@ describe('Salvataggio automatico', () => {
     await store.flushCharacterSave()
   })
   afterEach(async () => { await store.closeCharacter(true) })
+
+  it('copia solo i rami modificati senza alterare la scheda precedente o le scelte di un talento', async () => {
+    store.updateCharacter({
+      classes: [{ classId: 'fighter', level: 3 }],
+      classGrants: [{ classId: 'fighter', abilities: { con: 1 }, savingThrowProfs: ['con'] }],
+      features: [{ id: 'f', acquired: { increase: 1 }, benefits: { ability: 'con' } }],
+      equipment: [{ id: 'a', qty: 1 }, { id: 'b', qty: 2 }],
+    })
+    const before = get(store.character)
+    store.updateField('abilities.con', before.abilities.con + 2)
+    const changed = get(store.character)
+    expect(changed.equipment).toBe(before.equipment)
+    expect(changed.classes).toBe(before.classes)
+    expect(changed.hp.max).toBe(before.hp.max + 3)
+    expect(before.classGrants[0].abilities).toEqual({ con: 1 })
+    expect(changed.classGrants[0].abilities).toEqual({})
+    expect(before.features[0].acquired.increase).toBe(1)
+    expect(changed.features[0].acquired.increase).toBeUndefined()
+    store.updateField('savingThrowProfs.con', true)
+    expect(changed.classGrants[0].savingThrowProfs).toEqual(['con'])
+    expect(get(store.character).classGrants[0].savingThrowProfs).toEqual([])
+    store.updateField('equipment.0.qty', 8)
+    const last = get(store.character)
+    expect(last.equipment[0].qty).toBe(8)
+    expect(changed.equipment[0].qty).toBe(1)
+    expect(last.equipment[1]).toBe(changed.equipment[1])
+    expect(last.hp).toBe(changed.hp)
+    await store.flushCharacterSave()
+    expect((await fetchCharacter(last.meta.id)).sheet.equipment).toEqual(last.equipment)
+  })
 
   it('non sottrae di nuovo un bonus sostituito da una correzione manuale della scheda', async () => {
     const { removeClassPatch } = await import('../src/lib/classRemoval.js')

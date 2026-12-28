@@ -1,5 +1,5 @@
 import { writable } from 'svelte/store'
-import { CharacterConflict } from '../lib/characterArchive.js'
+import { CharacterConflict, fullCharacter } from '../lib/characterArchive.js'
 import { MapConflict } from '../lib/mapLibrary.js'
 import { fromSheet } from '../lib/creatures.js'
 import { prepareLink, rememberLink, forgetLink, syncLinkedSheet } from '../lib/tableSheet.js'
@@ -9,7 +9,7 @@ import { canSyncCharacter, flushCharacterSave, publishTableChange } from './char
 export async function prepareProfile(owner, row, t) {
   requireArchive()
   await flushCharacterSave()
-  const c = normalizeCharacter(row.sheet)
+  const c = normalizeCharacter((await fullCharacter(row)).sheet)
   if (!canSyncCharacter(c.meta.id, row.revision)) throw new CharacterConflict()
   const sources = {}
   const profile = fromSheet(c, t, sources)

@@ -1,7 +1,8 @@
 import srdAttribution from '../../public/ATTRIBUTION.txt?raw'
 import { v4 as uuid } from 'uuid'
 import { derived, get, writable } from 'svelte/store'
-import { CharacterConflict, editRecord, idOf, initializeArchive, legacyArchive, listCharacters, recordFor, saveRecords } from '../lib/characterArchive.js'
+import { CharacterConflict, editRecord, fullCharacter, idOf, initializeArchive, legacyArchive, listCards, listCharacters, recordFor, saveRecords } from '../lib/characterArchive.js'
+import { characterCard } from '../lib/data/archiveIndex.js'
 import { normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { syncCustomCharacter } from '../lib/customContent.js'
@@ -19,13 +20,16 @@ export const recentCharacters = derived(recentRows, rows => rows.map(row => migr
 export async function startArchive() {
   try {
     const { rows, active, warning } = await initializeArchive()
-    archiveRows.set(rows)
+    const current = rows.find(row => idOf(row) === active && !row.trashedAt)
+    archiveRows.set(current ? rows.map(row => row === current ? characterCard(row) : row) : rows)
     archiveProblem.set(warning ? 'legacyWarning' : '')
-    return rows.find(row => idOf(row) === active && !row.trashedAt)
+    return current
   } catch {
     // Never present a fallback snapshot as the current, writable archive.
     archiveProblem.set('unavailable')
-    archiveRows.set(legacyArchive().rows)
+    // A later read failure can also mark the archive unavailable. Only
+    // these fallback rows still contain a complete sheet for offline export.
+    archiveRows.set(legacyArchive().rows.map(row => ({ ...row, legacySnapshot: true })))
   }
 }
 
@@ -33,18 +37,49 @@ export function requireArchive() {
   if (get(archiveProblem) === 'unavailable') throw new Error('Archive unavailable')
 }
 
-let generation = 0
+let scan
+const requests = new Map()
 let channel
-export async function refreshArchive() {
-  const request = ++generation
+
+function mergeCards(rows, changed) {
+  archiveRows.update(old => [...rows, ...old.filter(row => !changed.has(idOf(row)))].sort((a, b) => b.opened - a.opened))
+}
+
+// A focus refresh covers missed notifications. Protect IDs updated after
+// that scan began, including deletions, and order partial reads per ID.
+export async function refreshArchive(ids) {
+  const keys = ids && [...new Set(ids)]
+  const request = new Set()
+  if (keys) {
+    for (const id of keys) {
+      scan?.add(id)
+      requests.set(id, request)
+    }
+  } else {
+    scan = request
+    requests.clear()
+  }
   try {
     requireArchive()
-    const rows = await listCharacters()
-    if (generation !== request) return
-    archiveRows.set(rows)
+    const rows = await listCards(keys)
+    if (keys) {
+      const changed = new Set(keys.filter(id => requests.get(id) === request))
+      if (!changed.size) return
+      const fresh = rows.filter(row => changed.has(idOf(row)))
+      mergeCards(fresh, changed)
+      return fresh
+    }
+    if (scan !== request) return
+    if (!request.size) archiveRows.set(rows)
+    else archiveRows.update(old => [
+      ...rows.filter(row => !request.has(idOf(row))), ...old.filter(row => request.has(idOf(row))),
+    ].sort((a, b) => b.opened - a.opened))
     return rows
   } catch {
-    if (generation === request) archiveProblem.set('unavailable')
+    if (scan === request || keys?.some(id => requests.get(id) === request)) archiveProblem.set('unavailable')
+  } finally {
+    if (scan === request) scan = null
+    if (keys) for (const id of keys) if (requests.get(id) === request) requests.delete(id)
   }
 }
 
@@ -62,9 +97,17 @@ export function watchArchive(onChange) {
 }
 
 export function publish(rows, removed = [], fromTable = false) {
-  generation++
   const changed = new Set([...removed, ...rows.map(idOf)])
-  archiveRows.update(old => [...rows, ...old.filter(row => !changed.has(idOf(row)))].sort((a, b) => b.opened - a.opened))
+  for (const id of changed) {
+    scan?.add(id)
+    requests.delete(id)
+  }
+  mergeCards(rows.map(row => {
+    const card = characterCard(row)
+    // Reuse a single editor's crop, but never retain a whole backup's images.
+    if (rows.length === 1 && row.sheet.portrait) card.sheet.portrait = row.sheet.portrait
+    return card
+  }), changed)
   channel?.postMessage(fromTable ? { table: [...changed] } : [...changed])
 }
 
@@ -103,7 +146,7 @@ export function copySheet(sheet, name) {
 export async function changeArchive(row, action, name) {
   requireArchive()
   if (action === 'duplicate') {
-    const copy = recordFor(copySheet(row.sheet, name))
+    const copy = recordFor(copySheet((await fullCharacter(row)).sheet, name))
     const result = await saveRecords([{ record: copy, expected: null, source: row }])
     publish(result)
     return result[0]
@@ -155,7 +198,7 @@ export async function commitImports(changes, next, active) {
 export async function restoreBackup(input, copyName, confirmRepairs) {
   if (input?.format !== archiveFormat || input.version !== 1 || !Array.isArray(input.characters) ||
       !input.characters.length) throw new SyntaxError('Invalid archive')
-  const ids = new Set((await listCharacters()).map(idOf))
+  const ids = new Set((await listCards()).map(idOf))
   const changes = []
   const original = get(customLibrary)
   let library = original

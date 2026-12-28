@@ -1,22 +1,34 @@
 <script>
   import { t } from '../../i18n/index.js'
   import { rows, cellName } from '../../lib/battleGrid.js'
-  import { listMaps } from '../../lib/mapLibrary.js'
+  import { listMapCards, mapForCard, MapConflict } from '../../lib/mapLibrary.js'
+  import { showNotice } from '../../stores/dialog.js'
   import Modal from '../ui/Modal.svelte'
-  import MapArt from '../ui/MapArt.svelte'
+  import MapPreview from '../ui/MapPreview.svelte'
 
   export let choose
   export let close
-  const maps = listMaps()
+  let maps = listMapCards()
+  let busy = false
+  async function pick(card) {
+    if (busy) return
+    busy = true
+    try { choose((await mapForCard(card)).grid) }
+    catch (error) {
+      await showNotice($t(error instanceof MapConflict ? 'master.changed' : 'master.failed'))
+      maps = listMapCards()
+    } finally { busy = false }
+  }
 </script>
 
-<Modal title={$t('master.pick')} on:close={close}>
+<Modal title={$t('master.pick')} on:close={() => !busy && close()}>
   {#await maps}
     <p>{$t('master.loading')}</p>
   {:then library}
-    {#each library as { grid }}
-      <button class="choice" on:click={() => choose(grid)}>
-        <span class="thumb"><MapArt {grid} contain /></span>
+    {#each library as card (card.id)}
+      {@const grid = card.grid}
+      <button class="choice" disabled={busy} on:click={() => pick(card)}>
+        <span class="thumb"><MapPreview {card} /></span>
         <span><strong>{grid.name}</strong><small>{grid.size} × {rows(grid)} · {$t('master.spawn')} {cellName(grid, grid.actor)}</small></span>
       </button>
     {:else}

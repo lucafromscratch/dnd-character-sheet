@@ -151,15 +151,19 @@ export function publishTableChange({ row, previous }) {
 
 // A table can run in a second tab beside an open sheet. Only reload a
 // clean editor. Normal manual edits still follow the conflict workflow.
+let tableRead = 0
 watchArchive(async event => {
   const current = get(character)
-  if (!current) return refreshArchive()
-  if (!event?.data?.table?.includes(current.meta.id) || pending || failed) return
-  // A later table notification may have superseded this read. Never apply
-  // cached rows while the newer read is still pending.
-  const rows = await refreshArchive()
-  const row = rows?.find(r => idOf(r) === current.meta.id)
-  if (row && !row.trashedAt && row.revision !== revision && current === get(character) && !pending && !failed) {
+  const table = event.data?.table
+  const ids = table ?? event.data
+  if (!current) return refreshArchive(Array.isArray(ids) ? ids : undefined)
+  if (!Array.isArray(table) || !table.includes(current.meta.id) || pending || failed) return
+  const request = ++tableRead
+  let row
+  try { row = await fetchCharacter(current.meta.id) }
+  catch { archiveProblem.set('unavailable'); return }
+  if (request === tableRead && row && !row.trashedAt && row.revision !== revision &&
+      current === get(character) && !pending && !failed) {
     display({ ...current, ...row.sheet }, row.revision)
   }
 })
@@ -175,9 +179,8 @@ export async function openRecentCharacter(item) {
   if (get(character)) return
   const row = get(archiveRows).find(entry => idOf(entry) === item.meta.id)
   if (!row || row.trashedAt) throw new CharacterConflict()
-  const restored = await restoreCharacter(row.sheet)
-  if (get(character)) return
   const opened = await changeArchive(row, 'open')
+  const restored = await restoreCharacter(opened.sheet)
   if (!get(character)) display(restored, opened.revision)
 }
 
@@ -241,26 +244,35 @@ export function updateField(path, value) {
   character.update(c => {
     if (!c) return c
     const parts = path.split('.')
-    // Do not copy the full photo on every keystroke.
-    const { portraitOriginal, ...fields } = c
-    const next = { ...structuredClone(fields), portraitOriginal }
+    // Copy only the edited path. Other branches can be shared with the
+    // previous snapshot, including a save still waiting for IndexedDB.
+    const next = { ...c, meta: { ...c.meta } }
     let target = next
-    for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]]
+    for (const key of parts.slice(0, -1)) {
+      const branch = target[key]
+      target[key] = Array.isArray(branch) ? [...branch] : { ...branch }
+      target = target[key]
+    }
     target[parts[parts.length - 1]] = value
 
     // A manually entered score replaces the entire previous total, including
     // any ASI. Later increases can still be attributed to their own class.
     const [field, id] = parts
     if (field === 'abilities' && value !== c.abilities[id]) {
-      for (const row of next.classGrants ?? []) if (row.abilities) delete row.abilities[id]
-      for (const feature of next.features) {
-        if (feature.acquired && feature.benefits?.ability === id) delete feature.acquired.increase
-      }
+      next.classGrants = (c.classGrants ?? []).map(row => {
+        if (row.abilities?.[id] == null) return row
+        const { [id]: removed, ...abilities } = row.abilities
+        return { ...row, abilities }
+      })
+      next.features = c.features.map(feature => {
+        if (!feature.acquired || feature.benefits?.ability !== id) return feature
+        const { increase, ...acquired } = feature.acquired
+        return { ...feature, acquired }
+      })
     }
     if (field === 'savingThrowProfs' && value !== c.savingThrowProfs[id]) {
-      for (const row of next.classGrants ?? []) {
-        if (row.savingThrowProfs) row.savingThrowProfs = row.savingThrowProfs.filter(key => key !== id)
-      }
+      next.classGrants = (c.classGrants ?? []).map(row => row.savingThrowProfs?.includes(id)
+        ? { ...row, savingThrowProfs: row.savingThrowProfs.filter(key => key !== id) } : row)
     }
 
     // Constitution modifier changes adjust maximum HP for every level already gained.
@@ -269,8 +281,8 @@ export function updateField(path, value) {
       const levels = (c.classes || []).reduce((sum, entry) => sum + entry.level, 0)
       if (conDelta !== 0 && levels > 0) {
         const hpDelta = conDelta * levels
-        next.hp.max = Math.max(1, next.hp.max + hpDelta)
-        next.hp.current = Math.min(next.hp.max, Math.max(0, next.hp.current))
+        const max = Math.max(1, c.hp.max + hpDelta)
+        next.hp = { ...c.hp, max, current: Math.min(max, Math.max(0, c.hp.current)) }
       }
     }
     if (path === 'ac') next.acMode = 'manual'

@@ -16,7 +16,7 @@ import { masterBackupSchema, portableMaster } from '../lib/masterBackup.js'
 import { masterLibraryIn, addMasterCopiesIn } from '../lib/mapLibrary.js'
 import { applyLibrary, archiveFormat, copySheet } from './archive.js'
 
-const stores = ['characters', 'characterOriginals', 'archive', 'catalog']
+const stores = ['characters', 'characterCards', 'characterOriginals', 'archive', 'catalog']
 const format = 'dnd-device-backup'
 const version = 1
 const masterFields = { maps: 'grid', monsters: 'creature', encounters: 'encounter' }
@@ -82,7 +82,7 @@ function parse(input) {
 async function snapshot(db, portraits = false) {
   const tr = get(t)
   const [characters, custom, journal, master] = await Promise.all([
-    read(db.characters.getAll()), customIn(db.catalog),
+    read((portraits ? db.characters : db.characterCards).getAll()), customIn(db.catalog),
     journalTransferIn(db.archive, tr('notes.importedTitle'), tr('notes.recoveredName')), masterLibraryIn(db.archive),
   ])
   const images = new Map()

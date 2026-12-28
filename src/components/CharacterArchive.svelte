@@ -8,13 +8,14 @@
     restoreBackup, downloadJson, restoreCharacter, exportCharacterJson,
   } from '../stores/archive.js'
   import { PackageConflictError } from '../lib/data/packageStorage.js'
-  import { CharacterConflict, legacyFiles } from '../lib/characterArchive.js'
+  import { CharacterConflict, fullCharacter, legacyFiles, readThumbnail } from '../lib/characterArchive.js'
   import { invalidSheetField } from '../lib/characterTransfer.js'
   import { characterLabel, inspectCharacterCatalog } from '../lib/characterCatalog.js'
   import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
   import { classTheme } from '../lib/classTheme.js'
   import { normalizeSearch } from './ui/selection.js'
   import CharacterAvatar from './ui/CharacterAvatar.svelte'
+  import VisiblePreview from './ui/VisiblePreview.svelte'
   import Modal from './ui/Modal.svelte'
   import RuleIcon from './ui/RuleIcon.svelte'
 
@@ -29,7 +30,10 @@
 
   const nameOf = sheet => sheet.name || $t('common.unnamed')
   const copyName = name => format($t('archive.copyName'), { name: name || $t('common.unnamed') })
+  const descriptions = new WeakMap()
   function describe(row, tr) {
+    const cached = descriptions.get(row)
+    if (cached?.tr === tr) return cached
     const sheet = migrateLegacyCharacter(row.sheet)
     const classes = Array.isArray(sheet.classes) ? sheet.classes.filter(Boolean) : []
     const info = [
@@ -38,7 +42,9 @@
     ].filter(Boolean).join(' · ')
     const timestamp = row.trashedAt || Number(sheet.meta.updatedAt)
     const time = Math.abs(timestamp) <= 8.64e15 ? timestamp : null
-    return { row, sheet, info, time, theme: classTheme(classes), missing: inspectCharacterCatalog(sheet).missing.length }
+    const card = { row, sheet, info, time, theme: classTheme(classes), missing: inspectCharacterCatalog(sheet).missing.length, tr }
+    descriptions.set(row, card)
+    return card
   }
   $: unavailable = $archiveProblem === 'unavailable'
   $: active = $archiveRows.filter(row => !row.trashedAt)
@@ -130,7 +136,8 @@
     run(async () => {
       const name = nameOf(row.sheet)
       if (action === 'export') {
-        const restored = await restoreCharacter(row.sheet)
+        const source = row.legacySnapshot ? row : await fullCharacter(row)
+        const restored = await restoreCharacter(source.sheet)
         if (row.sheet.portraitKey && !restored.portraitOriginal && !await allowMissing([name])) return
         return exportCharacterJson(restored)
       }
@@ -197,7 +204,19 @@
             <button type="button" class="recent-open" disabled={busy}
               on:click={() => row.trashedAt || unavailable ? menu = row : run(() => openRecentCharacter(row.sheet))}>
               <span class="recent-portrait" style:background={theme.night}>
-                <CharacterAvatar {theme} portrait={sheet.portrait} />
+                {#if row.hasPortrait && !sheet.portrait}
+                  <VisiblePreview>
+                    {#key row.revision}
+                      {#await readThumbnail(sheet.meta.id) then portrait}
+                        <CharacterAvatar {theme} {portrait} />
+                      {:catch}
+                        <CharacterAvatar {theme} />
+                      {/await}
+                    {/key}
+                  </VisiblePreview>
+                {:else}
+                  <CharacterAvatar {theme} portrait={sheet.portrait} />
+                {/if}
               </span>
               <span class="recent-info">
                 <span class="recent-name">{nameOf(sheet)}</span>

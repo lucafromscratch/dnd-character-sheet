@@ -9,20 +9,24 @@ export default defineConfig({
   base: './',
   plugins: [
     {
-      // One source of truth for both chunks. Keep the descriptions out of
-      // the Home index without duplicating spell metadata in the offline cache.
-      name: 'srd-spells',
+      // Emit each field once. The Home only needs the searchable records,
+      // while the offline cache also includes the full text.
+      name: 'srd-catalog',
       resolveId(id) {
-        if (id === 'virtual:srd-spells-index' || id === 'virtual:srd-spells-descriptions') return '\0' + id
+        if (id === 'virtual:srd-index' || id === 'virtual:srd-descriptions') return '\0' + id
       },
       load(id) {
-        if (!id.startsWith('\0virtual:srd-spells-')) return
-        const file = fileURLToPath(new URL('./src/data/spells.json', import.meta.url))
-        this.addWatchFile(file)
-        const spells = JSON.parse(readFileSync(file, 'utf8'))
-        return 'export default ' + JSON.stringify(id.endsWith('-index')
-          ? spells.map(({ description, ...spell }) => spell)
-          : spells.map(spell => spell.description))
+        if (!id.startsWith('\0virtual:srd-')) return
+        const output = {}
+        for (const group of ['spells', 'features', 'subclassFeatures', 'subclasses', 'traits', 'feats', 'conditions', 'masteryRules']) {
+          const file = fileURLToPath(new URL('./src/data/' + group + '.json', import.meta.url))
+          this.addWatchFile(file)
+          const rows = JSON.parse(readFileSync(file, 'utf8'))
+          output[group] = id.endsWith('-index')
+            ? rows.map(({ description, ...record }) => record)
+            : rows.map(row => row.description)
+        }
+        return 'export default ' + JSON.stringify(output)
       },
     },
     privateFileGuard(),

@@ -58,10 +58,13 @@ export async function initializePackageManager({ deferSpellText = false } = {}) 
     if (ready) return
     srd = full
     // Preserve all identities and indexes, including the source-qualified
-    // copies used by the manual and by characters with pinned spells.
-    for (const { id, description } of srd.base.spells) {
-      registry.get('spells', id).description = description
-      registry.get('spells', id + '@' + bundledSource.id).description = description
+    // copies used by the manual and by characters with pinned rules.
+    for (const group of full.detailedGroups) {
+      for (const { id, description } of full.base[group]) {
+        if (description === undefined) continue
+        registry.get(group, id).description = description
+        registry.get(group, id + '@' + bundledSource.id).description = description
+      }
     }
     ready = true
   }

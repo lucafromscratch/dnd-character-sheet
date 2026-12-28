@@ -1,8 +1,10 @@
+import { upgradeArchiveIndexes } from './archiveIndex.js'
+
 // The catalog stays in its original store. Sheet imports can add Homebrew and
 // portraits in the same transaction, including when a quota error aborts it.
 export function openDatabase() {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('dnd-character-sheet.packages', 2)
+    const request = indexedDB.open('dnd-character-sheet.packages', 3)
     let blocked = false
     request.onupgradeneeded = event => {
       const db = request.result
@@ -12,6 +14,10 @@ export function openDatabase() {
         sheets.createIndex('portrait', 'sheet.portraitKey')
         db.createObjectStore('characterOriginals')
         db.createObjectStore('archive')
+      }
+      if (event.oldVersion < 3) {
+        db.createObjectStore('characterCards', { keyPath: 'sheet.meta.id' })
+        if (event.oldVersion === 2) upgradeArchiveIndexes(request.transaction)
       }
     }
     request.onerror = () => reject(request.error)
