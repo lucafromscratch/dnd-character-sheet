@@ -9,6 +9,7 @@ import { applyEffectPatch } from './effectPatch.js'
 import { applySpellGrantEffects } from './spellGrants.js'
 import { customReference } from './catalogChoices.js'
 import { linkCustom } from './customContent.js'
+import { languagesOf as languages } from './proficiencies.js'
 
 const fields = {
   skill: 'skills', expertise: 'expertise', language: 'languages', tool: 'tools',
@@ -23,7 +24,6 @@ const catalog = {
   cantrip: SPELLS.filter(s => !s.level).map(s => s.id), spell: SPELLS.filter(s => s.level === 1).map(s => s.id),
 }
 const values = v => [v].flat().filter(Boolean)
-const languages = text => (text ?? '').split(',').map(s => s.trim()).filter(Boolean)
 const namespaced = model => 'homebrew/' + model.id
 export const isLibraryFeat = id => typeof id === 'string' && id.startsWith('homebrew/')
 export const featOption = feat => feat.model

@@ -1,8 +1,8 @@
 // Avanzamento di livello e multiclasse: dalla scheda e dalle scelte dell'utente a una modifica (patch) della scheda.
-import { getClass, getFeat } from './dataAccess.js'
+import { getClass } from './dataAccess.js'
 import { abilityMod } from './dndCalc.js'
 import { abilityChoices, getRequirements, applyLibraryFeats, draftProficiencies } from './creationDraft.js'
-import { normalizeEffectsInput, normalizeFeatBenefits } from './effectAdapter.js'
+import { normalizeEffectsInput } from './effectAdapter.js'
 import { applyEffects } from './effects.js'
 import { applyEffectPatch } from './effectPatch.js'
 import { calculateCharacterArmorClass } from './armorClass.js'
@@ -12,8 +12,10 @@ import { dwarvenToughness, validHitDieRoll } from './hitDice.js'
 import { setMaxHitPoints } from './health.js'
 import { hasLivingHitPoints } from './characterNumbers.js'
 import { invalidSubclass, totalLevel } from './levelDraft.js'
-import { levelFeatures, levelChoices, levelSpells } from './levelFeatures.js'
+import { levelFeatures, levelChoices, levelSpells, ownedStatisticEffects } from './levelFeatures.js'
 import { levelTraining } from './levelTraining.js'
+import { refreshAttackTraining } from './creationTraining.js'
+import { recordClassGrants, sameClass } from './classGrants.js'
 
 export {
   totalLevel, levelUpDraft, multiclassDraft, firstClassDraft, multiclassOptions, validateLevelUp,
@@ -22,20 +24,6 @@ export { newFeatures } from './levelFeatures.js'
 export { removeClassPatch } from './classRemoval.js'
 
 const maxHitDie = (classId) => Number(getClass(classId)?.hitDie.slice(1) ?? 0)
-
-const ownedStatisticEffects = (features, onDiagnostic) => features.flatMap((feature) => {
-  const feat = getFeat(feature.id)
-  const definitions = feature.customFeat ? feature.benefits : feat?.benefits
-  const benefits = Array.isArray(definitions)
-    ? definitions.filter((benefit) => benefit?.type === 'modifyStatistic')
-    : []
-  if (!benefits.length) return []
-  return normalizeFeatBenefits(benefits, {
-    source: feature.customFeat ? feature.source : `feat:${feat.id}`,
-    level: feature.level ?? 1,
-    choiceId: feat.id,
-  }, onDiagnostic)
-})
 
 const hpStatisticBonusPerLevel = (features) =>
   ownedStatisticEffects(features).reduce((bonus, effect) =>
@@ -81,7 +69,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = fals
   if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || !hasLivingHitPoints(character.hp) ||
       character.classes.some(c => !Number.isInteger(c.level) || c.level < 1) ||
       inspectCharacterCatalog(character).blockLevelUp) return {}
-  const existing = character.classes.find(c => c.classId === draft.classId)
+  const existing = character.classes.find(c => sameClass(c.classId, draft.classId))
   const characterLevelAfter = totalLevel(character) + 1
   const firstClass = character.classes.length === 0
   // La classe scelta o un'altra classe potrebbero essere state rimosse a bozza aperta.
@@ -153,7 +141,7 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = fals
     onDiagnostic,
   })
 
-  const training = levelTraining(character, draft, {
+  const { patches, ...training } = levelTraining(character, draft, {
     req, cls, classSource, existing, normalizeInput, applyEffectsWithDiagnostics, onDiagnostic,
     featBenefitEffectResult, gainedFeatureGrantResult,
   })
@@ -161,15 +149,6 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = fals
   const spellcasting = levelSpells(character, draft, {
     features, gainedFeatures, characterLevelAfter, featBenefitEffectResult, onDiagnostic,
   })
-  const updatedCharacterForArmor = {
-    ...character,
-    classes,
-    abilities,
-    equipment: character.equipment,
-    featureChoices,
-  }
-  const ac = character.acMode === 'manual' ? character.ac : calculateCharacterArmorClass(updatedCharacterForArmor)
-
   const nextHp = firstClass
     ? (keepHp ? character.hp : setMaxHitPoints(character, updatedStatistics.hp.max).hp)
     : { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive }
@@ -178,12 +157,28 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = fals
     classes, hitDice, features, abilities,
     abilityChoices: [...(character.abilityChoices ?? []), ...abilityChoices(draft, req.asiLevels)],
     hp: nextHp,
-    ac,
     speed: updatedStatistics.speed,
     initiativeBonus: updatedStatistics.initiativeBonus,
     ...training,
     weaponMasteries: [...character.weaponMasteries, ...draft.masteries], featureChoices, spellcasting,
   }
   const updated = applyLibraryFeats({ ...character, ...result }, draft)
-  return Object.fromEntries(Object.keys(result).map(key => [key, updated[key]]))
+  // Library feats track their own score increases, but their spell grants
+  // can merge with manual entries just like those from the class.
+  updated.classGrants = recordClassGrants(character, { ...result, spellcasting: updated.spellcasting }, draft, {
+    patches, baseScores: character.abilities, choices: featureChoices,
+    hp: firstClass && keepHp ? null : hp - hpStatisticBonusPerLevel(character.features),
+  })
+  // A new class can be reversed even on top of a manually entered maximum.
+  // Advance a previous checkpoint only while it still matches the sheet.
+  updated.classGrants = updated.classGrants.map(row => {
+    const acquired = draft.multiclass && sameClass(row.classId, draft.classId)
+    if (!acquired && row.hpAfter !== character.hp.max) return row
+    return { ...row, hpAfter: updated.hp.max }
+  })
+  const ac = updated.acMode === 'manual' ? updated.ac : calculateCharacterArmorClass(updated)
+  return {
+    ...Object.fromEntries(Object.keys(result).map(key => [key, updated[key]])),
+    classGrants: updated.classGrants, ac, attacks: refreshAttackTraining(updated),
+  }
 }

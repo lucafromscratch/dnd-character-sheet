@@ -65,7 +65,7 @@ export function normalizeMigratedCharacter(value) {
   merged.speciesSpellChoices = { ...value.speciesSpellChoices }
   merged.featureChoices = { ...(value.featureChoices || {}) }
 
-  for (const key of ['classes', 'attacks', 'equipment', 'features', 'abilityChoices', 'hitDice', 'conditions',
+  for (const key of ['classes', 'classGrants', 'attacks', 'equipment', 'features', 'abilityChoices', 'hitDice', 'conditions',
     'armorProficiencies', 'weaponProficiencies', 'toolProficiencies', 'weaponMasteries']) {
     if (!Array.isArray(merged[key])) merged[key] = []
   }

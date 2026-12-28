@@ -25,6 +25,8 @@ import {
   getBackgroundSpellRequirements, applyAbilityEffects, speciesTraits,
 } from './creationDraft.js'
 import { buildEquipment } from './creationEquipment.js'
+import { originScores } from './creationAbilities.js'
+import { recordClassGrants } from './classGrants.js'
 
 // Conserva il punto di ingresso usato dal wizard e dai test dei pacchetti.
 export {
@@ -413,7 +415,7 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     languages = applyLanguageEffects(languages, customFeatEffectResult.patch.languages, onDiagnostic)
   }
 
-  const character = applyLibraryFeats({
+  const base = {
     name: draft.name.trim(),
     alignment: rules.alignments.find((a) => a.id === draft.alignment)?.name ?? '',
     speciesChoices: { ...draft.speciesChoices },
@@ -435,7 +437,21 @@ export function buildCharacter(draft, spellCatalog = [], { strictFeatChoices = f
     features, featureChoices, abilityChoices: abilityChoices(draft, progression.asiLevels),
     armorProficiencies, weaponProficiencies,
     toolProficiencies, weaponMasteries: [...draft.masteries], languages,
-  }, draft, strictFeatChoices)
+  }
+  // Replay only the origin bonuses to measure actual, capped increases
+  // from class ASIs and feats. Library feats keep their own acquisition data.
+  const classFeats = new Set(features.filter(f => f.source === classSource).map(f => 'feat:' + f.id))
+  const originFeats = featBenefitEffects.filter(effect => !classFeats.has(effect.source))
+  const beforeFeats = applyAbilityEffects(originScores(draft), customFeatEffectResult?.patch.abilities)
+  base.classGrants = recordClassGrants(null, base, draft, {
+    patches: [originEffectsResult.patch, classSavingThrowEffectsResult.patch, classProficienciesEffectsResult.patch,
+      featBenefitEffectResult.patch, customFeatEffectResult?.patch ?? {}],
+    baseScores: applyAbilityEffects(beforeFeats, applyEffects(originFeats).patch.abilities),
+    hp: hpMethod(draft) === 'manual' ? null : baseMaxHp,
+    chosenSpells: [...draft.spells.cantrips, ...draft.spells.prepared],
+    choices: featureChoices,
+  })
+  const character = applyLibraryFeats(base, draft, strictFeatChoices)
   // Manual HP is the final total, including Constitution and all feat bonuses.
   if (hpMethod(draft) === 'manual' && !hpIssue(draft)) {
     character.hp = { current: draft.hpTotal, max: draft.hpTotal, temp: 0 }

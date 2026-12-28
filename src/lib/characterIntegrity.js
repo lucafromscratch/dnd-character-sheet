@@ -79,6 +79,13 @@ export function checkCharacterValues(sheet) {
     if (!getClass(entry.classId) || (entry.subclassId && !subclass)) knownClasses = false
   }
 
+  const recorded = new Set()
+  for (const [i, row] of (sheet.classGrants ?? []).entries()) {
+    const id = baseId(row.classId)
+    if (!levels.has(id) || recorded.has(id)) return { invalid: 'classGrants.' + i + '.classId' }
+    recorded.add(id)
+  }
+
   const hp = sheet.hp
   count(hp, 'max', 'hp.max', 1)
   count(hp, 'current', 'hp.current', 0, hp?.max)

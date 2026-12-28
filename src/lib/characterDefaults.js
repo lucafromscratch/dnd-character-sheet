@@ -19,6 +19,7 @@ export const defaultCharacter = () => ({
 
   // Multiclass: array of { classId, level, subclassId }
   classes: [],
+  classGrants: [],
 
   abilities: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
 

@@ -3,6 +3,13 @@
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'
 export type Scores = Record<Ability, number>
 export type ClassLevel = { classId: string, level: number, subclassId: string }
+export type ClassGrants = {
+  classId: string, legacy?: boolean, multiclass?: boolean, hpBase?: number, hpAfter?: number, castingAbility?: string,
+  abilities?: Record<string, number>, choices?: Record<string, string[]>,
+  toolProficiencies?: string[], weaponProficiencies?: string[], armorProficiencies?: string[],
+  savingThrowProfs?: string[], languages?: string[], weaponMasteries?: string[],
+  spellIds?: string[], manualSpells?: string[],
+}
 type Hand = 'left' | 'right'
 type DeathSaves = { successes: number, failures: number }
 
@@ -58,6 +65,7 @@ export interface CharacterAttack {
   name: string
   ability: Ability
   proficient: boolean
+  automaticProficiency?: boolean
   extraBonus: number
   damageDice: string
   damageType: string
@@ -82,6 +90,7 @@ export interface Character {
   alignment: string
   xp: number
   classes: ClassLevel[]
+  classGrants?: ClassGrants[]
   abilities: Scores
   savingThrowProfs: Record<Ability, boolean>
   skillProfSources: Record<string, { source: string, level: 1 | 2 }[]>

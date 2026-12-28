@@ -1,4 +1,5 @@
-import { SKILLS, WEAPONS, TOOLS, getClass, getBackground } from './dataAccess.js'
+import { SKILLS, WEAPONS, TOOLS, getClass, getBackground, getWeapon } from './dataAccess.js'
+import { baseId } from './data/sourceIndex.js'
 import { fixedProficiencies } from './proficiencyOverlaps.js'
 import {
   getProgression, speciesTraits, featChoiceSelections, selectedFeatChoiceEntries,
@@ -132,7 +133,20 @@ export const isWeaponProficient = (classId, weapon) => {
 
 export function trainedWithWeapon(c, weapon) {
   return c.weaponProficiencies.includes(weapon.category) || c.weaponProficiencies.includes(weapon.id)
-    || c.classes.some(cl => isWeaponProficient(cl.classId, weapon))
+    || c.classes.some(cl => {
+      const secondary = c.classGrants?.some(row => row.multiclass && baseId(row.classId) === baseId(cl.classId))
+      return secondary ? getClass(cl.classId)?.multiclass?.weapons?.includes(weapon.category)
+        : isWeaponProficient(cl.classId, weapon)
+    })
+}
+
+export function refreshAttackTraining(c) {
+  return c.attacks.map(attack => {
+    const weapon = attack.automaticProficiency && getWeapon(attack.weaponId)
+    if (!weapon) return attack
+    const proficient = trainedWithWeapon(c, weapon)
+    return proficient === attack.proficient ? attack : { ...attack, proficient }
+  })
 }
 
 // ---------------------------------------------------------------- coerenza della bozza

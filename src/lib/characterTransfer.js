@@ -87,6 +87,13 @@ const storedSchema = fields({
   name: text, notes: text, portrait: text, languages: text,
   speciesId: text, backgroundId: text, speciesChoices: dictionary(text), speciesSpellChoices: dictionary(text),
   classes: rows({ classId: text, subclassId: text.nullable(), level: number }),
+  classGrants: z.array(fields({
+    legacy: z.boolean(), multiclass: z.boolean(), hpBase: z.int(), hpAfter: z.int().positive(), castingAbility: text,
+    abilities: dictionary(z.int().min(0).max(30)), choices: dictionary(strings),
+    savingThrowProfs: strings, languages: strings, weaponMasteries: strings,
+    weaponProficiencies: strings, armorProficiencies: strings, toolProficiencies: strings,
+    spellIds: strings, manualSpells: strings,
+  }).extend({ classId: text })),
   abilities: dictionary(number), savingThrowProfs: dictionary(z.boolean()),
   skillProfSources: dictionary(rows({ source: text.nullable(), level: z.union([z.literal(1), z.literal(2)]) })),
   skillOverrides: dictionary(fields({ mode: text, level: number, value: number })),
@@ -107,7 +114,7 @@ const storedSchema = fields({
   resources: dictionary(fields({ used: number, source: text.nullable() })),
   currency: dictionary(number),
   equipment: rows({ ...named, ref: text.nullable(), qty: number, weight: number }),
-  attacks: rows({ ...named, weaponId: text.nullable(), damageDice: text, damageType: text, ability: text }),
+  attacks: rows({ ...named, weaponId: text.nullable(), automaticProficiency: z.boolean(), damageDice: text, damageType: text, ability: text }),
   spellcasting: fields({
     ability: text, slots: dictionary(fields({ total: number, used: number })),
     spells: rows({ ...named, catalogId: text.nullable(), level: number, spellList: text.nullable() }),

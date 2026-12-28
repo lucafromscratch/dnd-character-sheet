@@ -1,13 +1,15 @@
 // @ts-check
 /** @import { Character, ClassLevel } from './models' */
 import { getClass, getSubclass, findSubclassFeature } from './dataAccess.js'
+import { baseId } from './data/sourceIndex.js'
 import { sheetKnowledge } from './libraryFeats.js'
 import { meetsMulticlassPrerequisites } from './multiclass.js'
 import { createDraft, getRequirements } from './creationDraft.js'
 import { validateClassSelections } from './creationValidation.js'
 
 /** @param {ClassLevel} draft */
-export const invalidSubclass = draft => !!draft.subclassId && getSubclass(draft.subclassId)?.classId !== draft.classId
+export const invalidSubclass = draft => !!draft.subclassId &&
+  baseId(getSubclass(draft.subclassId)?.classId) !== baseId(draft.classId)
 
 /** @param {Pick<Character, 'classes'>} character */
 export const totalLevel = character => character.classes.reduce((sum, c) => sum + c.level, 0)
@@ -44,12 +46,12 @@ function knownProgression(character) {
  * @param {object[]} [libraryFeats]
  */
 export const levelUpDraft = (character, classId, libraryFeats = []) => {
-  const entry = character.classes.find(c => c.classId === classId)
-  if (!entry || !getClass(classId) || invalidSubclass(entry)) return null
+  const entry = character.classes.find(c => baseId(c.classId) === baseId(classId))
+  if (!entry || !getClass(entry.classId) || invalidSubclass(entry)) return null
   const level = entry.level + 1
   const maneuverFeature = Object.keys(character.featureChoices ?? {}).find(id => findSubclassFeature(id)?.choice?.catalog === 'maneuvers')
   return {
-    ...classDraft(character, classId, libraryFeats), ...knownProgression(character),
+    ...classDraft(character, entry.classId, libraryFeats), ...knownProgression(character),
     level, fromLevel: level, subclassId: entry.subclassId || '', knownSubclass: entry.subclassId || '',
     knownExpertise: Object.entries(character.skillProfSources ?? {})
       .filter(([, list]) => list.some(s => s.level >= 2)).map(([skill]) => skill),
@@ -77,7 +79,7 @@ export const firstClassDraft = (character, classId) => classDraft(character, cla
  * @param {T[]} classes
  */
 export const multiclassOptions = (character, classes) =>
-  classes.filter(c => !character.classes.some(e => e.classId === c.id)).map(c => ({
+  classes.filter(c => !character.classes.some(e => baseId(e.classId) === baseId(c.id))).map(c => ({
     cls: c, allowed: meetsMulticlassPrerequisites([...character.classes.map(e => e.classId), c.id], character.abilities),
   }))
 

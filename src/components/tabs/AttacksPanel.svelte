@@ -46,7 +46,7 @@
     }
     const weapon = getWeapon(item.id)
     const proficient = trainedWithWeapon(c, weapon)
-    addArrayItem('attacks', attackFromWeapon(weapon, c.abilities, proficient))
+    addArrayItem('attacks', { ...attackFromWeapon(weapon, c.abilities, proficient), automaticProficiency: true })
   }
 
 </script>
@@ -111,7 +111,7 @@
             <Choice compact label={$t('attacks.abilityUsed')} value={attack.ability}
               options={ABILITIES.map(ab => ({ value: ab.id, label: abilityName(ab.id) }))}
               on:change={e => updateArrayItem('attacks', attack.id, { ability: e.detail })} />
-            <Toggle checked={attack.proficient} on:change={e => updateArrayItem('attacks', attack.id, { proficient: e.detail })}>{$t('attacks.proficientCheckbox')}</Toggle>
+            <Toggle checked={attack.proficient} on:change={e => updateArrayItem('attacks', attack.id, { proficient: e.detail, automaticProficiency: false })}>{$t('attacks.proficientCheckbox')}</Toggle>
             <label>{$t('sheet.notes')}
               <textarea rows="2" value={attack.notes} on:input={e => updateArrayItem('attacks', attack.id, { notes: e.currentTarget.value })}></textarea>
             </label>

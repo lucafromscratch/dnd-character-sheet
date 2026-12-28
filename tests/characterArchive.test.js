@@ -245,6 +245,27 @@ describe('Salvataggio automatico', () => {
   })
   afterEach(async () => { await store.closeCharacter(true) })
 
+  it('non sottrae di nuovo un bonus sostituito da una correzione manuale della scheda', async () => {
+    const { removeClassPatch } = await import('../src/lib/classRemoval.js')
+    store.updateCharacter({
+      classes: [{ classId: 'fighter', level: 4 }, { classId: 'wizard', level: 1 }],
+      classGrants: [{ classId: 'fighter', abilities: { str: 2 }, savingThrowProfs: ['str'], weaponMasteries: ['dagger'], languages: ['Elfico'] }],
+      savingThrowProfs: { str: true }, weaponMasteries: ['dagger'], languages: 'Elfico',
+    })
+    store.updateField('abilities.str', 17)
+    store.updateField('savingThrowProfs.str', false)
+    store.updateField('savingThrowProfs.str', true)
+    store.updateCharacter({ weaponMasteries: [], languages: '' })
+    store.updateCharacter({ weaponMasteries: ['dagger'], languages: 'Elfico' })
+    await store.flushCharacterSave()
+    const saved = await fetchCharacter(get(store.character).meta.id)
+    const patch = removeClassPatch(await restoreCharacter(saved.sheet), 'fighter')
+    expect(patch.abilities.str).toBe(17)
+    expect(patch.savingThrowProfs.str).toBe(true)
+    expect(patch.weaponMasteries).toEqual(['dagger'])
+    expect(patch.languages).toBe('Elfico')
+  })
+
   it('rimuovere un attacco libera solo la mano che lo impugnava anche dopo il salvataggio', async () => {
     store.updateCharacter({
       hands: { left: 'attacks/a', right: 'equipment/a' },

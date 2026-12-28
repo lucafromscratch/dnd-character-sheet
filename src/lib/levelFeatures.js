@@ -6,7 +6,7 @@ import {
   featChoiceSelections, featChoiceState, getProgression, getSpellRequirements, selectedFeat,
 } from './creationDraft.js'
 import { applySpellGrantEffects, fixedSpellGrantEffects } from './spellGrants.js'
-import { resolvedFeatBenefitEffects } from './effectAdapter.js'
+import { normalizeFeatBenefits, resolvedFeatBenefitEffects } from './effectAdapter.js'
 import { invalidSubclass } from './levelDraft.js'
 
 export const newFeatures = (character, draft) => {
@@ -126,3 +126,19 @@ export function levelSpells(character, draft, { features, gainedFeatures, charac
   }
   return spellcasting
 }
+
+export const ownedStatisticEffects = (features, onDiagnostic) => features.flatMap((feature) => {
+  const feat = getFeat(feature.id)
+  const definitions = feature.customFeat ? feature.benefits : feat?.benefits
+  const benefits = Array.isArray(definitions)
+    ? definitions.filter((benefit) => benefit?.type === 'modifyStatistic')
+    : []
+  if (!benefits.length) return []
+  return normalizeFeatBenefits(benefits, {
+    source: feature.customFeat ? feature.source : `feat:${feat.id}`,
+    // Its original acquisition level can exceed the current level after
+    // removing another class. This benefit has already been applied.
+    level: 1,
+    choiceId: feature.id,
+  }, onDiagnostic)
+})

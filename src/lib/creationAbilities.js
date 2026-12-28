@@ -95,16 +95,19 @@ export const asiBonuses = (draft, levels, { onDiagnostic } = {}) => {
   return abilities
 }
 
-export const finalScores = (draft, { onDiagnostic } = {}) => {
+export const originScores = (draft, { onDiagnostic } = {}) => {
   const base = baseScores(draft)
-  const progression = getProgression(draft)
   const backgroundPatch = applyEffects(
     backgroundAbilityEffects(draft, onDiagnostic),
     { onDiagnostic },
   ).patch.abilities
-  const scores = applyAbilityEffects(base, backgroundPatch, onDiagnostic)
+  return applyAbilityEffects(base, backgroundPatch, onDiagnostic)
+}
+
+export const finalScores = (draft, { onDiagnostic } = {}) => {
+  const progression = getProgression(draft)
   return applyAbilityEffects(
-    scores,
+    originScores(draft, { onDiagnostic }),
     asiEffectPatch(draft, progression?.asiLevels ?? [], onDiagnostic),
     onDiagnostic,
   )

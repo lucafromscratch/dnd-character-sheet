@@ -196,6 +196,27 @@ spiega dove metterlo e come aggiungere i test privati.
 - Esporta/importa JSON, PDF stampabile, tema chiaro/scuro, metri o piedi, italiano o inglese
   (l'interfaccia; i dati di gioco sono solo in italiano).
 
+### Rimuovere una classe
+
+Se hai più classi o hai raggiunto il livello 20, apri **Sali di Livello** e poi
+**Gestisci classi**. Seleziona **Rimuovi** accanto alla classe per vedere cosa
+cambierà. **Annulla** lascia intatta la scheda. **Elimina** rimuove tutti i livelli
+della classe. Se nel frattempo la scheda cambia, riapri il riepilogo per verificare
+i nuovi valori prima di confermare.
+
+La scheda conserva i benefici forniti da altre fonti e le modifiche manuali.
+Ad esempio, un Guerriero che ottiene la maestria in Atletica come Ladro torna
+alla competenza precedente quando rimuove il Ladro. Attrezzatura, monete e
+punti esperienza rimangono sulla scheda. Gli slot e gli usi già spesi vengono
+limitati ai nuovi massimi.
+
+Il massimo dei PF viene ricalcolato se rimane almeno una classe e il contributo
+da sottrarre è verificabile. I danni subiti e i PF temporanei vengono conservati,
+con un minimo di 1 PF per chi aveva ancora PF. Chi era a 0 PF resta a 0.
+Nelle schede più vecchie alcune scelte, come le padronanze d’armi e gli
+incantesimi, possono essere prive di una fonte certa. In questo caso il riepilogo
+ti invita a controllarle e la scheda le conserva.
+
 ### Monete, acquisti e vendite
 
 Apri **Inventario** (**Zaino** sul telefono). Con **Incassa** e **Spendi** inserisci

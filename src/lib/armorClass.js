@@ -12,18 +12,19 @@ const classList = classes => (Array.isArray(classes) ? classes : [classes])
   .filter(entry => typeof entry === 'string' || (entry?.level ?? 0) > 0)
   .map(entry => typeof entry === 'string' ? entry : entry.classId)
 
-export function armorTraining(classes, proficiencies = []) {
+export function armorTraining(classes, proficiencies = [], grants = []) {
   return normalizeArmorProficiencies([...proficiencies, ...classList(classes).flatMap((id, i) => {
     const cls = getClass(id)
-    return (i ? cls?.multiclass?.armor : cls?.armorProficiencies) ?? []
+    const secondary = i > 0 || grants.some(row => row.multiclass && baseId(row.classId) === baseId(id))
+    return (secondary ? cls?.multiclass?.armor : cls?.armorProficiencies) ?? []
   })])
 }
 
-function defenses(scores, classes, proficiencies) {
+function defenses(scores, classes, proficiencies, grants) {
   const dex = abilityMod(Number(scores?.dex ?? 10))
   const con = abilityMod(Number(scores?.con ?? 10))
   const wis = abilityMod(Number(scores?.wis ?? 10))
-  const trained = armorTraining(classes, proficiencies)
+  const trained = armorTraining(classes, proficiencies, grants)
   const classIds = classList(classes).map(baseId)
   const withShield = 10 + dex + (classIds.includes('barbarian') ? Math.max(0, con) : 0)
   const unarmored = classIds.includes('monk') ? Math.max(withShield, 10 + dex + wis) : withShield
@@ -50,7 +51,7 @@ export const calculateArmorClass = (scores, classes, equippedItems) =>
 
 // Only numeric defenses and training categories need to travel with a pawn.
 export function armorProfile(character) {
-  const profile = defenses(character.abilities, character.classes, character.armorProficiencies)
+  const profile = defenses(character.abilities, character.classes, character.armorProficiencies, character.classGrants)
   const defense = Object.values(character.featureChoices || {}).flat()
     .some(id => typeof id === 'string' && baseId(id) === 'defense')
   const level = (character.classes ?? []).reduce((sum, entry) => sum + (Number(entry.level) || 0), 0)

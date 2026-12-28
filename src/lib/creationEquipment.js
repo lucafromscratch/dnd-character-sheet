@@ -127,7 +127,7 @@ export function buildEquipment(draft, scores, weaponProficiencies) {
     if (attackedWeapons.has(weapon.id)) continue
     attackedWeapons.add(weapon.id)
     const proficient = trainedWithWeapon({ weaponProficiencies, classes: [{ classId }] }, weapon)
-    attacks.push(attackFromWeapon(weapon, scores, proficient))
+    attacks.push({ ...attackFromWeapon(weapon, scores, proficient), automaticProficiency: true })
   }
   return { inventory, gold, attacks, ac }
 }

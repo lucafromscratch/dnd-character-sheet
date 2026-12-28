@@ -1,14 +1,14 @@
 <script>
   import { wholePoints } from '../ui/wholePoints.js'
   import { customLibrary } from '../../stores/customLibrary.js'
-  import { askConfirm } from '../../stores/dialog.js'
+  import ClassRemoval from './ClassRemoval.svelte'
   import { createEventDispatcher, onMount } from 'svelte'
   import { character, updateCharacter } from '../../stores/character.js'
   import { t, format, className, abilityName } from '../../i18n/index.js'
   import { CLASSES, getClass, findFeature, findSubclassFeature } from '../../lib/dataAccess.js'
   import {
     levelUpDraft, multiclassDraft, firstClassDraft, multiclassOptions, hpGain, applyLevelUp, validateLevelUp, newFeatures,
-    totalLevel, removeClassPatch,
+    totalLevel,
   } from '../../lib/levelUp.js'
   import Modal from '../ui/Modal.svelte'
   import { featureReference } from '../ui/manual.js'
@@ -37,7 +37,7 @@
   }
 
   // Con una sola classe non serve chiedere quale avanza.
-  onMount(() => { if (c && c.classes.length === 1) pick(c.classes[0].classId) })
+  onMount(() => { if (c && !atMax && c.classes.length === 1) pick(c.classes[0].classId) })
 
   $: errors = draft ? validateLevelUp(draft) : ['class']
   $: gain = target ? hpGain(c, target, { method: hpMethod, roll }) : 0
@@ -55,20 +55,24 @@
     const patch = applyLevelUp(c, draft, gain, { keepHp: isFirst && hpMethod === 'keep' })
     if (updateCharacter(patch, c)) dispatch('close')
   }
-  const remove = async (classId) => {
-    if (!(await askConfirm(format($t('levelUp.removeConfirm'), { name: className(classId) })))) return
-    if (updateCharacter(removeClassPatch(c, classId), c)) dispatch('close')
+  let removing = null
+  function cancelRemoval() {
+    if (c !== $character) dispatch('close')
+    else removing = null
   }
 </script>
 
+{#if removing}
+  <ClassRemoval original={c} entry={removing} on:cancel={cancelRemoval} on:save={() => dispatch('close')} />
+{:else}
 <Modal wide title={$t('levelUp.title')} stale={c !== $character} on:close={() => dispatch('close')}>
   {#if !c}
     <p>—</p>
-  {:else if atMax}
-    <p>{$t('levelUp.maxLevel')}</p>
   {:else}
     <div class="levelup">
-      {#if !isFirst}
+      {#if atMax}
+        <p>{$t('levelUp.maxLevel')}</p>
+      {:else if !isFirst}
         <!-- Con una sola classe la scelta è ovvia: si parte dalle cose che si ottengono. -->
         {#if multipleClasses || newTarget}
           <Section title={$t('levelUp.pickClass')}>
@@ -92,7 +96,7 @@
         </Section>
       {/if}
 
-      {#if draft}
+      {#if !atMax && draft}
         <Section title={$t('levelUp.hp')} hint={isFirst || gain == null ? '' : format($t('levelUp.hpGain'), { total: gain })}>
           {#if isFirst}
             <Choice compact label={$t('levelUp.hp')} value={hpMethod}
@@ -133,23 +137,26 @@
         {#if errors.length}<p class="missing" role="status">{$t(`levelUp.missing.${errors[0].split(':')[0]}`)}</p>{/if}
       {/if}
 
-      {#if c.classes.length > 1}
-        <details class="manage">
+      {#if multipleClasses || atMax}
+        <details class="manage" open={atMax}>
           <summary>{$t('levelUp.manage')}</summary>
           {#each c.classes as e}
-            <button type="button" class="btn" on:click={() => remove(e.classId)}>{format($t('levelUp.remove'), { name: className(e.classId) })}</button>
+            <button type="button" class="btn" on:click={() => removing = e}>{format($t('levelUp.remove'), { name: className(e.classId) })}</button>
           {/each}
         </details>
       {/if}
     </div>
     <div class="footer">
       <button type="button" class="btn" on:click={() => dispatch('close')}>{$t('levelUp.cancel')}</button>
-      <button type="button" class="btn btn-accent" disabled={!draft || errors.length > 0 || gain == null} on:click={confirm}>
-        {draft ? format($t('levelUp.classLevel'), { name: className(target), level: draft.level }) : $t('levelUp.confirm')}
-      </button>
+      {#if !atMax}
+        <button type="button" class="btn btn-accent" disabled={!draft || errors.length > 0 || gain == null} on:click={confirm}>
+          {draft ? format($t('levelUp.classLevel'), { name: className(target), level: draft.level }) : $t('levelUp.confirm')}
+        </button>
+      {/if}
     </div>
   {/if}
 </Modal>
+{/if}
 
 <style>
   .levelup { display: grid; gap: 14px; }

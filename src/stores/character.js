@@ -1,6 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
+import { languagesOf } from '../lib/proficiencies.js'
 import { armorRecord, releaseHandsPatch, removeEquipmentPatch } from '../lib/sheetEntries.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
@@ -210,7 +211,20 @@ export function createBlankCharacter() {
 export function updateCharacter(updates, expected) {
   const c = get(character)
   if (!c || (expected !== undefined && expected !== c) || !updates || !Object.keys(updates).length) return false
-  character.set(withAutomaticArmorClass({ ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }))
+  const next = { ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }
+  // A proficiency removed in the editor and later re-added is a manual
+  // choice. Class changes supply their own updated grant records.
+  if (!updates.classGrants && c.classGrants?.length) {
+    for (const field of ['armorProficiencies', 'weaponProficiencies', 'weaponMasteries', 'toolProficiencies', 'languages']) {
+      if (updates[field] == null || updates[field] === c[field]) continue
+      const key = value => field === 'languages' ? value.toLowerCase() : value
+      const values = field === 'languages' ? languagesOf(updates.languages) : updates[field]
+      const kept = new Set(values.map(key))
+      next.classGrants = next.classGrants.map(row => row[field]
+        ? { ...row, [field]: row[field].filter(id => kept.has(key(id))) } : row)
+    }
+  }
+  character.set(withAutomaticArmorClass(next))
   return true
 }
 
@@ -233,6 +247,21 @@ export function updateField(path, value) {
     let target = next
     for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]]
     target[parts[parts.length - 1]] = value
+
+    // A manually entered score replaces the entire previous total, including
+    // any ASI. Later increases can still be attributed to their own class.
+    const [field, id] = parts
+    if (field === 'abilities' && value !== c.abilities[id]) {
+      for (const row of next.classGrants ?? []) if (row.abilities) delete row.abilities[id]
+      for (const feature of next.features) {
+        if (feature.acquired && feature.benefits?.ability === id) delete feature.acquired.increase
+      }
+    }
+    if (field === 'savingThrowProfs' && value !== c.savingThrowProfs[id]) {
+      for (const row of next.classGrants ?? []) {
+        if (row.savingThrowProfs) row.savingThrowProfs = row.savingThrowProfs.filter(key => key !== id)
+      }
+    }
 
     // Constitution modifier changes adjust maximum HP for every level already gained.
     if (path === 'abilities.con') {

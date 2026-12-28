@@ -2,6 +2,8 @@ import { WEAPONS, ARMORS } from './dataAccess.js'
 
 export { WEAPONS, ARMORS }
 
+export const languagesOf = text => (text ?? '').split(',').map(s => s.trim()).filter(Boolean)
+
 export const WEAPON_PROFICIENCY_OPTIONS = [
   { value: 'simple', labelKey: 'combat.simpleWeapons' },
   { value: 'martial', labelKey: 'combat.martialWeapons' },

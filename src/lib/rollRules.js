@@ -127,7 +127,7 @@ export function rollRules(c, request, answers = {}) {
   if (c.exhaustion > 0) effect('bonus', 'combat.exhaustion', '', -2 * c.exhaustion)
   if (c.ordeal > 0) effect('bonus', 'returning.ordeal', '', -c.ordeal)
   if (c.drained) effect('disadvantage', 'returning.drained')
-  const trainedArmor = physical && armor.length && armorTraining(c.classes, c.armorProficiencies)
+  const trainedArmor = physical && armor.length && armorTraining(c.classes, c.armorProficiencies, c.classGrants)
   for (const item of armor) {
     if (physical && item.category !== 'shields' && item.category && !trainedArmor.includes(item.category))
       effect('disadvantage', 'dice.untrained')

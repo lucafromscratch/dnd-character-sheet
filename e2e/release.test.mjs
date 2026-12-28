@@ -2509,3 +2509,100 @@ test('i danni del Master invalidano le conferme obsolete di riposo, vendita e ac
   assert.equal(await button(sheet, 'Vendi Torcia').count(), 1)
   assert.equal(await button(sheet, 'Vendi Frecce').count(), 0)
 })
+
+test('al livello 20 il riepilogo della rimozione permette di annullare o confermare anche su telefono', async t => {
+  const { page, url } = await setup(t, mobile)
+  await page.goto(url)
+  await upload(page, 'Importa scheda', {
+    name: 'Lia', classes: [{ classId: 'fighter', level: 19 }, { classId: 'rogue', level: 1 }],
+    hp: { current: 64, max: 98 }, hitDice: [{ classId: 'rogue', die: 8, total: 1, current: 1 }],
+    features: [{ id: 'sneak_attack', name: 'Attacco furtivo', source: 'class:rogue' }],
+    skillProfSources: {
+      stealth: [{ source: 'class:rogue', level: 1 }],
+      athletics: [{ source: 'background:soldier', level: 1 }, { source: 'class:rogue', level: 2 }],
+    },
+    toolProficiencies: ['thieves_tools'], languages: 'Comune, Gergo Ladresco',
+  })
+  const level = page.locator('.level-stat .stat-value')
+  await button(page, 'Sali di Livello').click()
+  await page.getByText('Questo personaggio ha già raggiunto il 20° livello.').waitFor()
+  assert.equal(await button(page, 'Guerriero 20').count(), 0)
+  const preview = page.getByRole('dialog', { name: 'Rimuovi Ladro' })
+  for (const confirm of [false, true]) {
+    await button(page, 'Rimuovi Ladro').click()
+    const summary = await preview.innerText()
+    for (const text of ['20 → 19', '64/98', 'Furtività', 'Atletica', 'Gergo Ladresco', 'Attacco furtivo']) {
+      assert.ok(summary.includes(text), text + ' mancante nel riepilogo')
+    }
+    assert.doesNotMatch(summary, /undefined|NaN/)
+    assert.ok(await preview.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth))
+    await button(preview, confirm ? 'Elimina' : 'Annulla').click()
+    if (!confirm) assert.equal(await level.innerText(), '20')
+  }
+  await level.filter({ hasText: /^19$/ }).waitFor({ state: 'attached' })
+  await saved(page)
+  await page.reload()
+  assert.equal(await level.innerText(), '19')
+})
+
+test('una modifica del Master invalida anche il riepilogo della rimozione di classe', async t => {
+  const { sheet, damage } = await linkedWizard(t, {
+    classes: [{ classId: 'wizard', level: 1 }, { classId: 'rogue', level: 1 }],
+  })
+  await button(sheet, 'Sali di Livello').click()
+  await sheet.locator('.manage summary').click()
+  await button(sheet, 'Rimuovi Ladro').click()
+  const preview = sheet.getByRole('dialog', { name: 'Rimuovi Ladro' })
+  await button(preview, 'Elimina').waitFor()
+  await damage(2)
+  await preview.getByText(/La scheda è cambiata/).waitFor()
+  assert.equal(await button(preview, 'Elimina').count(), 0)
+  await sheet.reload()
+  assert.equal(await sheet.locator('.level-stat .stat-value').innerText(), '2')
+  assert.equal(await sheet.locator('.hp-row .hp-text').innerText(), '8 / 10')
+})
+
+test('multiclasse Guerriero e Ladro, dopo la riapertura perde solo le competenze aggiunte', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  const original = {
+    name: 'Lia', classes: [{ classId: 'fighter', level: 1 }], abilities: { str: 14, dex: 14 },
+    hp: { current: 8, max: 10, temp: 3 },
+    skillProfSources: {
+      acrobatics: [{ source: 'class:fighter', level: 1 }], athletics: [{ source: 'manual', level: 1 }],
+    },
+    weaponMasteries: ['longsword'], toolProficiencies: ['smiths_tools'], languages: 'Comune, Elfico',
+  }
+  await upload(page, 'Importa scheda', original)
+  await button(page, 'Sali di Livello').click()
+  await page.locator('.newclass summary').click()
+  await page.locator('.newclass button').filter({ hasText: 'Ladro' }).first().click()
+  const choose = (group, text) => page.locator('.levelup').getByRole('group', { name: group, exact: true })
+    .locator('button').filter({ hasText: text }).first().click()
+  await choose('Abilità di classe', 'Furtività')
+  await choose('Maestria', 'Atletica')
+  await choose('Maestria', 'Furtività')
+  await choose('Padronanza d’armi', 'Pugnale')
+  await choose('Padronanza d’armi', 'Spada corta')
+  await button(page, 'Ladro 1').click()
+  await page.locator('.level-stat .stat-value').filter({ hasText: /^2$/ }).waitFor()
+  await saved(page)
+  await page.reload()
+  await button(page, 'Sali di Livello').click()
+  await page.locator('.manage summary').click()
+  await button(page, 'Rimuovi Ladro').click()
+  const dialog = page.getByRole('dialog', { name: 'Rimuovi Ladro' })
+  for (const name of ['Furtività', 'Atletica', 'Gergo Ladresco', 'Pugnale', 'Spada corta']) {
+    assert.ok((await dialog.innerText()).includes(name), name)
+  }
+  await button(dialog, 'Elimina').click()
+  await page.locator('.level-stat .stat-value').filter({ hasText: /^1$/ }).waitFor()
+  await saved(page)
+  await home(page)
+  await button(page, 'Gestisci Lia').click()
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Esporta JSON').click()])
+  const exported = JSON.parse(await readFile(await file.path(), 'utf8'))
+  for (const key of ['classes', 'skillProfSources', 'weaponMasteries', 'toolProficiencies', 'languages', 'hp']) {
+    assert.deepEqual(exported[key], original[key])
+  }
+})

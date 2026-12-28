@@ -87,6 +87,10 @@ export function migrateLegacyCharacter(value, { featIds } = {}) {
     speciesChoices: entries(id => id, libraryId),
     backgroundId: ref(ids.backgrounds),
     classes: list(entry => remapFields(entry, { classId, subclassId: ref(ids.subclasses) })),
+    classGrants: list(entry => remapFields(entry, {
+      classId, choices: entries(featureId, list(ref(choiceIds))),
+      weaponMasteries: list(ref(ids.weapons)), toolProficiencies: list(toolId),
+    })),
     hitDice: list(entry => remapFields(entry, { classId })),
     conditions: list(ref(ids.conditions)),
     weaponMasteries: list(ref(ids.weapons)),

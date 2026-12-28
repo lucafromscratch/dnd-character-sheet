@@ -144,6 +144,7 @@ export function levelTraining(character, draft, {
   const proficiencies = applyEffectPatch(character, featAndClassProficiencyPatch, { onDiagnostic })
 
   let savingThrowProfs = character.savingThrowProfs
+  const patches = [featAndClassProficiencyPatch, gainedFeatureGrantResult.patch, featBenefitEffectResult.patch]
   if (character.classes.length === 0) {
     // prima classe della scheda: competenze complete
     const savingThrowEffects = normalizeSavingThrows(cls.savingThrows, {
@@ -151,6 +152,7 @@ export function levelTraining(character, draft, {
       level: draft.level,
     }, onDiagnostic)
     const savingThrowEffectResult = applyEffectsWithDiagnostics(savingThrowEffects)
+    patches.push(savingThrowEffectResult.patch)
     savingThrowProfs = applySavingThrowPatch(
       character,
       savingThrowEffectResult.patch.savingThrowProfs,
@@ -171,6 +173,7 @@ export function levelTraining(character, draft, {
     { onDiagnostic },
   ).languages
   return {
+    patches,
     savingThrowProfs, skillProfSources, languages: gainedLanguages,
     toolProficiencies: proficiencies.toolProficiencies,
     armorProficiencies: proficiencies.armorProficiencies,
