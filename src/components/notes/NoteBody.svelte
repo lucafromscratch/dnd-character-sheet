@@ -107,7 +107,7 @@
     if (option.kind === 'entries') {
       const fallback = option.item.type === 'session' && option.item.number
         ? $t('notes.type_session') + ' ' + option.item.number : option.meta
-      label = option.item.title.replace(/[\[\]]/g, '').trim() || fallback
+      label = option.item.title.replace(/[[\]]/g, '').trim() || fallback
       // Disambiguate two selected notes with the same title.
       const refs = node.item.references
       const base = label

@@ -5,7 +5,7 @@ export const keyFor = (kind, id) => kind + ':' + id
 const lower = text => String(text ?? '').trim().toLowerCase()
 export const fold = text => lower(text).normalize('NFD').replace(/\p{M}/gu, '')
 const array = value => Array.isArray(value) ? value : []
-const wiki = /\[\[([^\[\]\n]+)\]\]/gu
+const wiki = /\[\[([^[\]\n]+)\]\]/gu
 const numberOf = e => e.type === 'session' ? String(e.number ?? '') : ''
 
 export function normalizeCampaign(saved = {}, importedTitle = '') {
@@ -200,7 +200,7 @@ function nameMatcher(profiles) {
     names.get(key).push(node.key)
   }
   const alternatives = [...names.keys()].sort((a, b) => b.length - a.length)
-    .map(name => name.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&')).join('|')
+    .map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
   // Only whole names count. A longer place name wins over a shorter one inside it.
   const pattern = alternatives
     ? new RegExp('(?<![\\p{L}\\p{M}\\p{N}_])(?:' + alternatives + ')(?![\\p{L}\\p{M}\\p{N}_])', 'giu') : null

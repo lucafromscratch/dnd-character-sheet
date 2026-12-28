@@ -5,6 +5,9 @@ Un solo processo Node.js serve la build dell’app e collega i browser via WebSo
 Il browser del Master salva ogni modifica e invia il nuovo stato ai giocatori.
 Apri il tavolo su un server di cui ti fidi.
 
+Per lo sviluppo consulta il [protocollo WebSocket](protocollo-tavolo.md)
+e la [struttura dei dati persistenti](persistenza.md).
+
 ## Giocare sulla stessa rete
 
 Sul computer che farà da server, dalla cartella del progetto con Node.js 24 LTS,

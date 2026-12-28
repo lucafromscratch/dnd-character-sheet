@@ -9,7 +9,6 @@
   import { fitBackground } from '../../lib/mapImage.js'
   import { MapConflict, saveMap } from '../../lib/mapLibrary.js'
   import { draftWriter } from '../../lib/editorDrafts.js'
-  import RuleIcon from '../ui/RuleIcon.svelte'
   import MapArt from '../ui/MapArt.svelte'
   import MapCanvas from './MapCanvas.svelte'
   import ImportImage from './ImportImage.svelte'

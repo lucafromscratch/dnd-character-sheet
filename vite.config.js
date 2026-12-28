@@ -48,6 +48,19 @@ export default defineConfig({
     include: ['tests/**/*.test.js'],
     exclude: ['tests/pack/**'],
     setupFiles: ['./tests/setup.js'],
+    coverage: {
+      provider: 'v8',
+      include: [
+        'src/lib/{characterArchive,characterIntegrity,characterTransfer,characterProgression,levelUp}.js',
+        'src/lib/{creationHp,hitDice,multiclass,characterNumbers,combatTurn,health,tableLife}.js',
+        'src/lib/{tableSheet,liveTable,mapLibrary}.js',
+        'src/lib/data/{browserStorage,archiveIndex}.js',
+        'src/lib/{encounterSession,sheetSchema}.ts',
+        'src/stores/{character,archive,deviceBackup}.js',
+      ],
+      reporter: ['text', 'html', 'json-summary'],
+      thresholds: { lines: 92, branches: 85, functions: 89, statements: 89 },
+    },
   },
   build: {
     license: { fileName: 'THIRD_PARTY_LICENSES.md' },

@@ -14,7 +14,7 @@ Si consiglia [Node.js](https://nodejs.org/) 24 LTS per eseguire Vite, Vitest e g
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run typecheck # tipi dei modelli e dei moduli già annotati
+npm run check    # TypeScript, svelte-check ed ESLint
 npm test         # suite pubblica sul catalogo SRD
 npm run test:all # aggiunge i test del catalogo completo se disponibile
 npm run build    # file statici in dist/, da ospitare dove vuoi
@@ -51,17 +51,40 @@ Da una copia pulita del repository esegui questi comandi.
 
 ```bash
 npm ci
-npm run typecheck
-npm test
+npm run check
+npm run test:coverage
 npm run build
-npx playwright install --only-shell chromium
+npx playwright install --with-deps --only-shell chromium firefox webkit
 npm run test:e2e
+npm run test:compat
 ```
+
+Il comando Playwright con `--with-deps` può installare librerie del sistema operativo.
+Se sono già disponibili, puoi omettere il parametro. Per la sola suite Chromium
+basta `npx playwright install --only-shell chromium`.
+
+I controlli statici si possono anche lanciare singolarmente con `npm run typecheck`,
+`npm run check:svelte` e `npm run lint`. TypeScript controlla i modelli, gli schemi,
+i moduli JavaScript con `@ts-check` e i [contratti di tipo](tests/types).
+`svelte-check` esamina i componenti e segnala anche gli avvisi come errori.
+
+`npm run test:coverage` esegue la suite pubblica e misura con V8 i moduli critici
+elencati in [vite.config.js](vite.config.js). Le soglie complessive sono 92% delle
+righe, 85% dei rami, 89% delle funzioni e 89% delle istruzioni. Il rapporto locale
+è in `coverage/index.html`, il riepilogo in `coverage/coverage-summary.json`.
 
 I test Playwright servono la build presente in `dist/` su un indirizzo locale temporaneo,
 sotto un percorso come quello di GitHub Pages. Usano profili isolati e dati fittizi.
 Ripeti la build dopo ogni modifica. Per una verifica manuale usa `npm run preview` su
 localhost. Il server di sviluppo `npm run dev` lascia disattivata la cache offline.
+
+Le prove in [e2e](e2e) sono raggruppate per funzionalità. Puoi rieseguire un dominio
+con `node --test e2e/archive.test.mjs`, ad esempio. `npm run test:e2e` comprende
+le prove Chromium, il protocollo WebSocket e le verifiche di accessibilità con axe
+sulla Home, nelle Preferenze e sulla scheda. Un test da tastiera verifica anche
+il focus nella finestra delle Preferenze e alla chiusura. `npm run test:compat`
+controlla importazione, salvataggio, riapertura, lingua e vista su schermo stretto
+sia in Firefox sia in WebKit.
 
 La suite verifica l’archivio oltre gli otto recenti, le collisioni di ID, due finestre
 concorrenti, il ripristino del Diario, la CA dopo l’avanzamento e la stampa da tastiera.
@@ -74,8 +97,11 @@ il PDF, il recupero da un download incompleto e il passaggio a una nuova version
 Le prove del tavolo usano un Master e più avventurieri su HTTP/WS e HTTPS/WSS.
 Per il certificato temporaneo di test serve il comando `openssl`.
 
-GitHub Actions esegue il controllo dei tipi, i test pubblici, la build e le prove Chromium sulle pull request
-verso `main` e prima della pubblicazione. Solo `main` può pubblicare la build verificata.
+GitHub Actions esegue questi controlli sulle pull request verso `main` e prima
+della pubblicazione. Solo `main` può pubblicare la build verificata.
+Per intervenire sul salvataggio e sulla sincronizzazione consulta la
+[struttura dei dati persistenti](docs/persistenza.md) e il
+[protocollo WebSocket del tavolo](docs/protocollo-tavolo.md).
 I controlli con il catalogo completo restano locali tramite `npm run test:all`.
 
 ## Trasferire una scheda

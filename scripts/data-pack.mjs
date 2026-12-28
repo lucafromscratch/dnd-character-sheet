@@ -29,7 +29,7 @@ function exportCatalog(path) {
     console.log('Pacchetto SRD esportato e verificato:', dest)
   } catch (error) {
     if (error.code !== 'EEXIST') throw error
-    if (readFileSync(dest, 'utf8') !== contents) throw new Error('File esistente diverso. Scegli un altro percorso: ' + dest)
+    if (readFileSync(dest, 'utf8') !== contents) throw new Error('File esistente diverso. Scegli un altro percorso: ' + dest, { cause: error })
     console.log('Pacchetto già aggiornato:', dest)
   }
 }

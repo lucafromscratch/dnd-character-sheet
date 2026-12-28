@@ -11,7 +11,7 @@ export type ClassGrants = {
   spellIds?: string[], manualSpells?: string[],
 }
 type Hand = 'left' | 'right'
-type DeathSaves = { successes: number, failures: number }
+export type DeathSaves = { successes: number, failures: number, stable?: boolean, massive?: boolean }
 
 export interface Weapon {
   id: string
@@ -105,6 +105,8 @@ export interface Character {
   deathSaves: DeathSaves
   inspiration: boolean
   exhaustion: number
+  ordeal?: number
+  drained?: boolean
   conditions: string[]
   combat: CombatState | null
   concentration: { id: string, name: string, checks: number[] } | null
@@ -143,6 +145,7 @@ export interface BattleGrid {
   actor: number
   tiles: Record<number, string>
   name?: string
+  background?: { src: string, width: number, height: number, ratio: number, x: number, y: number, opacity: number }
 }
 
 export interface CombatLogEntry {
@@ -220,6 +223,14 @@ export interface Participant {
   attacks: { name: string, hit: number, damage: string, range: number, long: number }[]
   attacksPerTurn: number
   deathSaves?: DeathSaves
+  deathChecks?: boolean
+  deathRound?: number
+  deathTurn?: string | null
+  deathUnknown?: boolean
+  recoverAt?: number
+  drained?: boolean
+  effects?: { key: string }[]
+  deathRoll?: { mode?: 'normal' | 'advantage' | 'disadvantage', bonus?: number, survivor?: boolean }
   sheetId?: string
   binding?: string
 }
@@ -236,11 +247,17 @@ export interface EncounterState {
   interrupt?: { id: string } | null
 }
 
-export interface EncounterRecord {
+export interface MasterEntry {
   id: string
   revision: string
   updatedAt: number
-  encounter: EncounterState
+}
+
+export type MasterPayload = { grid: BattleGrid, encounter: EncounterState, creature: Partial<Participant> }
+export type MasterRecord<K extends keyof MasterPayload> = MasterEntry & Pick<MasterPayload, K>
+export type EncounterRecord = MasterRecord<'encounter'>
+export type MapCard = Pick<MasterEntry, 'id' | 'revision'> & {
+  grid?: Pick<BattleGrid, 'size' | 'height' | 'actor' | 'name'>
 }
 
 // The relay supplies the seat and revision. An offer is untrusted until

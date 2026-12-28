@@ -45,7 +45,6 @@
   $: aim = selected ? { cells: plan?.cells ?? [] } : null
   $: canChoose = (rule && rule.shape !== 'self') || (move && !move.fixed)
   $: standCost = Math.floor(speedOf(actor) / 2)
-  $: trapped = actor?.effects?.some(e => e.escape)
   function cancel() {
     selected = ''
     payment = undefined

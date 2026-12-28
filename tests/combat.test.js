@@ -74,7 +74,7 @@ describe('Turno e salvataggio', () => {
   })
   it('esclude valori di dadi mancanti o fuori scala e usa la media di default', () => {
     const draft = autofillDraft({ ...createDraft(), name: 'Test', level: 4, speciesId: 'human', classId: 'fighter', backgroundId: 'soldier' }, SPELLS)
-    for (const hpRolls of [[7, , 7], [7, 0, 7], [11, 6, 6], [1, 2], [4, 5.2, 6]]) {
+    for (const hpRolls of [[7].concat(Array(1), 7), [7, 0, 7], [11, 6, 6], [1, 2], [4, 5.2, 6]]) {
       expect(validateStep({ ...draft, hpRolls }, 'review')).toContain('hpRolls')
     }
     expect(buildCharacter({ ...draft, hpRolls: [7, 8, 7] }, SPELLS).hp.max).toBe(buildCharacter(draft, SPELLS).hp.max + 4)

@@ -55,13 +55,13 @@
   <div class="home-content">
     <div class="home-actions" class:compact={$archiveRows.length > 0}>
       {#each actions as action, index}
-        <button class="action" class:guided={index === 0} type="button" disabled={busy || $archiveProblem === 'unavailable'} on:click={action.run}
-          aria-labelledby="action-title-{index}" aria-describedby="action-hint-{index}">
+        <div class="action" class:guided={index === 0}>
           <span class="action-icon"><RuleIcon type={action.icon} size={30} /></span>
-          <span class="action-title" id="action-title-{index}">{$t(action.title)}</span>
+          <button class="action-title" type="button" disabled={busy || $archiveProblem === 'unavailable'}
+            on:click={action.run} aria-describedby="action-hint-{index}">{$t(action.title)}</button>
           <span class="action-hint" id="action-hint-{index}">{$t(action.hint)}</span>
           <span class="action-arrow"><RuleIcon type="arrowRight" size={21} /></span>
-        </button>
+        </div>
       {/each}
     </div>
 
@@ -184,6 +184,7 @@
   }
   .home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.5vw, 20px); }
   .action {
+    position: relative;
     display: grid;
     grid-template-columns: 1fr auto;
     grid-template-areas: 'icon arrow' 'title title' 'hint hint';
@@ -203,7 +204,13 @@
   }
   .action-icon { grid-area: icon; display: flex; color: var(--ink); }
   .action-arrow { grid-area: arrow; display: flex; color: var(--text-muted); }
-  .action-title { grid-area: title; margin-top: 10px; font: 700 clamp(20px, 1.8vw, 24px)/1.2 var(--font-title); text-wrap: balance; }
+  .action-title {
+    grid-area: title; margin-top: 10px; padding: 0; border: 0; background: none;
+    color: inherit; text-align: inherit; font: 700 clamp(20px, 1.8vw, 24px)/1.2 var(--font-title); text-wrap: balance;
+  }
+  .action-title::after { content: ''; position: absolute; inset: 0; cursor: pointer; }
+  .action:has(:disabled) { opacity: .55; }
+  .action-title:disabled::after { cursor: not-allowed; }
   .action-hint { grid-area: hint; font: 400 15px/1.5 var(--font-body); text-wrap: balance; color: var(--text-muted); }
   .guided {
     background: linear-gradient(115deg, #6741c9, #5132b0);

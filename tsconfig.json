@@ -13,5 +13,10 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src/lib/**/*.js", "src/lib/**/*.ts", "tests/types/**/*.ts"]
+  "include": [
+    "src/lib/**/*.js",
+    "src/lib/**/*.ts",
+    "src/**/*.svelte",
+    "tests/types/**/*.ts"
+  ]
 }

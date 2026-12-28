@@ -3,6 +3,7 @@ node_modules/
 
 # Build output (regenerated with npm run build)
 dist/
+coverage/
 
 # System files
 .DS_Store

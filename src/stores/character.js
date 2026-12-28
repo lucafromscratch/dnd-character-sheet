@@ -1,4 +1,3 @@
-import { v4 as uuid } from 'uuid'
 import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
 import { languagesOf } from '../lib/proficiencies.js'

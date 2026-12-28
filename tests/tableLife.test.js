@@ -6,7 +6,7 @@ import { activeOf, eligible, encounterChange, encounterPaths, newEncounter } fro
 import { attacksLeft, playerChange, publicProfile, seatView, tableView } from '../src/lib/liveTable.js'
 import { has, incapacitated, pawn, savingThrow, speedOf } from '../src/lib/tableEffects.js'
 import { canReact } from '../src/lib/tableReactions.js'
-import { lifeOf } from '../src/lib/tableLife.js'
+import { beginLifeTurn, lifeOf } from '../src/lib/tableLife.js'
 
 const natural = n => () => (n - .5) / 20
 function encounter(a = {}, b = {}) {
@@ -28,6 +28,17 @@ const item = (effect, cost, type = 'item', remaining = 1) => ({
 })
 
 describe('Personaggi a zero PF sulla mappa', () => {
+  it('un bonus di salvezza non valido in una vecchia pedina non blocca il turno e non assegna esiti', () => {
+    const saves = { successes: 1, failures: 2 }
+    const actor = encounter({ hp: 0, deathSaves: saves, deathRoll: { bonus: 1.5 } }).participants[0]
+    const modifier = vi.fn()
+    const { current, result } = beginLifeTurn(actor, 1, natural(20), modifier, false)
+    expect(result).toBeUndefined()
+    expect(modifier).not.toHaveBeenCalled()
+    expect(current).toMatchObject({ hp: 0, deathSaves: saves })
+    expect(lifeOf(current)).toBe('dying')
+  })
+
   it('blocca movimento, azioni e reazioni, termina ira e concentrazione e fallisce i TS fisici', () => {
     const s = start({ effects: [{ source: 'b', focus: true, key: 'swift' }] },
       { focus: { name: 'Magia' }, effects: [{ key: 'rage', source: 'b' }] })

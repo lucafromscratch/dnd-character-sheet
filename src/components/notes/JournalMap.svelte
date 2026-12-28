@@ -95,7 +95,7 @@
   }
   .compact .node { width: 46%; }
   .node span { font: 600 12px var(--font-body); display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--tone); margin-bottom: 4px; }
-  .node strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .node strong { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .node:is(:hover, :focus-visible) { outline: 2px solid var(--tone); outline-offset: 3px; }
   .node.central { background: color-mix(in srgb, var(--tone) 12%, var(--surface)); border-width: 2px; }
   .btn:disabled { opacity: .5; }

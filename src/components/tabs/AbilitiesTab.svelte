@@ -98,13 +98,12 @@
               <span class="visually-hidden">{$t('abilities.modifier')}</span>{formatMod(abilityMod(c.abilities[ab.id]))}
             </button>
             <button type="button" class="saving-display rollable" class:proficient aria-haspopup="dialog"
-              aria-label={$t('dice.save') + ' · ' + abilityLabel + ' ' + savingThrow + ' · ' + $t(proficient ? 'abilities.proficient' : 'abilities.notProficient')}
               on:click={() => openDice({ kind: 'save', ability: ab.id, name: abilityLabel })}>
               <span class="saving-dot" class:filled={proficient} aria-hidden="true"></span>
-              <span class="visually-hidden">{proficient ? $t('abilities.proficient') : $t('abilities.notProficient')}</span>
-              <span class="save-label">{$t('abilities.savingThrow')}</span>
-              <span class="save-short" aria-hidden="true">{$t('abilities.savingThrowShort')}</span>
+              <span class="save-label">{$t('dice.save')}</span>
+              <span class="save-short">{$t('abilities.savingThrowShort')}</span>
               <strong>{savingThrow}</strong><RuleIcon type="dice" size={15} />
+              <span class="visually-hidden"> · {abilityLabel} · {$t(proficient ? 'abilities.proficient' : 'abilities.notProficient')}</span>
             </button>
           {/if}
         </div>

@@ -1,3 +1,7 @@
+// @ts-check
+/** @import { Character } from './models' */
+/** @typedef {Pick<Character, 'hp' | 'deathSaves'> & Partial<Pick<Character, 'concentration'>>} Vitals */
+/** @typedef {Partial<Pick<Character, 'hp' | 'deathSaves' | 'concentration'>>} LifePatch */
 import { abilityMod } from './dndCalc.js'
 import { rechargeAfterRest } from './resources.js'
 import { concentrationAfterDamage } from './concentration.js'
@@ -8,6 +12,7 @@ import { hasLivingHitPoints, whole } from './characterNumbers.js'
 const freshSaves = () => ({ successes: 0, failures: 0 })
 
 // Le vecchie schede usavano soltanto i due contatori, anche dopo il terzo esito.
+/** @param {Vitals} c */
 export function lifeState(c) {
   if (c.hp.current > 0) return 'alive'
   if (c.deathSaves.failures >= 3) return 'dead'
@@ -15,6 +20,10 @@ export function lifeState(c) {
   return 'dying'
 }
 
+/** @param {Vitals} c
+ * @param {number} value
+ * @returns {LifePatch}
+ */
 export function setHitPoints(c, value) {
   if (!Number.isFinite(value) || !Number.isSafeInteger(c.hp.max) || c.hp.max < 1) return {}
   const current = whole(value, 0, c.hp.max)
@@ -26,6 +35,9 @@ export function setHitPoints(c, value) {
 }
 
 // Correcting a maximum keeps the damage already taken and never revives a character.
+/** @param {Pick<Character, 'hp'>} c
+ * @param {number} max
+ */
 export function setMaxHitPoints(c, max) {
   if (!Number.isFinite(max)) return {}
   max = Math.floor(max)
@@ -38,6 +50,10 @@ export function stabilize() {
   return { deathSaves: { ...freshSaves(), stable: true } }
 }
 
+/** @param {Vitals} c
+ * @param {number} roll
+ * @returns {LifePatch}
+ */
 export function resolveDeathSave(c, roll, total = roll, survivor = false) {
   if (lifeState(c) !== 'dying' || !Number.isInteger(roll) || roll < 1 || roll > 20) return {}
   if (roll === 20 || (survivor && roll >= 18)) return setHitPoints(c, 1)
@@ -48,6 +64,10 @@ export function resolveDeathSave(c, roll, total = roll, survivor = false) {
   return { deathSaves: { successes, failures: Math.min(3, failures + (roll === 1 ? 2 : 1)) } }
 }
 
+/** @param {Vitals} c
+ * @param {number} damage
+ * @returns {LifePatch}
+ */
 export function takeDamage(c, damage, critical = false) {
   if (!Number.isFinite(damage)) return {}
   damage = Math.floor(damage)
@@ -68,6 +88,10 @@ export function takeDamage(c, damage, critical = false) {
   return { ...damagePatch, deathSaves: { ...saves, failures: Math.min(3, saves.failures + (critical ? 2 : 1)) } }
 }
 
+/** @param {Character} c
+ * @param {number} index
+ * @param {number} roll
+ */
 export function spendHitDie(c, index, roll) {
   const die = c.hitDice[index]
   if (!die || !Number.isSafeInteger(die.current) || die.current < 1 ||
@@ -79,6 +103,10 @@ export function spendHitDie(c, index, roll) {
   return { hitDice, ...setHitPoints(c, c.hp.current + healing) }
 }
 
+/** @param {Character} c
+ * @param {'short' | 'long'} type
+ * @param {Record<string, number>} [recovery]
+ */
 export function restPatch(c, type, recovery) {
   if (!hasLivingHitPoints(c.hp) || (type !== 'short' && type !== 'long')) return {}
   const ending = c.combat ? finishCombat(c, recovery) : { combat: null }
