@@ -20,6 +20,8 @@
   import MapEditor from './MapEditor.svelte'
   import ImportImage from './ImportImage.svelte'
   import MasterBackup from './MasterBackup.svelte'
+  import DraftList from '../DraftList.svelte'
+  import { gridSchema } from '../../lib/masterBackup.js'
 
   export let close
   let library = []
@@ -68,9 +70,18 @@
   }
   onMount(() => { refresh() })
 
-  function open(grid, name, original = null) {
-    draft = { grid, name, original }
+  function open(grid, name, original = null, restored = null) {
+    draft = { grid, name, original, restored }
     window.scrollTo({ top: 0 })
+  }
+  function resumeMap(row) {
+    const { grid, name, original } = row.value
+    const result = gridSchema.safeParse(grid)
+    if (!result.success || typeof name !== 'string' ||
+        (original && (typeof original.id !== 'string' || typeof original.revision !== 'string'))) {
+      return showNotice($t('drafts.invalid'))
+    }
+    open(result.data, name, original, row)
   }
   function importImage(image, name) {
     const { width, height } = suggestedSize(image.ratio)
@@ -171,6 +182,7 @@
         </div>
       </div>
       <p>{$t('master.libraryHint')}</p>
+      <DraftList kind="map" disabled={busy || failed} resume={resumeMap} />
       {:else if tab === 'sessions'}
         <div class="heading">
           <h2>{$t('encounter.sessions')}</h2>

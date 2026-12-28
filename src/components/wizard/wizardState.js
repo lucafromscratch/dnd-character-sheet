@@ -1,4 +1,20 @@
-import { STEPS, choiceToolId, draftProficiencies, getSpellRequirements, pruneDraft, spellOptions, toolChoiceOptions, validateStep } from '../../lib/characterBuilder.js'
+import { STEPS, createDraft, choiceToolId, draftProficiencies, getSpellRequirements, pruneDraft, spellOptions, toolChoiceOptions, validateStep } from '../../lib/characterBuilder.js'
+import { getBackground, getClass, getSpecies } from '../../lib/dataAccess.js'
+
+export function wizardDraft(restored, libraryFeats) {
+  const initial = createDraft(libraryFeats)
+  if (!restored) return { draft: initial, step: 'species', visited: ['species'] }
+  const { draft, step, visited } = restored.value
+  if (restored.version !== 1 || !STEPS.includes(step) || !Array.isArray(visited) ||
+      !visited.includes(step) || !visited.every(s => STEPS.includes(s)) ||
+      typeof draft?.name !== 'string' || (draft.speciesId && !getSpecies(draft.speciesId)) ||
+      (draft.classId && !getClass(draft.classId)) || (draft.backgroundId && !getBackground(draft.backgroundId))) {
+    throw new Error('Invalid or unavailable wizard draft')
+  }
+  const next = { ...initial, ...draft, libraryFeats }
+  if (wizardState(next, step, visited).index < 0) throw new Error('Unavailable wizard step')
+  return { draft: next, step, visited }
+}
 
 export function markTakenTools(options, taken, translate, type = 'tool') {
   if (type !== 'tool' && type !== 'skillOrTool') return options

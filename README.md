@@ -97,7 +97,8 @@ per conservarne una copia prima di correggere il file.
 L’app riusa i modelli Homebrew identici. Se trova lo stesso ID con contenuti diversi,
 conserva la versione locale e collega la scheda importata a una copia distinta.
 Puoi continuare a importare le schede precedenti. Per trasferire anche i modelli
-che il personaggio non usa, esporta la libreria da **Preferenze → Homebrew**.
+che il personaggio non usa, esporta la libreria da **Preferenze → Homebrew**
+oppure usa il [backup generale](#backup-generale).
 
 ## Libreria homebrew
 
@@ -434,7 +435,14 @@ alle proporzioni di un file PNG, JPEG o WebP fino a 12 MB. Se la libreria
    riaprirla, duplicarla o eliminarla. Il browser comprime le immagini
    sul dispositivo e conserva la libreria in locale, anche offline.
    Il backup dei personaggi include la mappa dello scontro personale in corso.
-   Per salvare tutta la libreria usa il [backup Master](#backup-master).
+   Per salvare tutta la libreria usa il [backup Master](#backup-master) o il [backup generale](#backup-generale).
+
+Durante le modifiche, **Bozza salvata** indica che puoi riprendere la mappa
+su questo dispositivo. Per fare una pausa scegli **← Mappe → Mantieni bozza**.
+In **Master → Mappe → Mappe in lavorazione** scegli **Riprendi bozza** per
+ritrovare nome, sfondo, terreno e partenza. La cronologia di annullamento dura
+solo finché l’editor rimane aperto. Se qualcuno ha modificato o eliminato la
+mappa di partenza, usa **Salva copia** per conservare la tua versione.
 
 Le immagini sono uno sfondo. Disegna sopra gli ostacoli che devono avere
 effetto in gioco. Muri e porte chiuse bloccano movimento e attacchi.
@@ -979,6 +987,14 @@ personaggio per ciascuna classe.
 La scheda si salva automaticamente in IndexedDB e si riapre alla visita successiva.
 Tornando alla Home si chiude la scheda dopo la conferma del salvataggio.
 
+Anche la creazione guidata si salva sul dispositivo a partire dalla prima scelta.
+Puoi tornare alla Home con la X. In **Personaggi in creazione** scegli
+**Riprendi bozza** per ritrovare le scelte e il passaggio corrente, anche offline.
+Se avevi attivato manuali aggiuntivi, assicurati che siano ancora disponibili.
+Puoi iniziare altri personaggi senza perdere le bozze precedenti.
+La bozza viene rimossa dopo il salvataggio della scheda o con **Elimina bozza**.
+Se manca spazio, tieni aperta la pagina e libera spazio prima di uscire.
+
 Se il Master aggiorna la scheda mentre stai confermando un avanzamento, un riposo,
 una transazione o il consumo di un oggetto, l’app annulla l’operazione in sospeso.
 Controlla i valori aggiornati e riapri la finestra per riprovare. A 0 PF non puoi
@@ -990,8 +1006,7 @@ salire di livello né riposare, anche se hai PF temporanei.
   Dopo lo spostamento puoi usare anche **Annulla**.
 - **Backup → Scarica backup** include i personaggi, il cestino, i ritratti e i modelli Homebrew
   utilizzati. **Importa scheda** accetta anche il backup. Aggiunge copie in caso di ID già presenti.
-  Esporta separatamente la [libreria del Master](#backup-master), ogni campagna del
-  [Diario](#diario-di-campagna) e i modelli Homebrew inutilizzati. Conserva i file dei manuali.
+  Per includere anche le altre raccolte usa **Backup generale**.
 - Se il salvataggio fallisce, mantieni aperta la pagina e usa **Esporta JSON** prima di liberare
   spazio e riprovare. Se un’altra finestra ha modificato la scheda, scegli **Salva come copia**
   per conservare le tue modifiche senza sovrascrivere l’altra versione.
@@ -1006,6 +1021,32 @@ Le schede salvate con
 ID italiani o con i primi ID inglesi vengono normalizzate all'apertura. I nuovi salvataggi usano ID inglesi
 stabili (ad esempio `fighter`, `second_wind`, `champion__improved_critical`). Nomi e descrizioni
 del catalogo restano in italiano.
+
+### Backup generale
+
+1. Dalla Home scegli **Backup generale → Scarica backup**. Il JSON comprende
+   schede, cestino, ritratti originali, campagne del Diario, modelli Homebrew
+   anche inutilizzati, mappe, mostri e scontri del Master. Conservalo in un
+   luogo privato perché include le note del Master.
+2. Sul dispositivo di destinazione scegli **Backup generale → Apri backup**.
+   Controlla l’anteprima e le eventuali correzioni. Puoi aprire anche i precedenti
+   archivi dei personaggi e del Master, i file del Diario v1 e v2 e la libreria
+   Homebrew v1. **Annulla** lascia intatti gli archivi.
+3. **Ripristina** aggiunge gli elementi mancanti. Per impostazione predefinita
+   salta i personaggi e le campagne con lo stesso ID e gli elementi Master
+   identici. Per tenere entrambe le versioni seleziona **Importa anche i duplicati
+   come copie**. I modelli Homebrew identici vengono riutilizzati. Quelli diversi
+   con lo stesso ID ricevono un nuovo ID e le schede importate restano collegate
+   al modello corretto.
+
+Il ripristino avviene in una sola transazione. Un file non valido, una versione
+sconosciuta, modifiche concorrenti dopo l’anteprima o spazio insufficiente
+impediscono l’importazione parziale. Se i dati locali cambiano, riapri il file.
+
+Le bozze di creazione e delle mappe rimangono locali. Completa la creazione e
+salva le mappe da trasferire prima di scaricare il file. Conserva a parte i
+pacchetti dei manuali privati. Il backup esclude le credenziali del tavolo e
+i collegamenti tra pedine e schede. Dopo il ripristino dovrai ricollegarle.
 
 ## Installazione su telefono
 

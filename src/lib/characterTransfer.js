@@ -195,19 +195,31 @@ export function prepareSheet(input, current) {
 
   const incoming = customSchema.parse(bundle)
   const refs = references(sheet)
-  const library = structuredClone(current)
   const featIds = new Map()
+  const { library, conflicts } = importModels(current, incoming, refs, featIds)
+  // Update feat IDs, sources and resource keys together.
+  return {
+    repairs,
+    sheet: featIds.size ? migrateLegacyCharacter(sheet, { featIds }) : sheet,
+    library, conflicts,
+  }
+}
+
+// With no sheet filter, include unused models from a complete library too.
+export function importModels(current, incoming, refs, featIds) {
+  const library = structuredClone(current)
   let changed = false
   let conflicts = 0
   for (const group of customGroups) {
     const existing = new Map(library.data[group].map(row => [row.id, row]))
+    const reserved = refs?.[group] ?? new Set(incoming.data[group].map(row => row.id))
     for (const model of incoming.data[group]) {
-      const linked = refs[group].get(model.id)
-      if (!linked) continue
-      const id = destinationId(model, existing, refs[group])
+      const linked = refs?.[group].get(model.id)
+      if (refs && !linked) continue
+      const id = destinationId(model, existing, reserved)
       if (id !== model.id) {
         conflicts++
-        for (const entry of linked) {
+        for (const entry of linked ?? []) {
           if (group === 'feats' && entry.id === 'homebrew/' + model.id) {
             featIds.set(entry.id, 'homebrew/' + id)
           }
@@ -222,10 +234,5 @@ export function prepareSheet(input, current) {
       }
     }
   }
-  // Update feat IDs, sources and resource keys together.
-  return {
-    repairs,
-    sheet: featIds.size ? migrateLegacyCharacter(sheet, { featIds }) : sheet,
-    library: changed ? library : current, conflicts,
-  }
+  return { library: changed ? library : current, conflicts }
 }

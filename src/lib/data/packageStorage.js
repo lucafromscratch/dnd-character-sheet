@@ -29,6 +29,13 @@ export function savePackages(revision, packages, disabled = []) {
 // Separate key and revision. A custom edit never writes the installed manuals.
 // Keep the original IndexedDB key so existing homebrew libraries remain available.
 const CUSTOM = 'custom'
+export async function customIn(store) {
+  const stored = await read(store.get(CUSTOM))
+  if (stored === undefined) return { revision: 0 }
+  if (!Number.isSafeInteger(stored?.revision) || !stored.library) throw new Error('Invalid Homebrew storage')
+  return stored
+}
+
 export function readCustom() {
   return transaction('readonly', ({ revision, library }) => ({ revision, library }), CUSTOM)
 }

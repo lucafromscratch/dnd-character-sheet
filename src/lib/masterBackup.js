@@ -13,7 +13,7 @@ const version = 1
 const id = z.string().min(1)
 const count = z.int().nonnegative()
 const record = z.looseObject({})
-const grid = z.object({
+export const gridSchema = z.object({
   name: z.string().max(80).optional(), size: count, height: count.optional(), actor: count,
   tiles: z.record(z.string(), z.enum(terrain)), background: record.optional(),
 }).transform((input, ctx) => {
@@ -88,7 +88,7 @@ const prompt = z.looseObject({
 })
 
 const encounter = z.looseObject({
-  name: id, grid, participants: z.array(participant), activeId: id.nullable(), round: count,
+  name: id, grid: gridSchema, participants: z.array(participant), activeId: id.nullable(), round: count,
   acted: z.array(id), finished: z.boolean(), spent: count,
   ground: z.array(z.looseObject({ id, owner: id, cell: count, slot: count, name: id })).optional(),
   zones: z.array(z.looseObject({ key: id, cells: z.array(count) })).optional(),
@@ -118,14 +118,17 @@ const encounter = z.looseObject({
 })
 
 const records = shape => z.array(z.object({ updatedAt: count, ...shape }))
-const backup = z.object({
+export const masterBackupSchema = z.object({
   format: z.literal(format), version: z.literal(version), exportedAt: z.iso.datetime(), srdAttribution: z.string().optional(),
-  maps: records({ grid: grid.refine(g => !!g.name?.trim()) }),
+  maps: records({ grid: gridSchema.refine(g => !!g.name?.trim()) }),
   monsters: records({ creature }), encounters: records({ encounter }),
 })
 
 export async function exportMasterBackup() {
-  const [maps, encounters, monsters] = await masterLibrary()
+  return portableMaster(await masterLibrary())
+}
+
+export function portableMaster([maps, encounters, monsters]) {
   return {
     format, version, exportedAt: new Date().toISOString(), srdAttribution: attribution.trim(),
     maps: maps.map(({ updatedAt, grid }) => ({ updatedAt, grid })),
@@ -137,7 +140,7 @@ export async function exportMasterBackup() {
 
 export async function restoreMasterBackup(input, confirm = () => true) {
   // Validate every record before opening the single write transaction.
-  const data = backup.parse(input)
+  const data = masterBackupSchema.parse(input)
   const counts = { maps: data.maps.length, monsters: data.monsters.length, encounters: data.encounters.length }
   if (!await confirm(counts)) return false
   await addMasterCopies(data)

@@ -238,6 +238,37 @@ function applyDraft(current, raw, title, recoveredName) {
   return { ...journalSnapshot(current.revision ? current : null, { ...current.value, campaigns }, uuid()), recovered: true }
 }
 
+function clearRecovered(drafts) {
+  for (const [key, raw] of drafts) {
+    try { if (localStorage.getItem(key) === raw) localStorage.removeItem(key) } catch { /* keep the copy */ }
+  }
+}
+
+// Preview and export must not migrate legacy notes, consume a recovery
+// draft or create an empty campaign on a new device.
+export async function journalTransferIn(archive, title, recoveredName) {
+  const original = await readSnapshot(archive, title)
+  const pending = pendingDrafts()
+  const legacy = !original && typeof localStorage !== 'undefined'
+    ? localStorage.getItem('dnd-character-sheet.notes.v2') ?? localStorage.getItem('dnd-character-sheet.notes.v1')
+    : null
+  let latest = original
+  if (!latest && (legacy !== null || pending.length)) latest = journalSnapshot(null, legacyJournals(null, title), null)
+  for (const [, raw] of pending) latest = applyDraft(latest, raw, title, recoveredName)
+  return {
+    value: latest?.value, stamp: [original?.revision, legacy, pending],
+    append(campaigns, activeId) {
+      if (!campaigns.length) return
+      const value = {
+        campaigns: [...(latest?.value.campaigns ?? []), ...campaigns],
+        activeId: latest?.value.activeId ?? activeId,
+      }
+      write(archive, original, journalSnapshot(original, value, uuid()))
+    },
+    committed() { clearRecovered(pending) },
+  }
+}
+
 export async function loadJournalArchive(current, title, recoveredName) {
   let original
   const cleanup = []
@@ -263,9 +294,7 @@ export async function loadJournalArchive(current, title, recoveredName) {
       }
       return { ...latest, warning, restored: latest !== original && !!original.revision }
     })
-    for (const [key, raw] of cleanup) {
-      try { if (localStorage.getItem(key) === raw) localStorage.removeItem(key) } catch { /* keep the copy */ }
-    }
+    clearRecovered(cleanup)
     return result
   } catch (error) {
     // If writing a recovery copy fails (e.g. quota), the last complete

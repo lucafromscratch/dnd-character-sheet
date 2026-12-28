@@ -100,6 +100,11 @@ function notify() {
   try { channel?.postMessage(committed.revision) } catch { /* Already committed. */ }
 }
 
+export async function journalsImported() {
+  await refreshJournals()
+  try { channel?.postMessage('import') } catch { /* Refresh on focus. */ }
+}
+
 async function commit(next, revision, resolution) {
   try {
     const tr = get(t)

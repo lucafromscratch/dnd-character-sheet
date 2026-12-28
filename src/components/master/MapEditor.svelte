@@ -2,11 +2,13 @@
   import { t } from '../../i18n/index.js'
   import { distanceUnit } from '../../stores/distance.js'
   import { formatDistance } from '../../lib/distance.js'
-  import { askConfirm, dialogState, showNotice } from '../../stores/dialog.js'
+  import { dialogState, showNotice } from '../../stores/dialog.js'
+  import Modal from '../ui/Modal.svelte'
   import { difficult, impassable, minSize, maxSize, rows, square, terrain, validSize } from '../../lib/battleGrid.js'
   import { resizeMap } from '../../lib/mapEditor.js'
   import { fitBackground } from '../../lib/mapImage.js'
   import { MapConflict, saveMap } from '../../lib/mapLibrary.js'
+  import { draftWriter } from '../../lib/editorDrafts.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
   import MapArt from '../ui/MapArt.svelte'
   import MapCanvas from './MapCanvas.svelte'
@@ -14,12 +16,24 @@
 
   export let grid
   export let original
+  export let restored
   export let name
   export let close
 
   let savedGrid = original?.grid
-  let savedName = original?.grid.name
+  let savedName = original?.grid?.name
+  let status = restored ? 'saved' : ''
+  const writer = draftWriter('map', restored, value => status = value)
+  let initial = true
+  function remember(dirty, grid, name, original) {
+    if (!initial || !restored) {
+      const source = original && { id: original.id, revision: original.revision }
+      writer.update(dirty ? { grid, name, original: source } : null)
+    }
+    initial = false
+  }
   let busy = false
+  let leaving = false
   let conflict = false
   let past = [], future = []
   let panel = 'draw'
@@ -28,6 +42,7 @@
   let width, height
   const materials = [...terrain, 'floor', 'spawn']
   $: dirty = grid !== savedGrid || name !== savedName
+  $: remember(dirty, grid, name, original)
   $: bg = grid.background
   $: columns = grid.size
   $: rowCount = rows(grid)
@@ -59,7 +74,9 @@
     if (!name.trim() || busy || !dirty) return
     busy = true
     try {
-      original = await saveMap({ ...grid, name }, conflict ? null : original)
+      const result = await saveMap({ ...grid, name }, conflict ? null : original)
+      try { await writer.discard() } catch { await showNotice($t('drafts.removeFailed')) }
+      original = result
       name = savedName = original.grid.name
       savedGrid = grid
       conflict = false
@@ -68,16 +85,18 @@
       await showNotice(conflict ? $t('master.conflict') : $t('master.failed'))
     } finally { busy = false }
   }
-  async function leave() {
-    if (!dirty || await askConfirm($t('master.discard'), { confirmLabel: $t('master.leave') })) close()
-  }
-  function beforeUnload(event) {
-    if (!dirty) return
-    event.preventDefault()
-    event.returnValue = true
+  async function leave(keep) {
+    leaving = false
+    busy = true
+    try {
+      if (!keep) await writer.discard()
+      else if (!await writer.flush()) return
+      close()
+    } catch { await showNotice($t('drafts.removeFailed')) }
+    finally { busy = false }
   }
   function shortcut(event) {
-    if ($dialogState || busy || !(event.ctrlKey || event.metaKey)) return
+    if ($dialogState || busy || leaving || !(event.ctrlKey || event.metaKey)) return
     if (event.key.toLowerCase() === 's') {
       event.preventDefault()
       save()
@@ -115,12 +134,13 @@
   }
 </script>
 
-<svelte:window on:beforeunload={beforeUnload} on:keydown={shortcut} />
+<svelte:window on:pagehide={writer.suspend} on:beforeunload={writer.suspend} on:keydown={shortcut} />
+<svelte:document on:visibilitychange={() => document.hidden && writer.suspend()} />
 <div class="editor">
   <header>
-    <button class="btn" disabled={busy} on:click={leave}>← {$t('master.back')}</button>
+    <button class="btn" disabled={busy} on:click={() => dirty ? leaving = true : leave(false)}>← {$t('master.back')}</button>
     <input class="name" disabled={busy} aria-label={$t('master.name')} placeholder={$t('master.name')} maxlength="80" bind:value={name} />
-    <small role="status">{busy ? $t('master.pending') : dirty ? $t('master.unsaved') : $t('master.saved')}</small>
+    <small role="status">{busy ? $t('master.pending') : dirty ? $t(status ? 'drafts.' + status : 'master.unsaved') : $t('master.saved')}</small>
     <button class="btn btn-accent" disabled={busy || !name.trim() || !dirty} on:click={save}>
       {conflict ? $t('master.saveCopy') : $t('master.save')}
     </button>
@@ -202,7 +222,19 @@
   </div>
 </div>
 
+{#if leaving}
+  <Modal title={$t('common.confirm')} on:close={() => leaving = false}>
+    <p>{$t('master.discard')}</p>
+    <div class="exit-actions">
+      <button class="btn" on:click={() => leaving = false}>{$t('common.cancel')}</button>
+      <button class="btn btn-danger" on:click={() => leave(false)}>{$t('drafts.remove')}</button>
+      <button class="btn btn-accent" on:click={() => leave(true)}>{$t('drafts.keep')}</button>
+    </div>
+  </Modal>
+{/if}
+
 <style>
+  .exit-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .editor { display: flex; flex-direction: column; height: 100dvh; min-height: 490px; gap: 14px;
     padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
   header, nav, .row, .shapes, .palette button { display: flex; align-items: center; gap: 8px; }

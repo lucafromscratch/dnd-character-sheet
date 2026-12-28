@@ -3,11 +3,13 @@
   import { draftFeat } from '../../lib/libraryFeats.js'
   import { createEventDispatcher, onMount, tick } from 'svelte'
   import { t, format } from '../../i18n/index.js'
-  import { character } from '../../stores/character.js'
+  import { character, flushCharacterSave } from '../../stores/character.js'
+  import { askConfirm, showNotice } from '../../stores/dialog.js'
+  import { draftWriter } from '../../lib/editorDrafts.js'
   import { normalizeCharacter } from '../../lib/characterModel.js'
   import { getTrait, findFeature, findSubclassFeature, loadSpells } from '../../lib/dataAccess.js'
-  import { createDraft, buildCharacter, autofillDraft } from '../../lib/characterBuilder.js'
-  import { wizardState } from './wizardState.js'
+  import { buildCharacter, autofillDraft } from '../../lib/characterBuilder.js'
+  import { wizardDraft, wizardState } from './wizardState.js'
   import Modal from '../ui/Modal.svelte'
   import { openManual } from '../ui/manual.js'
   import RuleIcon from '../ui/RuleIcon.svelte'
@@ -21,9 +23,23 @@
   import StepReview from './StepReview.svelte'
 
   const dispatch = createEventDispatcher()
-  let draft = createDraft($customLibrary.data.feats)
-  let step = 'species'
-  let visited = [step]
+  export let restored
+  let { draft, step, visited } = wizardDraft(restored, $customLibrary.data.feats)
+  let status = restored ? 'saved' : ''
+  let leaving = false
+  const writer = draftWriter('wizard', restored, value => status = value)
+  let initial = true
+  function remember({ libraryFeats, ...choices }, step, visited) {
+    if (!initial && !leaving) writer.update({ draft: choices, step, visited })
+    initial = false
+  }
+  $: remember(draft, step, visited)
+  async function cancel() {
+    if (leaving) return
+    leaving = true
+    if (await writer.flush() || await askConfirm($t('drafts.leaveFailed'))) dispatch('cancel')
+    else leaving = false
+  }
   let spells = []
   let content
   let sidebar
@@ -76,19 +92,26 @@
     focus.scrollIntoView({ block: 'center' })
   }
 
-  const next = () => {
-    if (issues.length) return
+  async function next() {
+    if (issues.length || leaving) return
     if (!isLast) return goTo(steps[index + 1])
     character.set(normalizeCharacter(buildCharacter(draft, spells, { strictFeatChoices: true })))
+    leaving = true
+    if (await flushCharacterSave()) {
+      try { await writer.discard() } catch { await showNotice($t('drafts.removeFailed')) }
+    }
     dispatch('finish')
   }
   const autofill = () => { draft = { ...autofillDraft(draft, spells), name: draft.name } }
 </script>
 
-<div class="wizard">
+<svelte:window on:pagehide={writer.suspend} on:beforeunload={writer.suspend} />
+<svelte:document on:visibilitychange={() => document.hidden && writer.suspend()} />
+<div class="wizard" inert={leaving}>
   <header class="topbar">
     <div class="toolbar">
-      <button type="button" class="tool" on:click={() => dispatch('cancel')} aria-label={$t('wizard.cancel')} title={$t('wizard.cancel')}>
+      <button type="button" class="tool" on:click={cancel} aria-label={$t('wizard.cancel')}
+        title={$t(status ? 'drafts.keep' : 'wizard.cancel')}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
       </button>
       <h1>
@@ -142,6 +165,7 @@
   <footer class="actions">
     {#if index > 0}<button type="button" class="btn back" on:click={() => goTo(steps[index - 1])}>← {$t('wizard.back')}</button>{/if}
     <div class="status" role="status">
+      {#if status}<small>{$t('drafts.' + status)}</small>{/if}
       {#if issues.length}
         <button type="button" class="missing" on:click={() => locate(issues[0])}>{issues[0].label}</button>
       {/if}

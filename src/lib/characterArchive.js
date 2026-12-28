@@ -105,16 +105,21 @@ async function checked(db, id, revision) {
 // archive import. Metadata and originals cannot outlive an aborted operation.
 export function saveRecords(changes, { active, library } = {}) {
   return transaction(library ? [...stores, 'catalog'] : stores, 'readwrite', async db => {
-    const rows = []
-    for (const { record, expected, source } of changes) {
-      if (source) await checked(db, idOf(source), source.revision)
-      const previous = await checked(db, idOf(record), expected)
-      rows.push(await write(db, record, previous))
-    }
+    const rows = await saveRecordsIn(db, changes)
     if (library) await putCustom(db.catalog, library.revision, library.library)
     if (active) db.archive.put(active, 'active')
     return rows
   })
+}
+
+export async function saveRecordsIn(db, changes) {
+  const rows = []
+  for (const { record, expected, source } of changes) {
+    if (source) await checked(db, idOf(source), source.revision)
+    const previous = await checked(db, idOf(record), expected)
+    rows.push(await write(db, record, previous))
+  }
+  return rows
 }
 
 export function listCharacters() {

@@ -18,6 +18,7 @@
   // Il modulo della scheda include anche la stampa sincrona da tastiera.
   let workspace
   let wizard
+  let restored
   let master
   let guest
   let invite
@@ -45,13 +46,15 @@
   const loadWorkspace = () => withCatalog(import('./CharacterWorkspace.svelte'))
   $: if ($character && !workspace) workspace = loadWorkspace()
 
-  function handleStartWizard() {
+  function handleStartWizard(event) {
+    if (event.type === 'startWizard') restored = event.detail
     window.scrollTo({ top: 0 })
     wizard = withCatalog(import('./components/wizard/CreationWizard.svelte'))
   }
 
   function closeWizard() {
     wizard = null
+    restored = null
     window.scrollTo({ top: 0 })
   }
 
@@ -98,7 +101,15 @@
       {#await wizard}
         <p role="status" class="host-message">{$t('home.wizardLoading')}</p>
       {:then module}
-        <svelte:component this={module.default} on:cancel={closeWizard} on:finish={closeWizard} />
+        <svelte:boundary>
+          <svelte:component this={module.default} {restored} on:cancel={closeWizard} on:finish={closeWizard} />
+          {#snippet failed()}
+            <p role="alert" class="host-message">
+              {$t(restored ? 'drafts.invalid' : 'home.wizardLoadError')}
+              <button class="btn" type="button" on:click={closeWizard}>{$t('appSection.home')}</button>
+            </p>
+          {/snippet}
+        </svelte:boundary>
       {:catch}
         <p role="alert" class="host-message">
           {$t('home.wizardLoadError')}

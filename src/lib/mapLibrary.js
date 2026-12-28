@@ -49,16 +49,21 @@ export const deleteMap = maps.remove
 
 // Read one consistent snapshot even if a different tab is editing a session.
 export function masterLibrary() {
-  return transaction(['archive'], 'readonly', ({ archive }) =>
-    Promise.all([maps.recordsIn(archive), encounters.recordsIn(archive), monsters.recordsIn(archive)]))
+  return transaction(['archive'], 'readonly', ({ archive }) => masterLibraryIn(archive))
+}
+
+export function masterLibraryIn(archive) {
+  return Promise.all([maps.recordsIn(archive), encounters.recordsIn(archive), monsters.recordsIn(archive)])
 }
 
 export function addMasterCopies(data) {
-  return transaction(['archive'], 'readwrite', ({ archive }) => {
-    for (const row of data.maps) maps.addCopy(archive, row)
-    for (const row of data.monsters) monsters.addCopy(archive, row)
-    for (const row of data.encounters) encounters.addCopy(archive, row)
-  })
+  return transaction(['archive'], 'readwrite', ({ archive }) => addMasterCopiesIn(archive, data))
+}
+
+export function addMasterCopiesIn(archive, data) {
+  for (const row of data.maps) maps.addCopy(archive, row)
+  for (const row of data.monsters) monsters.addCopy(archive, row)
+  for (const row of data.encounters) encounters.addCopy(archive, row)
 }
 
 export function saveMap(grid, original = null) {

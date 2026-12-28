@@ -4,12 +4,14 @@
   import { archiveProblem, archiveRows } from '../stores/archive.js'
   import { t } from '../i18n/index.js'
   import CharacterArchive from './CharacterArchive.svelte'
+  import DraftList from './DraftList.svelte'
   import GlobalSettings from './ui/GlobalSettings.svelte'
   import RuleIcon from './ui/RuleIcon.svelte'
 
   const dispatch = createEventDispatcher()
 
   let archive
+  let backup
   let busy = false
   const handleCreate = () => createBlankCharacter()
   const handleGuided = () => dispatch('startWizard')
@@ -63,6 +65,11 @@
       {/each}
     </div>
 
+    <DraftList kind="wizard" disabled={busy || $archiveProblem === 'unavailable'} resume={row => dispatch('startWizard', row)} />
+    <button class="device-backup" disabled={busy || $archiveProblem === 'unavailable'} aria-haspopup="dialog"
+      on:click={() => backup = import('./DeviceBackup.svelte')}>
+      <RuleIcon type="archive" size={18} /> {$t('device.title')}
+    </button>
     <CharacterArchive bind:this={archive} bind:busy />
     {#if !$archiveRows.length && !$archiveProblem}
       <section class="empty">
@@ -81,7 +88,20 @@
   </div>
 </div>
 
+{#if backup}
+  {#await backup}
+    <p role="status">{$t('device.busy')}</p>
+  {:then module}
+    <svelte:component this={module.default} close={() => backup = null} />
+  {:catch}
+    <p role="alert">{$t('common.loadError')}</p>
+  {/await}
+{/if}
+
 <style>
+  .device-backup { display: flex; align-items: center; gap: 7px; margin: 12px auto 0; min-height: 44px;
+    background: transparent; color: var(--ink); font: 600 15px var(--font-body); cursor: pointer; border: 0; }
+  .device-backup:hover { text-decoration: underline; }
   .home {
     --font-title: 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Serif', serif;
     --ink: color-mix(in srgb, var(--accent) 70%, var(--text));
