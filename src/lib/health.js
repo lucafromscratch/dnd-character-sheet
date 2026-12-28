@@ -3,6 +3,7 @@ import { rechargeAfterRest } from './resources.js'
 import { concentrationAfterDamage } from './concentration.js'
 import { finishCombat } from './combatSupplies.js'
 import { hitDieSides, validHitDieRoll } from './hitDice.js'
+import { hasLivingHitPoints, whole } from './characterNumbers.js'
 
 const freshSaves = () => ({ successes: 0, failures: 0 })
 
@@ -15,8 +16,8 @@ export function lifeState(c) {
 }
 
 export function setHitPoints(c, value) {
-  if (!Number.isFinite(value)) return {}
-  const current = Math.max(0, Math.min(c.hp.max, Math.floor(value)))
+  if (!Number.isFinite(value) || !Number.isSafeInteger(c.hp.max) || c.hp.max < 1) return {}
+  const current = whole(value, 0, c.hp.max)
   return {
     hp: { ...c.hp, current },
     ...(!current && c.concentration && { concentration: null }),
@@ -69,8 +70,9 @@ export function takeDamage(c, damage, critical = false) {
 
 export function spendHitDie(c, index, roll) {
   const die = c.hitDice[index]
-  if (!die || !(die.current > 0) || !validHitDieRoll(roll, hitDieSides(die.die)) ||
-      c.hp.current >= c.hp.max || c.hp.current <= 0) return null
+  if (!die || !Number.isSafeInteger(die.current) || die.current < 1 ||
+      !Number.isSafeInteger(die.total) || die.current > die.total || !validHitDieRoll(roll, hitDieSides(die.die)) ||
+      !hasLivingHitPoints(c.hp) || c.hp.current === c.hp.max) return null
   const hitDice = [...c.hitDice]
   hitDice[index] = { ...die, current: die.current - 1 }
   const healing = Math.max(0, roll + abilityMod(c.abilities.con))
@@ -78,7 +80,7 @@ export function spendHitDie(c, index, roll) {
 }
 
 export function restPatch(c, type, recovery) {
-  if (c.hp.current <= 0) return {}
+  if (!hasLivingHitPoints(c.hp) || (type !== 'short' && type !== 'long')) return {}
   const ending = c.combat ? finishCombat(c, recovery) : { combat: null }
   if (!ending) return null
   const slots = { ...c.spellcasting.slots }

@@ -60,6 +60,13 @@
     return showNotice(field ? format($t('home.invalidField'), { field }) : $t('home.invalidJson'))
   }
 
+  function confirmRepairs(repairs) {
+    const changes = repairs.map(({ field, before, after }) => field + '   ' + before + ' → ' + after)
+    return askConfirm([$t('archive.reviewRepairs'), ...changes].join('\n'), {
+      danger: false, confirmLabel: $t('archive.acceptRepairs'),
+    })
+  }
+
   async function run(action) {
     if (busy) return
     busy = true
@@ -103,11 +110,11 @@
         if (!await askConfirm(format($t('archive.confirmBackup'), { count }), {
           danger: false, confirmLabel: $t('archive.importBackup'),
         })) return
-        await restoreBackup(input, copyName)
+        if (!await restoreBackup(input, copyName, confirmRepairs)) return
         select('all')
         return showNotice(format($t('archive.restored'), { count }))
       }
-      const result = await importCharacterJson(input, choose, copyName)
+      const result = await importCharacterJson(input, choose, copyName, confirmRepairs)
       if (!result) invalidFile(invalidSheetField(input))
       else if (result.conflicts) showNotice(format($t('home.homebrewConflict'), { count: result.conflicts }))
     })

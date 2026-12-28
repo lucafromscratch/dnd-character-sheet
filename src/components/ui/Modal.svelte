@@ -2,11 +2,13 @@
   import CloseButton from './CloseButton.svelte'
   import { createEventDispatcher } from 'svelte'
   import { dialogFocus } from './dialogFocus.js'
+  import { t } from '../../i18n/index.js'
 
   export let title = ''
   export let overlayLevel = 1000
   export let wide = false
   export let catalog = false
+  export let stale = false
   const dispatch = createEventDispatcher()
   const close = () => dispatch('close')
 </script>
@@ -17,7 +19,12 @@
       <h2 class="font-heading modal-title">{title}</h2>
       <CloseButton on:click={close} />
     </div>
-    <slot />
+    {#if stale}
+      <p role="alert">{$t('archive.staleAction')}</p>
+      <button type="button" class="btn" on:click={close}>{$t('common.close')}</button>
+    {:else}
+      <slot />
+    {/if}
   </div>
 </div>
 

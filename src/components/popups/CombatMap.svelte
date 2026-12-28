@@ -142,7 +142,12 @@
   }
   async function loadMap(grid) {
     picking = false
+    const original = character
     if (turn.grid && !await askConfirm($t('master.replace'), { confirmLabel: $t('master.load') })) return
+    if (original !== character) {
+      message = 'changed'
+      return
+    }
     if (!session.apply('loadGrid', { grid })) {
       message = 'occupied'
       return

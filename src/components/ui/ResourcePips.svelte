@@ -14,7 +14,7 @@
     const remaining = pool.total - spent
     // Tapping a filled pip spends one use, tapping a spent pip gives one back.
     const used = index < remaining ? Math.min(pool.total, spent + 1) : Math.max(0, spent - 1)
-    updateCharacter({ resources: { ...c.resources, [pool.id]: { ...(c.resources?.[pool.id] || {}), used } } })
+    updateCharacter({ resources: { ...c.resources, [pool.id]: { ...(c.resources?.[pool.id] || {}), used } } }, c)
   }
 
 </script>

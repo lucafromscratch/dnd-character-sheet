@@ -35,6 +35,7 @@
   }
 
   async function toggleCondition(id) {
+    const original = c
     const active = c.conditions.includes(id)
     const drop = !active && c.concentration && incapacitating.includes(id)
     if (drop && !await askConfirm(format($t('turn.conditionFocus'), {
@@ -43,7 +44,7 @@
     updateCharacter({
       ...(drop && { concentration: null }),
       conditions: active ? c.conditions.filter(x => x !== id) : [...c.conditions, id],
-    })
+    }, original)
   }
 
 </script>

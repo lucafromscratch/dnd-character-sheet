@@ -40,6 +40,17 @@ export function armorRecord(item) {
   return record?.kind === 'armor' ? record : null
 }
 
+// A standalone attack can occupy a hand just like an inventory item.
+export function releaseHandsPatch(character, field, item, left = 0) {
+  const key = handKey(field, item)
+  const hands = character.hands
+  if (!hands || (hands.right !== key && hands.left !== key)) return {}
+  const next = { ...hands }
+  if (hands.right === key && !left) next.right = null
+  if (hands.left === key && (!left || (left === 1 && hands.right === key))) next.left = null
+  return { hands: next }
+}
+
 // A manual removal drops the whole row, including empty stacks. A sale
 // must still be covered by the selected stack when the user confirms.
 export function removeEquipmentPatch(character, id, sold) {
@@ -52,15 +63,7 @@ export function removeEquipmentPatch(character, id, sold) {
   const equipment = left
     ? character.equipment.map(row => row === item ? { ...row, qty: left } : row)
     : character.equipment.filter(row => row !== item)
-  const patch = { equipment }
-
-  const key = handKey('equipment', item)
-  const hands = character.hands
-  if (hands && (hands.right === key || hands.left === key)) {
-    patch.hands = { ...hands }
-    if (hands.right === key && !left) patch.hands.right = null
-    if (hands.left === key && (!left || (left === 1 && hands.right === key))) patch.hands.left = null
-  }
+  const patch = { equipment, ...releaseHandsPatch(character, 'equipment', item, left) }
   if (left) return patch
 
   // Preserve independent attack profiles, but do not wield a sold weapon.

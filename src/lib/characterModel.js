@@ -7,6 +7,7 @@ import { normalizeConcentration } from './concentration.js'
 import { normalizeCombat, incapacitating } from './combatState.js'
 import { isPortrait, isPortraitOriginal, portraitFrame } from './portrait.js'
 import { hitDieSides } from './hitDice.js'
+import { whole } from './characterNumbers.js'
 
 export { defaultCharacter }
 
@@ -21,8 +22,11 @@ export function normalizeCharacter(value) {
   // with an entire private catalog attached to its next export.
   if ((value.manifest?.schemaVersion != null && value.data) ||
       value.format === 'dnd-campaign-notes' || value.format === 'dnd-character-archive') return null
+  return normalizeMigratedCharacter(migrateLegacyCharacter(value))
+}
+
+export function normalizeMigratedCharacter(value) {
   const defaults = defaultCharacter()
-  value = migrateLegacyCharacter(value)
   const merged = { ...defaults, ...value }
   merged.portrait = isPortrait(value.portrait) ? value.portrait : ''
   merged.portraitOriginal = isPortraitOriginal(value.portraitOriginal) ? value.portraitOriginal : ''
@@ -40,8 +44,10 @@ export function normalizeCharacter(value) {
   // Le schede precedenti potevano contenere PF frazionari dopo un avanzamento.
   for (const key of ['max', 'current', 'temp']) {
     const points = merged.hp[key]
-    if (Number.isFinite(points)) merged.hp[key] = Math.max(key === 'max' ? 1 : 0, Math.floor(points))
+    if (Number.isFinite(points)) merged.hp[key] = whole(points, key === 'max' ? 1 : 0)
   }
+  if (value.hp?.max == null) merged.hp.max = Math.max(merged.hp.max, merged.hp.current)
+  merged.hp.current = Math.min(merged.hp.current, merged.hp.max)
   merged.currency = { ...defaults.currency, ...(value.currency || {}) }
   merged.deathSaves = { ...defaults.deathSaves, ...(value.deathSaves || {}) }
   merged.spellcasting = { ...defaults.spellcasting, ...(value.spellcasting || {}) }
@@ -65,7 +71,9 @@ export function normalizeCharacter(value) {
   }
   merged.hitDice = merged.hitDice.map(row => {
     const sides = hitDieSides(row?.die)
-    return sides ? { ...row, die: 'd' + sides } : row
+    if (!sides) return row
+    const total = whole(row.total ?? row.current ?? 0)
+    return { ...row, die: 'd' + sides, total, current: whole(row.current ?? 0, 0, total) }
   })
   merged.concentration = merged.hp.current > 0 && !merged.conditions.some(id => incapacitating.includes(id))
     ? normalizeConcentration(value.concentration) : null

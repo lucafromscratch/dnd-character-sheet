@@ -1,4 +1,5 @@
 <script>
+  import { whole } from '../../lib/characterNumbers.js'
   import { useDice } from '../../stores/dice.js'
   import WeaponTrainingPanel from './WeaponTrainingPanel.svelte'
   import Choice from '../ui/Choice.svelte'
@@ -71,7 +72,7 @@
               class="ability-score-input"
               aria-label={`${abilityLabel} — ${$t('abilities.score')}`}
               value={c.abilities[ab.id]}
-              on:change={(event) => updateField(`abilities.${ab.id}`, Math.max(0, Math.min(20, Number(event.currentTarget.value))))}
+              on:change={(event) => updateField(`abilities.${ab.id}`, whole(Number(event.currentTarget.value), 0, 20))}
             />
             <button
               class="saving-toggle"

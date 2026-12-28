@@ -102,7 +102,7 @@
     const row = slotRows.find((r) => r.key === key)
     if (!row) return
     const used = i < row.used ? i : Math.min(row.total, row.used + 1)
-    updateCharacter({ spellcasting: { ...c.spellcasting, slots: { ...storedSlots, [key]: { used } } } })
+    updateCharacter({ spellcasting: { ...c.spellcasting, slots: { ...storedSlots, [key]: { used } } } }, c)
   }
 </script>
 

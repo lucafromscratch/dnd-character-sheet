@@ -19,7 +19,8 @@
   let result = ''
   let recovering = false
   // La spesa dei dadi è provvisoria finché non viene confermato il riposo.
-  let draft = $character
+  const original = $character
+  let draft = original
   $: groups = [...new Set(draft.hitDice.map(d => d.die))].map(die => {
     const dice = draft.hitDice.filter(d => d.die === die)
     return {
@@ -47,16 +48,15 @@
 
   function complete(recovery) {
     const patch = restPatch(draft, type, recovery)
-    if (!patch) return
-    updateCharacter({ hp: draft.hp, hitDice: draft.hitDice, ...patch })
-    close()
+    if (!patch || !Object.keys(patch).length) return
+    if (updateCharacter({ hp: draft.hp, hitDice: draft.hitDice, ...patch }, original)) close()
   }
 </script>
 
-{#if recovering}
+{#if recovering && $character === original}
   <CombatRecovery character={draft} resting confirm={complete} close={() => recovering = false} />
 {:else}
-<Modal title={$t(type === 'short' ? 'combat.shortRest' : type === 'long' ? 'combat.longRest' : 'combat.rest')} on:close={close}>
+<Modal stale={$character !== original} title={$t(type === 'short' ? 'combat.shortRest' : type === 'long' ? 'combat.longRest' : 'combat.rest')} on:close={close}>
   <div class="summary">
     <span><RuleIcon type="heart" /> {draft.hp.current} / {draft.hp.max} {$t('combat.hpShort')}</span>
     {#each groups as group}<span>{group.die} · {group.current}/{group.total}</span>{/each}

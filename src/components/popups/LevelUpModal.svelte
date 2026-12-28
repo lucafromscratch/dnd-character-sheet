@@ -19,7 +19,7 @@
 
   const dispatch = createEventDispatcher()
 
-  $: c = $character
+  const c = $character
   $: atMax = c && totalLevel(c) >= 20
   $: isFirst = c && c.classes.length === 0
 
@@ -51,18 +51,17 @@
   const requirement = (cls) => format($t('levelUp.requires'), { abilities: cls.primaryAbility.map(abilityName).join(cls.primaryMode === 'or' ? ' / ' : ' + ') })
 
   const confirm = () => {
-    if (errors.length || gain == null) return
-    updateCharacter(applyLevelUp(c, draft, gain, { keepHp: isFirst && hpMethod === 'keep' }))
-    dispatch('close')
+    if (c !== $character || errors.length || gain == null) return
+    const patch = applyLevelUp(c, draft, gain, { keepHp: isFirst && hpMethod === 'keep' })
+    if (updateCharacter(patch, c)) dispatch('close')
   }
   const remove = async (classId) => {
     if (!(await askConfirm(format($t('levelUp.removeConfirm'), { name: className(classId) })))) return
-    updateCharacter(removeClassPatch(c, classId))
-    dispatch('close')
+    if (updateCharacter(removeClassPatch(c, classId), c)) dispatch('close')
   }
 </script>
 
-<Modal wide title={$t('levelUp.title')} on:close={() => dispatch('close')}>
+<Modal wide title={$t('levelUp.title')} stale={c !== $character} on:close={() => dispatch('close')}>
   {#if !c}
     <p>—</p>
   {:else if atMax}

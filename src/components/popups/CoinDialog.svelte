@@ -1,5 +1,6 @@
 <script>
   import { createEventDispatcher } from 'svelte'
+  import { character } from '../../stores/character.js'
   import { t, format, locale } from '../../i18n/index.js'
   import { coinKeys, coinTransaction, saleTransaction, suggestedPrice } from '../../lib/currency.js'
   import { findItem } from '../../lib/dataAccess.js'
@@ -8,7 +9,8 @@
   import Modal from '../ui/Modal.svelte'
 
   export let action
-  export let currency
+  const original = $character
+  const currency = original.currency
   export let item = null
 
   const dispatch = createEventDispatcher()
@@ -37,11 +39,11 @@
   }
 
   function confirm() {
-    if (preview.currency) dispatch('confirm', { currency: preview.currency, qty })
+    if (preview.currency) dispatch('confirm', { currency: preview.currency, qty, original })
   }
 </script>
 
-<Modal title={$t('inventory.' + action + 'Title')} overlayLevel={1100} on:close>
+<Modal stale={original !== $character} title={$t('inventory.' + action + 'Title')} overlayLevel={1100} on:close>
   <form on:submit|preventDefault={confirm}>
     {#if item}
       <div class="product">

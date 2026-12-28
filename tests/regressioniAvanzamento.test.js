@@ -63,6 +63,30 @@ it('rifiuta le bozze precedenti alla rimozione di una classe, anche per la class
   expect(applyLevelUp(after, rogue, 5)).toEqual({})
 })
 
+it.each([
+  { successes: 0, failures: 0 },
+  { successes: 0, failures: 0, stable: true },
+  { successes: 0, failures: 3 },
+  { successes: 0, failures: 3, massive: true },
+])('a 0 PF rifiuta la bozza già pronta, il riposo e i Dadi Vita anche con PF temporanei e %j', deathSaves => {
+  const c = normalizeCharacter({
+    classes: [{ classId: 'wizard', level: 1 }],
+    hitDice: [{ classId: 'wizard', die: 6, current: 1, total: 1 }],
+  })
+  const draft = autofillDraft(levelUpDraft(c, 'wizard'), SPELLS)
+  expect(applyLevelUp(c, draft, 4).classes[0].level).toBe(2)
+  const zero = { ...c, hp: { current: 0, max: 10, temp: 4 }, deathSaves }
+  const before = structuredClone(zero)
+  expect(applyLevelUp(zero, draft, 4)).toEqual({})
+  expect(restPatch(zero, 'long')).toEqual({})
+  expect(restPatch(zero, 'short')).toEqual({})
+  expect(spendHitDie(zero, 0, 5)).toBeNull()
+  expect(zero).toEqual(before)
+  const blank = defaultCharacter()
+  const first = autofillDraft(firstClassDraft(blank, 'wizard'), SPELLS)
+  expect(applyLevelUp({ ...blank, hp: zero.hp, deathSaves }, first, 6)).toEqual({})
+})
+
 it('rifiuta tiri non validi sia nel calcolo dei PF sia alla conferma', () => {
   const c = normalizeCharacter({ classes: [{ classId: 'wizard', level: 1 }] })
   const draft = autofillDraft(levelUpDraft(c, 'wizard'), SPELLS)
@@ -70,8 +94,19 @@ it('rifiuta tiri non validi sia nel calcolo dei PF sia alla conferma', () => {
     expect(hpGain(c, 'wizard', { method: 'roll', roll })).toBeNull()
   }
   for (const gain of [undefined, null, 0, 2.5, NaN]) expect(applyLevelUp(c, draft, gain)).toEqual({})
+  expect(applyLevelUp(c, draft, Number.MAX_SAFE_INTEGER)).toEqual({})
+  const fractional = { ...c, classes: [{ classId: 'wizard', level: 1.5 }] }
+  expect(applyLevelUp(fractional, { ...draft, level: 2.5 }, 4)).toEqual({})
   expect(hpGain(c, 'wizard', { method: 'roll', roll: 1 })).toBe(1)
   expect(hpGain(c, 'wizard', { method: 'roll', roll: 6 })).toBe(6)
+})
+
+it('non consuma un dado incoerente e non applica un riposo di tipo sconosciuto', () => {
+  const c = normalizeCharacter({ hp: { current: 2, max: 6 } })
+  expect(restPatch(c, 'unknown')).toEqual({})
+  for (const current of [1.5, 2, Infinity]) {
+    expect(spendHitDie({ ...c, hitDice: [{ die: 6, current, total: 1 }] }, 0, 3)).toBeNull()
+  }
 })
 
 it.each([6, '6', '1d6', 'D6', 'd6'])('converte %j in un Dado Vita utilizzabile', die => {

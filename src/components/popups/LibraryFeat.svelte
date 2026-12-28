@@ -10,9 +10,10 @@
   export let model
   export let entry = null
   const dispatch = createEventDispatcher()
+  const original = $character
   const previous = entry ?? previousFeat($character, model)
   let selections = previous?.acquired.selections ?? {}
-  $: base = previous ? revokeFeat($character, previous) : $character
+  const base = previous ? revokeFeat(original, previous) : original
   $: known = sheetKnowledge(base)
   $: feat = libraryFeat(model, known)
   $: duplicate = known.feats.includes(feat.id)
@@ -30,12 +31,11 @@
 
   function confirm() {
     if (!valid || duplicate) return
-    updateCharacter(changeFeat($character, model, selections, previous))
-    dispatch('save', feat.id)
+    if (updateCharacter(changeFeat(original, model, selections, previous), original)) dispatch('save', feat.id)
   }
 </script>
 
-<Modal title={model.name} wide on:close>
+<Modal stale={original !== $character} title={model.name} wide on:close>
   {#if duplicate}
     <p>{$t('custom.alreadyLearned')}</p>
   {:else}

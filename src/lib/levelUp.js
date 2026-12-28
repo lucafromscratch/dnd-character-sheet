@@ -10,6 +10,7 @@ import { inspectCharacterCatalog } from './characterCatalog.js'
 import { baseId } from './data/sourceIndex.js'
 import { dwarvenToughness, validHitDieRoll } from './hitDice.js'
 import { setMaxHitPoints } from './health.js'
+import { hasLivingHitPoints } from './characterNumbers.js'
 import { invalidSubclass, totalLevel } from './levelDraft.js'
 import { levelFeatures, levelChoices, levelSpells } from './levelFeatures.js'
 import { levelTraining } from './levelTraining.js'
@@ -77,7 +78,9 @@ function advanceClass(character, draft, cls, existing) {
  * `hp` è l'esito di hpGain; per un nuovo personaggio multiclasse il primo livello non dà il massimo del dado.
  */
 export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = false } = {}) {
-  if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || inspectCharacterCatalog(character).blockLevelUp) return {}
+  if (!draft || !getClass(draft.classId) || invalidSubclass(draft) || !hasLivingHitPoints(character.hp) ||
+      character.classes.some(c => !Number.isInteger(c.level) || c.level < 1) ||
+      inspectCharacterCatalog(character).blockLevelUp) return {}
   const existing = character.classes.find(c => c.classId === draft.classId)
   const characterLevelAfter = totalLevel(character) + 1
   const firstClass = character.classes.length === 0
@@ -167,11 +170,14 @@ export function applyLevelUp(character, draft, hp, { onDiagnostic, keepHp = fals
   }
   const ac = character.acMode === 'manual' ? character.ac : calculateCharacterArmorClass(updatedCharacterForArmor)
 
-  const startingHp = firstClass && !keepHp ? setMaxHitPoints(character, updatedStatistics.hp.max).hp : character.hp
+  const nextHp = firstClass
+    ? (keepHp ? character.hp : setMaxHitPoints(character, updatedStatistics.hp.max).hp)
+    : { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive }
+  if (!hasLivingHitPoints(nextHp)) return {}
   const result = {
     classes, hitDice, features, abilities,
     abilityChoices: [...(character.abilityChoices ?? []), ...abilityChoices(draft, req.asiLevels)],
-    hp: firstClass ? startingHp : { ...updatedStatistics.hp, current: character.hp.current + hp + retroactive },
+    hp: nextHp,
     ac,
     speed: updatedStatistics.speed,
     initiativeBonus: updatedStatistics.initiativeBonus,

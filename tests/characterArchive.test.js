@@ -53,6 +53,16 @@ function oldDatabase(name, store, records) {
 }
 
 describe('Migrazione dei salvataggi', () => {
+  it('mantiene recuperabile il salvataggio locale anche quando il JSON esterno richiederebbe correzioni', async () => {
+    const sheet = { ...fixture(4), hp: { current: 15, max: 7 }, speed: '30' }
+    data.set(active, JSON.stringify(sheet))
+    await initializeArchive()
+    const { sheet: saved } = await fetchCharacter('4')
+    expect(saved).toMatchObject(sheet)
+    expect((await restoreCharacter(saved)).hp.current).toBe(7)
+    expect(JSON.parse(data.get(active))).toEqual(sheet)
+  })
+
   it('mantiene catalogo, originali e copie discordanti, senza duplicare al riavvio', async () => {
     await oldDatabase('packages', 'catalog', { installed: { revision: 3, packages: ['book'] }, custom: { revision: 2, library: 'modelli' } })
     await oldDatabase('portraits', 'originals', { original: photo })
@@ -106,6 +116,16 @@ describe('Migrazione dei salvataggi', () => {
 })
 
 describe('Archivio e transazioni', () => {
+  it('ignora il risultato superato da una lettura concorrente dell’archivio', async () => {
+    await initializeArchive()
+    const [row] = await saveRecords([insert(fixture(1))])
+    const older = refreshArchive()
+    const latest = refreshArchive()
+    expect(await older).toBeUndefined()
+    expect(await latest).toEqual([row])
+    expect(get(archiveRows)).toEqual([row])
+  })
+
   it('conserva dieci originali, limita soltanto i recenti e libera la foto solo dopo l’ultima eliminazione', async () => {
     await initializeArchive()
     const changes = Array.from({ length: 10 }, (_, i) => insert({ ...fixture(i), portraitOriginal: photo }))
@@ -131,6 +151,29 @@ describe('Archivio e transazioni', () => {
     expect(await readOriginal(key)).toBe(photo)
     await changeArchive(await changeArchive(copy, 'trash'), 'delete')
     expect(await readOriginal(key)).toBeUndefined()
+  })
+
+  it('verifica tutto il backup e chiede una sola conferma prima di registrare le correzioni', async () => {
+    await initializeArchive()
+    const characters = [
+      { sheet: fixture(1) },
+      { sheet: { ...fixture(2), hp: { current: 13, max: 8 } } },
+    ]
+    const backup = { format: 'dnd-character-archive', version: 1, characters }
+    const field = 'characters.1.sheet.hp.current'
+    await expect(restoreBackup(backup)).rejects.toMatchObject({ name: 'SyntaxError', field })
+    const approve = vi.fn(() => false)
+    const broken = { sheet: { ...fixture(3), equipment: [{ id: 'x' }, { id: 'x' }] } }
+    await expect(restoreBackup({ ...backup, characters: [...characters, broken] }, n => n, approve))
+      .rejects.toMatchObject({ name: 'SyntaxError', field: 'characters.2.sheet.equipment.1.id' })
+    expect(approve).not.toHaveBeenCalled()
+    expect(await restoreBackup(backup, n => n, approve)).toBeNull()
+    expect(approve).toHaveBeenCalledExactlyOnceWith([{ field, before: 13, after: 8 }])
+    expect(await listCharacters()).toHaveLength(0)
+    const rows = await restoreBackup(backup, n => n, () => true)
+    expect(rows).toHaveLength(2)
+    expect((await fetchCharacter('2')).sheet.hp.current).toBe(8)
+    expect(characters[1].sheet.hp.current).toBe(13)
   })
 
   it('ripristina anche il cestino e i ritratti, senza sostituire né applicare file parziali', async () => {
@@ -201,6 +244,82 @@ describe('Salvataggio automatico', () => {
     await store.flushCharacterSave()
   })
   afterEach(async () => { await store.closeCharacter(true) })
+
+  it('rimuovere un attacco libera solo la mano che lo impugnava anche dopo il salvataggio', async () => {
+    store.updateCharacter({
+      hands: { left: 'attacks/a', right: 'equipment/a' },
+      attacks: [{ id: 'a' }], equipment: [{ id: 'a' }],
+    })
+    store.removeArrayItem('attacks', 'a')
+    await store.flushCharacterSave()
+    const { sheet } = await fetchCharacter(get(store.character).meta.id)
+    expect(sheet.hands).toEqual({ left: null, right: 'equipment/a' })
+    expect(sheet.attacks).toEqual([])
+  })
+
+  it('ridurre una pila impugnata libera la mano in eccesso e a zero entrambe', async () => {
+    store.updateCharacter({
+      hands: { left: 'equipment/a', right: 'equipment/a' },
+      equipment: [{ id: 'a', qty: 2 }],
+    })
+    store.updateArrayItem('equipment', 'a', { qty: 1 })
+    expect(get(store.character).hands).toEqual({ left: null, right: 'equipment/a' })
+    store.updateArrayItem('equipment', 'a', { qty: 0 })
+    expect(get(store.character).hands).toEqual({ left: null, right: null })
+  })
+
+  it('accetta una sola conferma per versione anche con il salvataggio ancora in corso', async () => {
+    const initial = get(store.character)
+    const resources = { second_wind: { used: 1 } }
+    expect(store.updateCharacter({ resources }, initial)).toBe(true)
+    const changed = get(store.character)
+    expect(store.updateCharacter({ resources: {} }, initial)).toBe(false)
+    expect(store.updateCharacter({ resources }, initial)).toBe(false)
+    expect(get(store.character)).toBe(changed)
+    await store.flushCharacterSave()
+    const saved = await fetchCharacter(initial.meta.id)
+    expect(saved.sheet.resources).toEqual(resources)
+    expect(store.updateCharacter({}, changed)).toBe(false)
+    expect(store.updateCharacter(null, changed)).toBe(false)
+    await store.flushCharacterSave()
+    expect(await fetchCharacter(initial.meta.id)).toEqual(saved)
+  })
+
+  it('scarta il consumo di uno slot proposto prima della sincronizzazione del tavolo', async () => {
+    const initial = get(store.character)
+    const row = await fetchCharacter(initial.meta.id)
+    const damaged = { ...row.sheet, hp: { ...initial.hp, current: 1 } }
+    const [saved] = await saveRecords([{ record: recordFor(damaged), expected: row.revision }])
+    store.publishTableChange({ row: saved, previous: row.revision })
+    const spend = { spellcasting: { ...initial.spellcasting, slots: { 1: { used: 1 } } } }
+    expect(store.updateCharacter(spend, initial)).toBe(false)
+    expect(get(store.character).hp.current).toBe(1)
+    expect(await fetchCharacter(initial.meta.id)).toEqual(saved)
+    expect(store.updateCharacter(spend, get(store.character))).toBe(true)
+    await store.flushCharacterSave()
+    expect((await fetchCharacter(initial.meta.id)).sheet).toMatchObject({ ...spend, hp: damaged.hp })
+  })
+
+  it('annulla le correzioni prima della scelta di sostituzione e rispetta le modifiche durante la conferma', async () => {
+    const current = get(store.character)
+    const before = await listCharacters()
+    const input = { ...current, hp: { current: 15, max: 7 }, name: 'Importata' }
+    const choose = vi.fn(() => 'replace')
+    const decline = vi.fn(() => false)
+    expect(await store.importCharacterJson(input, choose)).toBeNull()
+    expect(await store.importCharacterJson(input, choose, undefined, decline)).toEqual({ cancelled: true })
+    expect(decline).toHaveBeenCalledExactlyOnceWith([{ field: 'hp.current', before: 15, after: 7 }])
+    expect(choose).not.toHaveBeenCalled()
+    expect(get(store.character)).toBe(current)
+    expect(await listCharacters()).toEqual(before)
+    await expect(store.importCharacterJson(input, async () => {
+      store.updateCharacter({ name: 'Modifica locale' })
+      return 'replace'
+    }, undefined, () => true)).rejects.toBeInstanceOf(CharacterConflict)
+    await store.flushCharacterSave()
+    expect(get(store.character).name).toBe('Modifica locale')
+    expect((await listCharacters()).map(row => row.sheet.name)).toEqual(['Modifica locale'])
+  })
 
   it('associa la revisione alla modifica in coda e riprova dopo un movimento con gli stessi PF', async () => {
     const { createSheetSync, linkProfile } = await import('../src/stores/tableSheet.js')

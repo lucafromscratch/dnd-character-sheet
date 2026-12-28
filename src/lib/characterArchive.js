@@ -1,7 +1,7 @@
 import { v4 as uuid } from 'uuid'
 import { read, transaction } from './data/browserStorage.js'
 import { putCustom } from './data/packageStorage.js'
-import { isSheet } from './characterTransfer.js'
+import { isStoredSheet } from './characterTransfer.js'
 import { isPortraitOriginal } from './portrait.js'
 
 const stores = ['characters', 'characterOriginals', 'archive']
@@ -43,7 +43,7 @@ export function legacyArchive() {
       sheet = { ...fields, notes: '', notesData: notes }
       warning = true
     }
-    if (!isSheet(sheet)) {
+    if (!isStoredSheet(sheet)) {
       warning = true
       return
     }
@@ -185,7 +185,7 @@ async function recover(db, key) {
   const raw = localStorage.getItem(key)
   if (!raw) return
   const { record, expected, writing } = JSON.parse(raw) ?? {}
-  if (!isSheet(record?.sheet) || !validId(record.sheet.meta?.id) || !validId(record.revision) ||
+  if (!isStoredSheet(record?.sheet) || !validId(record.sheet.meta?.id) || !validId(record.revision) ||
       (expected !== null && !validId(expected)) || (writing != null && !validId(writing)) ||
       (record.image && !isPortraitOriginal(record.image))) throw new SyntaxError('Invalid recovery record')
   const id = idOf(record)

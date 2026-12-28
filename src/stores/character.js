@@ -1,11 +1,11 @@
 import { v4 as uuid } from 'uuid'
 import { get, writable } from 'svelte/store'
 import { abilityMod } from '../lib/dndCalc.js'
-import { armorRecord, removeEquipmentPatch } from '../lib/sheetEntries.js'
+import { armorRecord, releaseHandsPatch, removeEquipmentPatch } from '../lib/sheetEntries.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { withCatalogReferences } from '../lib/characterCatalog.js'
 import { defaultCharacter } from '../lib/characterModel.js'
-import { importSheet } from '../lib/characterTransfer.js'
+import { prepareSheet } from '../lib/characterTransfer.js'
 import { customLibrary } from './customLibrary.js'
 import {
   applyLibrary, archiveProblem, archiveRows, changeArchive, commitImports, copySheet, exportCharacterJson,
@@ -154,9 +154,11 @@ watchArchive(async event => {
   const current = get(character)
   if (!current) return refreshArchive()
   if (!event?.data?.table?.includes(current.meta.id) || pending || failed) return
-  await refreshArchive()
-  const row = get(archiveRows).find(r => idOf(r) === current.meta.id)
-  if (row && !row.trashedAt && current === get(character) && !pending && !failed) {
+  // A later table notification may have superseded this read. Never apply
+  // cached rows while the newer read is still pending.
+  const rows = await refreshArchive()
+  const row = rows?.find(r => idOf(r) === current.meta.id)
+  if (row && !row.trashedAt && row.revision !== revision && current === get(character) && !pending && !failed) {
     display({ ...current, ...row.sheet }, row.revision)
   }
 })
@@ -203,8 +205,13 @@ export function createBlankCharacter() {
   if (!get(character)) character.set(defaultCharacter())
 }
 
-export function updateCharacter(updates) {
-  character.update(c => c ? withAutomaticArmorClass({ ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }) : c)
+// Every edit or table refresh replaces the sheet object. A delayed confirmation
+// must still refer to that exact snapshot, even before IndexedDB has committed.
+export function updateCharacter(updates, expected) {
+  const c = get(character)
+  if (!c || (expected !== undefined && expected !== c) || !updates || !Object.keys(updates).length) return false
+  character.set(withAutomaticArmorClass({ ...c, ...updates, meta: { ...c.meta, updatedAt: Date.now() } }))
+  return true
 }
 
 export async function savePortrait(portrait, portraitOriginal = '', portraitFrame = null) {
@@ -248,33 +255,38 @@ export function addArrayItem(field, item) {
 }
 
 export function removeArrayItem(field, id) {
-  character.update(c => {
-    if (!c) return c
-    const patch = field === 'equipment' ? removeEquipmentPatch(c, id) : { [field]: c[field].filter(i => i.id !== id) }
-    return patch ? withAutomaticArmorClass({ ...c, ...patch, meta: { ...c.meta, updatedAt: Date.now() } }) : c
-  })
+  const c = get(character)
+  if (!c) return
+  const patch = field === 'equipment' ? removeEquipmentPatch(c, id) : {
+    [field]: c[field].filter(i => i.id !== id),
+    ...(field === 'attacks' && releaseHandsPatch(c, field, { id })),
+  }
+  updateCharacter(patch, c)
 }
 
 export function updateArrayItem(field, id, updates) {
-  character.update(c => {
-    if (!c) return c
-    let items = c[field].map(item => item.id === id ? { ...item, ...updates } : item)
-    if (field === 'equipment' && updates.equipped === true) {
-      const selected = items.find(item => item.id === id)
-      const selectedSlot = armorSlot(selected)
-      if (selectedSlot) {
-        items = items.map(item => item.id !== id && armorSlot(item) === selectedSlot ? { ...item, equipped: false } : item)
-      }
+  const c = get(character)
+  const selected = c?.[field].find(item => item.id === id)
+  if (!selected) return
+  const changed = { ...selected, ...updates }
+  let items = c[field].map(item => item.id === id ? { ...item, ...updates } : item)
+  if (field === 'equipment' && updates.equipped === true) {
+    const selectedSlot = armorSlot(changed)
+    if (selectedSlot) {
+      items = items.map(item => item.id !== id && armorSlot(item) === selectedSlot ? { ...item, equipped: false } : item)
     }
-    return withAutomaticArmorClass({ ...c, [field]: items, meta: { ...c.meta, updatedAt: Date.now() } })
-  })
+  }
+  const hands = field === 'equipment' && updates.qty != null ? releaseHandsPatch(c, field, selected, updates.qty) : {}
+  updateCharacter({ [field]: items, ...hands }, c)
 }
 
-export async function importCharacterJson(json, choose, copyName = name => name) {
+export async function importCharacterJson(json, choose, copyName = name => name, confirmRepairs) {
   const input = typeof json === 'string' ? JSON.parse(json) : json
   const current = get(customLibrary)
-  const result = importSheet(input, current)
-  if (!result) return null
+  const result = prepareSheet(input, current)
+  if (!result.sheet || (result.repairs.length && !confirmRepairs)) return null
+  const original = get(character)
+  if (result.repairs.length && !await confirmRepairs(result.repairs)) return { cancelled: true }
   if (!await flushCharacterSave()) throw new CharacterConflict()
   let next = applyLibrary(result.sheet, result.library)
   const existing = await fetchCharacter(next.meta.id)
@@ -285,7 +297,7 @@ export async function importCharacterJson(json, choose, copyName = name => name)
     else if (decision === 'copy') next = copySheet(next, copyName(next.name))
     else return { cancelled: true }
   }
-  if (current !== get(customLibrary)) throw new CharacterConflict()
+  if (current !== get(customLibrary) || original !== get(character)) throw new CharacterConflict()
   next = { ...next, meta: { ...next.meta, updatedAt: Date.now() } }
   const record = recordFor(next)
   const changes = []

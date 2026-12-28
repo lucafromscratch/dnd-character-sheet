@@ -84,8 +84,13 @@ personaggio e gli utilizzi spesi. I pacchetti dei manuali restano separati.
 Se il personaggio ha lo stesso ID di una scheda locale, **Salva come copia** conserva entrambe
 le versioni con ID diversi. **Sostituisci** sposta la versione precedente nel cestino.
 
-Se un campo ha un formato incompatibile, l’app indica dove trovarlo nel JSON.
-L’importazione si interrompe prima di salvare le schede, anche per un backup completo.
+L’app controlla anche la coerenza dei dati. Se trova, per esempio, 15 PF su un massimo di 10,
+mostra il valore originale e quello proposto per ogni correzione. **Accetta le correzioni**
+importa la copia corretta. **Annulla** lascia invariato l’archivio. Il file originale resta intatto.
+
+Se un campo ha un formato incompatibile, due oggetti hanno lo stesso ID o un attacco
+rimanda a un oggetto inesistente, l’app indica dove intervenire nel JSON.
+Per un backup l’app controlla tutte le schede prima di salvare. Un errore blocca l’intero ripristino.
 Se una vecchia scheda non si apre, torna a **Personaggi** e usa **… → Esporta JSON**
 per conservarne una copia prima di correggere il file.
 
@@ -934,6 +939,11 @@ personaggio per ciascuna classe.
 
 La scheda si salva automaticamente in IndexedDB e si riapre alla visita successiva.
 Tornando alla Home si chiude la scheda dopo la conferma del salvataggio.
+
+Se il Master aggiorna la scheda mentre stai confermando un avanzamento, un riposo,
+una transazione o il consumo di un oggetto, l’app annulla l’operazione in sospeso.
+Controlla i valori aggiornati e riapri la finestra per riprovare. A 0 PF non puoi
+salire di livello né riposare, anche se hai PF temporanei.
 
 - **Recenti** mostra fino a otto personaggi. **Tutti** permette di cercare per nome,
   classe o specie. Nel menu **…** puoi duplicare, esportare o nascondere una scheda dai recenti.

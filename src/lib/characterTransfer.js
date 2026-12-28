@@ -1,9 +1,11 @@
 import { z } from 'zod'
+import { v4 as uuid } from 'uuid'
 import { customCount, customGroups, customModel, customSchema, emptyCustom, makeModel } from './customContent.js'
-import { normalizeCharacter } from './characterModel.js'
+import { normalizeMigratedCharacter } from './characterModel.js'
 import { withCatalogReferences } from './characterCatalog.js'
 import { migrateLegacyCharacter } from './legacyMigration.js'
 import { hitDieSides } from './hitDice.js'
+import { checkCharacterValues } from './characterIntegrity.js'
 
 // Only follow links on the sheet. A weapon can have two links, one on the
 // attack and one on the inventory item, but needs only one definition.
@@ -80,7 +82,7 @@ const named = {
   id: text, name: text, source: text.nullable(), description: text, notes: text,
   customRef: fields({ group: text, id: text }).nullable(), customOverrides: strings,
 }
-const sheetSchema = fields({
+const storedSchema = fields({
   meta: fields({ id: z.union([text, z.int()]) }),
   name: text, notes: text, portrait: text, languages: text,
   speciesId: text, backgroundId: text, speciesChoices: dictionary(text), speciesSpellChoices: dictionary(text),
@@ -92,7 +94,7 @@ const sheetSchema = fields({
   deathSaves: fields({ successes: number, failures: number, stable: z.boolean() }),
   hitDice: rows({
     classId: text, die: z.union([text, number]).refine(value => hitDieSides(value) > 0),
-    total: z.int().nonnegative(), current: z.int().nonnegative(),
+    total: number, current: number,
   }),
   conditions: strings, weaponMasteries: strings, armorProficiencies: strings,
   weaponProficiencies: strings, toolProficiencies: strings,
@@ -116,26 +118,73 @@ const sheetSchema = fields({
   }),
 })
 
-export function invalidSheetField(input) {
+const sheetSchema = storedSchema.extend({
+  xp: number, speed: number, exhaustion: number, ac: number, initiativeBonus: number,
+  hands: fields({ left: text.nullable(), right: text.nullable() }).nullable(),
+  deathSaves: fields({ successes: number, failures: number, stable: z.boolean(), massive: z.boolean() }),
+  concentration: z.object({
+    name: text.trim().min(1), id: text.optional(), checks: z.array(z.int().positive()).optional(),
+  }).nullable(),
+  combat: fields({
+    thrownWeapons: rows({ id: text, ref: text.nullable(), groundId: text, used: number }),
+    ammoSpent: rows({ id: text, ref: text, used: number }),
+  }).nullable(),
+}).partial()
+
+function reviewSheet(input) {
   const result = sheetSchema.safeParse(input)
-  return result.success ? null : result.error.issues[0].path.join('.')
+  if (!result.success) return { invalid: result.error.issues[0].path.join('.') }
+  // Keep extension fields that Zod does not know, including homebrew models.
+  const sheet = migrateLegacyCharacter(structuredClone(input))
+  if (Object.keys(input.resources ?? {}).length !== Object.keys(sheet.resources ?? {}).length) {
+    return { invalid: 'resources' }
+  }
+  return checkCharacterValues(sheet)
 }
 
-export function isSheet(input) {
+export function invalidSheetField(input) {
+  const { invalid, repairs } = reviewSheet(input)
+  return invalid ?? repairs?.[0]?.field ?? null
+}
+
+function looksLikeSheet(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       input.format || input.campaigns || input.entries || (input.manifest && input.data)) return false
   if (!['name', 'classes', 'abilities', 'hp', 'speciesId', 'features', 'spellcasting', 'portrait', 'meta']
     .some(field => Object.hasOwn(input, field))) return false
-  return invalidSheetField(input) === null
+  return true
+}
+
+// Migration and crash recovery must preserve existing snapshots even if a
+// newer external importer would require a correction before accepting them.
+export function isStoredSheet(input) {
+  return looksLikeSheet(input) && storedSchema.safeParse(input).success
+}
+
+export function isSheet(input) {
+  return looksLikeSheet(input) && invalidSheetField(input) === null
 }
 
 export function importSheet(input, current) {
-  if (!isSheet(input)) return null
-  const sheet = normalizeCharacter(input)
-  if (!sheet) return null
+  const { repairs, ...result } = prepareSheet(input, current)
+  return repairs?.length === 0 ? result : null
+}
+
+// A prepared import is never persisted until all repairs have been approved.
+export function prepareSheet(input, current) {
+  if (!looksLikeSheet(input)) return { invalid: '' }
+  const review = reviewSheet(input)
+  if (!review.sheet) return review
+  const { repairs } = review
+  const sheet = normalizeMigratedCharacter(review.sheet)
+  // Older exports can omit row keys. Assign them once before saving, so
+  // editing or removing one anonymous row cannot change all its siblings.
+  for (const rows of [sheet.equipment, sheet.attacks, sheet.spellcasting.spells]) {
+    for (const row of rows) row.id ??= uuid()
+  }
   const bundle = sheet.homebrew
   delete sheet.homebrew
-  if (bundle === undefined) return { sheet, library: current, conflicts: 0 }
+  if (bundle === undefined) return { sheet, library: current, conflicts: 0, repairs }
 
   const incoming = customSchema.parse(bundle)
   const refs = references(sheet)
@@ -168,6 +217,7 @@ export function importSheet(input, current) {
   }
   // Update feat IDs, sources and resource keys together.
   return {
+    repairs,
     sheet: featIds.size ? migrateLegacyCharacter(sheet, { featIds }) : sheet,
     library: changed ? library : current, conflicts,
   }

@@ -7,10 +7,11 @@
   export let onCheck
   $: effect = $character.concentration
   async function stop() {
+    const original = $character
     const current = effect
     if (await askConfirm(format($t('turn.dropFocus'), { name: current.name }), {
       confirmLabel: $t('turn.stopFocus'),
-    }) && current === effect) updateCharacter({ concentration: null })
+    }) && current === effect) updateCharacter({ concentration: null }, original)
   }
 </script>
 

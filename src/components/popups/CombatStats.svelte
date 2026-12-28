@@ -10,6 +10,7 @@
   import { formatMod, getInitiative } from '../../lib/dndCalc.js'
 
   const dispatch = createEventDispatcher()
+  const original = $character
   const close = () => dispatch('close')
   let automatic = $character.acMode === 'automatic'
   let ac = $character.ac
@@ -20,13 +21,13 @@
 
   function save() {
     const feet = distanceToFeet(speed, $distanceUnit)
-    if (feet === null || !Number.isFinite(initiativeBonus) || (!automatic && !Number.isFinite(ac))) return
-    updateCharacter({ acMode: automatic ? 'automatic' : 'manual', ac: automatic ? $character.ac : ac, initiativeBonus, initiativeAddDex, speed: feet })
-    close()
+    if (!Number.isFinite(feet) || feet < 0 || !Number.isSafeInteger(initiativeBonus) || (!automatic && !Number.isSafeInteger(ac))) return
+    const patch = { acMode: automatic ? 'automatic' : 'manual', ac: automatic ? original.ac : ac, initiativeBonus, initiativeAddDex, speed: feet }
+    if (updateCharacter(patch, original)) close()
   }
 </script>
 
-<Modal title={$t('combat.stats')} on:close={close}>
+<Modal stale={original !== $character} title={$t('combat.stats')} on:close={close}>
   <form on:submit|preventDefault={save}>
     <label>{$t('combat.ac')}
       {#if automatic}

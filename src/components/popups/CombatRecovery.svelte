@@ -9,7 +9,8 @@
   export let close
   export let resting = false
 
-  const groups = combatRecovery(character)
+  const original = character
+  const groups = combatRecovery(original)
   const available = groups.some(group => group.limit)
   let amounts = Object.fromEntries(groups.flatMap(group => group.rows.map(row => [row.ref, row.suggested])))
   $: valid = groups.every(group => validRecoveryGroup(group, amounts))
@@ -17,7 +18,7 @@
   $: title = $t(resting ? 'combat.finishRest' : 'turn.finish')
 </script>
 
-<Modal {title} on:close={close}>
+<Modal {title} stale={original !== character} on:close={close}>
   {#if resting}<p>{$t('turn.restEndsCombat')}</p>{/if}
   {#each groups as plan}
     {@const total = plan.rows.reduce((sum, row) => sum + (amounts[row.ref] ?? 0), 0)}

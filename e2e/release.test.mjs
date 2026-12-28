@@ -2394,3 +2394,118 @@ test('i PF restano interi digitando o incollando decimali e il danno corretto pe
   await page.reload()
   assert.equal(await page.locator('.hp-row .hp-text').innerText(), '7 / 10')
 })
+
+test('importazione JSON, mostra le correzioni prima di scrivere e rispetta Annulla', async t => {
+  const { page, url } = await setup(t)
+  await page.goto(url)
+  const input = {
+    name: 'Mira', classes: [{ classId: 'wizard', level: 2.5 }], hp: { current: 60, max: 10 },
+    hitDice: [{ classId: 'wizard', die: 6, total: 1, current: 9 }],
+  }
+  for (const accept of [false, true]) {
+    await upload(page, 'Importa scheda', input)
+    const dialog = page.getByRole('dialog')
+    await dialog.getByText(/classes\.0\.level\s+2\.5 → 2/).waitFor()
+    assert.match(await dialog.innerText(), /hp\.current\s+60 → 10/)
+    assert.match(await dialog.innerText(), /hitDice\.0\.current\s+9 → 1/)
+    await button(dialog, accept ? 'Accetta le correzioni' : 'Annulla').click()
+    if (!accept) {
+      await page.reload()
+      await button(page, 'Scheda vuota').waitFor()
+      assert.deepEqual(await names(page), [])
+    }
+  }
+  await nameField(page).waitFor()
+  await saved(page)
+  await page.reload()
+  assert.equal(await page.locator('.hp-row .hp-text').innerText(), '10 / 10')
+  assert.equal(await page.locator('.level-stat .stat-value').innerText(), '2')
+})
+
+async function linkedWizard(t, fields = {}) {
+  const { page: master, context, url } = await setup(t)
+  await master.goto(url)
+  await upload(master, 'Importa scheda', {
+    name: 'Mira', classes: [{ classId: 'wizard', level: 1 }], hp: { current: 10, max: 10 },
+    currency: { gp: 2 }, equipment: [{ id: 'torch', name: 'Torcia', ref: 'torch', qty: 1 }],
+    ...fields,
+  })
+  await home(master)
+  await button(master, 'Master').click()
+  await button(master, 'Scontri').click()
+  await button(master, 'Nuovo scontro').click()
+  const dialog = master.getByRole('dialog')
+  await button(dialog, 'Prepara scontro').click()
+  await button(master, 'Aggiungi partecipante').click()
+  await dialog.getByRole('combobox', { name: 'Scheda locale' }).selectOption({ label: 'Mira' })
+  await button(dialog, 'Aggiungi allo scontro').click()
+  await master.getByText('Scheda sincronizzata · Mira').waitFor()
+  const sheet = await context.newPage()
+  await sheet.goto(url)
+  await sheet.locator('.recent-name').filter({ hasText: 'Mira' }).click()
+  async function damage(amount) {
+    await master.getByLabel('Quantità di PF').fill(String(amount))
+    await button(master, 'Danni').click()
+  }
+  return { sheet, damage }
+}
+
+test('una conferma obsoleta non consuma la pozione e non annulla i danni del Master', async t => {
+  const { sheet, damage } = await linkedWizard(t, {
+    combat: { turn: 1 },
+    equipment: [{ id: 'heal', name: 'Pozione', ref: 'potion_of_healing', qty: 2, equipped: true }],
+  })
+  await sheet.locator('.dock .status').getByRole('button', { name: /Bonus/ }).click()
+  await sheet.locator('#turn-panel .choices').getByRole('button', { name: /Pozione/ }).first().click()
+  const dialog = sheet.getByRole('dialog', { name: 'Pozione' })
+  await numberField(dialog, 'PF recuperati').fill('5')
+  assert.ok(await button(dialog, 'Pozione').isEnabled())
+  await damage(3)
+  await dialog.getByText(/La scheda è cambiata/).waitFor()
+  assert.equal(await button(dialog, 'Pozione').count(), 0)
+  await sheet.reload()
+  await button(sheet, 'Inventario').click()
+  await sheet.locator('[data-id="heal"]').getByText('×2').waitFor()
+  assert.equal(await sheet.locator('.hp-row .hp-text').innerText(), '7 / 10')
+})
+
+test('il Master sincronizza i danni mortali a conferma di livello aperta', async t => {
+  const { sheet, damage } = await linkedWizard(t)
+  await button(sheet, 'Sali di Livello').click()
+  await sheet.locator('.levelup button').filter({ hasText: 'Arcano' }).first().click()
+  assert.ok(await button(sheet, 'Mago 2').isEnabled())
+  await damage(20)
+  await button(sheet, 'Vedi scheda').click()
+  await sheet.getByText(/La scheda è cambiata/).waitFor()
+  assert.equal(await button(sheet, 'Mago 2').count(), 0)
+  await sheet.reload()
+  await button(sheet, 'Vedi scheda').click()
+  assert.equal(await sheet.locator('.hp-row .hp-text').innerText(), '0 / 10')
+  assert.equal(await sheet.locator('.level-stat .stat-value').innerText(), '1')
+})
+
+test('i danni del Master invalidano le conferme obsolete di riposo, vendita e acquisto', async t => {
+  const { sheet, damage } = await linkedWizard(t)
+  async function invalidate(dialog, name) {
+    const confirm = button(dialog, name)
+    await confirm.waitFor()
+    assert.ok(await confirm.isEnabled())
+    await damage(1)
+    await dialog.getByText(/La scheda è cambiata/).waitFor()
+    assert.equal(await confirm.count(), 0)
+    await button(dialog, 'Chiudi').last().click()
+  }
+  await button(sheet, 'Riposo').click()
+  await button(sheet, 'Riposo lungo').click()
+  await invalidate(sheet.getByRole('dialog'), 'Conferma riposo')
+  await button(sheet, 'Inventario').click()
+  await button(sheet, 'Vendi Torcia').click()
+  await invalidate(sheet.getByRole('dialog', { name: 'Conferma vendita' }), 'Vendi')
+  await invalidate(await shop(sheet, 'Frecce'), 'Acquista')
+  await sheet.reload()
+  assert.equal(await sheet.locator('.hp-row .hp-text').innerText(), '7 / 10')
+  await button(sheet, 'Inventario').click()
+  assert.deepEqual(await wallet(sheet), [0, 2, 0, 0, 0])
+  assert.equal(await button(sheet, 'Vendi Torcia').count(), 1)
+  assert.equal(await button(sheet, 'Vendi Frecce').count(), 0)
+})

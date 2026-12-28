@@ -31,6 +31,7 @@
   export let aim = null
 
   const { id } = option
+  const original = $character
   const fixedWeapon = initialWeapon || (option.weapons?.length === 1 && !option.unarmed ? option.weapons[0].id : '')
   let weapon = fixedWeapon
   let throwing = aim?.mode === 'throw'
@@ -96,7 +97,7 @@
       result.calculation + (result.clamped ? ' → ' : ' = ') + result.total, result.critical && $t('dice.critical')].filter(Boolean).join(' · ')
   }
   $: hint = $t('turn.hints.' + id)
-  const submit = (data = {}) => apply(id, { weapon, hand: initialHand ?? chosenHand, twoHands,
+  const submit = (data = {}) => original === $character && apply(id, { weapon, hand: initialHand ?? chosenHand, twoHands,
     landingFeet: thrown ? landingFeet : undefined, direction, groundId,
     mode: throwable ? (thrown ? 'throw' : 'melee') : undefined,
     attackRoll: logRoll($t(option.spell ? 'dice.spellAttack' : 'dice.attack'), attackResult),
@@ -104,7 +105,7 @@
     relentless, roll, ally, trigger, response, feet, amount, ...data })
 </script>
 
-<Modal {title} on:close={close}>
+<Modal {title} stale={original !== $character} on:close={close}>
   <div class="prompt">
     {#if aim}
       <strong class="supply">{$t('turn.map.target')} {aim.name} · {distance(aim.feet)}

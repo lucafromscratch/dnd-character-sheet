@@ -15,7 +15,7 @@ const singleUse = new Set([
   'potion_of_healing', 'antitoxin', 'basic_poison', 'acid', 'holy_water', 'alchemists_fire', 'oil',
   'net', 'ball_bearings', 'caltrops',
 ])
-const kitSize = 10
+export const kitSize = 10
 const ammoTypes = new Set(ammunition.values())
 const tracked = new Set([...ammoTypes, ...singleUse, 'healers_kit'])
 const thrownProperty = weapon => weapon?.properties.find(p => p.id === 'thrown')

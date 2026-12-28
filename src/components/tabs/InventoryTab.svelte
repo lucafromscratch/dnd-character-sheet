@@ -81,7 +81,8 @@
     } else updateCharacter(equipmentPatch(item, item.bundle ?? 1))
   }
 
-  function confirmTransaction({ currency, qty }) {
+  function confirmTransaction({ currency, qty, original }) {
+    if (!transaction || original !== $character) return
     const { action, item } = transaction
     let patch = {}
     if (action === 'buy') patch = equipmentPatch(item, qty)
@@ -89,7 +90,7 @@
       patch = removeEquipmentPatch(c, item.id, qty)
       if (!patch) return
     }
-    updateCharacter({ ...patch, currency })
+    if (!updateCharacter({ ...patch, currency }, original)) return
     transaction = null
     picker = ''
     if (action === 'buy') revealEntry(inventory, patch.equipment.at(-1).id)
@@ -270,5 +271,5 @@
   </div>
 {/if}
 {#if transaction}
-  <CoinDialog {...transaction} currency={c.currency} on:confirm={e => confirmTransaction(e.detail)} on:close={() => transaction = null} />
+  <CoinDialog {...transaction} on:confirm={e => confirmTransaction(e.detail)} on:close={() => transaction = null} />
 {/if}

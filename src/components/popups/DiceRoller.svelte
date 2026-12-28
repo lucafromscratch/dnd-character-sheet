@@ -17,6 +17,7 @@
   export let close
 
   const { kind, name, spell, versatile } = request
+  const original = character
   const free = kind === 'free'
   const editable = free || kind === 'spell'
   const damage = kind === 'damage'
@@ -87,12 +88,12 @@
   }
 
   function finish() {
-    if (result) request.onResult?.(result)
+    if (result && original === character) request.onResult?.(result)
     close()
   }
 </script>
 
-<Modal {title} overlayLevel={1500} on:close={close}>
+<Modal {title} stale={!!request.onResult && original !== character} overlayLevel={1500} on:close={close}>
   <div class="roller">
     {#if editable || (damage && (!parseDice(request.formula) || request.editable))}
       {#if free}

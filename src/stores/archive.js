@@ -1,11 +1,11 @@
 import srdAttribution from '../../public/ATTRIBUTION.txt?raw'
 import { v4 as uuid } from 'uuid'
 import { derived, get, writable } from 'svelte/store'
-import { editRecord, idOf, initializeArchive, legacyArchive, listCharacters, recordFor, saveRecords } from '../lib/characterArchive.js'
+import { CharacterConflict, editRecord, idOf, initializeArchive, legacyArchive, listCharacters, recordFor, saveRecords } from '../lib/characterArchive.js'
 import { normalizeCharacter as normalizeSheet } from '../lib/characterModel.js'
 import { calculateCharacterArmorClass } from '../lib/armorClass.js'
 import { syncCustomCharacter } from '../lib/customContent.js'
-import { exportSheet, importSheet, invalidSheetField } from '../lib/characterTransfer.js'
+import { exportSheet, prepareSheet } from '../lib/characterTransfer.js'
 import { migrateLegacyCharacter } from '../lib/legacyMigration.js'
 import { readOriginal } from '../lib/portraitStorage.js'
 import { customLibrary, prepareLibrary } from './customLibrary.js'
@@ -40,7 +40,9 @@ export async function refreshArchive() {
   try {
     requireArchive()
     const rows = await listCharacters()
-    if (generation === request) archiveRows.set(rows)
+    if (generation !== request) return
+    archiveRows.set(rows)
+    return rows
   } catch {
     if (generation === request) archiveProblem.set('unavailable')
   }
@@ -150,20 +152,24 @@ export async function commitImports(changes, next, active) {
 
 // A backup is always additive. Reusing the sheet importer preserves per-sheet
 // model conflicts while all rows (including the trash) commit together.
-export async function restoreBackup(input, copyName) {
+export async function restoreBackup(input, copyName, confirmRepairs) {
   if (input?.format !== archiveFormat || input.version !== 1 || !Array.isArray(input.characters) ||
       !input.characters.length) throw new SyntaxError('Invalid archive')
   const ids = new Set((await listCharacters()).map(idOf))
   const changes = []
-  let library = get(customLibrary)
+  const original = get(customLibrary)
+  let library = original
+  const repairs = []
   for (const item of input.characters) {
-    const result = importSheet(item?.sheet, library)
-    if (!result) {
+    const result = prepareSheet(item?.sheet, library)
+    const prefix = 'characters.' + changes.length + '.sheet.'
+    if (!result.sheet || (result.repairs.length && !confirmRepairs)) {
       const error = new SyntaxError('Invalid character')
-      const field = invalidSheetField(item?.sheet)
-      if (field) error.field = 'characters.' + changes.length + '.sheet.' + field
+      const field = result.invalid ?? result.repairs[0].field
+      if (field) error.field = prefix + field
       throw error
     }
+    for (const change of result.repairs) repairs.push({ ...change, field: prefix + change.field })
     library = result.library
     let sheet = applyLibrary(result.sheet, library)
     if (ids.has(sheet.meta.id)) sheet = copySheet(sheet, copyName(sheet.name))
@@ -174,5 +180,7 @@ export async function restoreBackup(input, copyName) {
     record.hidden = item.hidden === true
     changes.push({ record, expected: null })
   }
+  if (repairs.length && !await confirmRepairs(repairs)) return null
+  if (original !== get(customLibrary)) throw new CharacterConflict()
   return commitImports(changes, library)
 }

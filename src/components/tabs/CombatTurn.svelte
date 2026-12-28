@@ -58,7 +58,7 @@
   ]
   $: main = !panel || ['action', 'bonus', 'reaction', 'special'].includes(panel)
   $: hasFree = view.options.some(o => o.group === 'special' && !o.operation && (!turn?.waiting || o.offTurn))
-  $: activePrompt = prompt === 'correct' ? { id: prompt } : view.options.find(o => o.id === prompt && !o.reason)
+  $: activePrompt = prompt === 'correct' ? { id: prompt } : prompt === 'finish' ? null : prompt
 
   async function reveal() {
     await tick()
@@ -106,7 +106,7 @@
     weapon = selected
     hand = side
     if (o.weapons || o.die || o.mastery || o.item || o.spell || (o.operation && o.cost === 'action') ||
-        ['ready', 'lay_on_hands'].includes(o.id)) prompt = o.id
+        ['ready', 'lay_on_hands'].includes(o.id)) prompt = o
     else apply(o.id, { hand, groundId: o.pickup?.location.source.groundId })
   }
 
@@ -115,7 +115,9 @@
       prompt = 'finish'
       return
     }
-    if (await askConfirm($t('turn.confirmFinish'), { confirmLabel: $t('turn.finish') })) apply('finish')
+    const original = $character
+    if (await askConfirm($t('turn.confirmFinish'), { confirmLabel: $t('turn.finish') }) &&
+        original === $character) apply('finish')
   }
 
   function logLine(row, tr, unit) {

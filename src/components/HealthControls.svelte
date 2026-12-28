@@ -21,6 +21,7 @@
   let checking = false
   let dismissed = false
   let editing = false
+  let editingSheet
   let maximum
   let amount
   let critical = false
@@ -43,6 +44,7 @@
   onDestroy(() => clearTimeout(timer))
 
   export function openHp() {
+    editingSheet = c
     maximum = c.hp.max
     amount = state === 'dead' ? 1 : undefined
     critical = false
@@ -58,7 +60,7 @@
     const patch = resolveConcentration(c.concentration, maintained)
     if (!patch) return
     checking = !!patch.concentration?.checks.length
-    updateCharacter(patch)
+    updateCharacter(patch, c)
   }
 
   function report(message) {
@@ -76,8 +78,12 @@
     history = [...history.slice(-9), { previous, focus }]
     expected = next
     dismissed = false
-    updateCharacter(patch)
+    updateCharacter(patch, c)
     report(message)
+  }
+
+  function applyEdit(patch, message) {
+    if (editing && editingSheet === c) apply(patch, message)
   }
 
   function undo() {
@@ -90,11 +96,12 @@
     expected = fingerprint(previous)
     editing = false
     dismissed = false
-    updateCharacter(restore ? { ...previous, concentration: focus.before } : previous)
+    updateCharacter(restore ? { ...previous, concentration: focus.before } : previous, c)
     report($t('combat.undone'))
   }
 
   function hurt() {
+    if (editingSheet !== c) return
     const patch = takeDamage(c, amount, critical)
     if (!patch.hp) return
     const temp = c.hp.temp - patch.hp.temp
@@ -102,7 +109,7 @@
     let message = format($t('combat.currentDamageTaken'), { amount: current })
     if (temp) message = current ? format($t('combat.damageSplit'), { temp, current }) : format($t('combat.tempDamageAbsorbed'), { amount: temp })
     if (c.hp.current === 0) message = format($t('combat.deathSaveDamage'), { count: critical ? 2 : 1 })
-    apply(patch, message)
+    applyEdit(patch, message)
     checking = !!patch.concentration?.checks.length
   }
 
@@ -150,7 +157,7 @@
 {/if}
 
 {#if editing && c}
-  <Modal title={$t(state === 'dead' ? 'combat.revive' : 'combat.hp')} on:close={() => editing = false}>
+  <Modal stale={editingSheet !== c} title={$t(state === 'dead' ? 'combat.revive' : 'combat.hp')} on:close={() => editing = false}>
     <div class="summary">
       <strong>{c.hp.current} / {c.hp.max} {$t('combat.hpShort')}</strong>
       <span>{$t('combat.temp')} +{c.hp.temp}</span>
@@ -160,7 +167,7 @@
     <input use:wholePoints id="hp-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0" bind:value={amount} use:focusAmount />
     {#if state === 'dead'}
       <button type="button" class="btn btn-accent fill" disabled={!valid || amount < 1 || amount > c.hp.max}
-        on:click={() => apply(setHitPoints(c, amount))}>{$t('combat.revive')}</button>
+        on:click={() => applyEdit(setHitPoints(c, amount))}>{$t('combat.revive')}</button>
       <button type="button" class="btn quiet fill" on:click={() => { dismissed = false; editing = false }}>{$t('combat.showDeath')}</button>
     {:else}
       {#if c.hp.current === 0}
@@ -169,15 +176,15 @@
       <div class="hp-actions">
         <button type="button" class="btn loss" disabled={!valid || amount === 0} on:click={hurt}>− {$t('combat.hurt')}</button>
         <button type="button" class="btn heal" disabled={!valid || amount === 0 || c.hp.current >= c.hp.max}
-          on:click={() => apply(setHitPoints(c, c.hp.current + amount))}>+ {$t('combat.cure')}</button>
+          on:click={() => applyEdit(setHitPoints(c, c.hp.current + amount))}>+ {$t('combat.cure')}</button>
         <button type="button" class="btn temporary" disabled={!valid}
-          on:click={() => apply({ hp: { ...c.hp, temp: amount } })}>{$t('combat.setTemp')}</button>
+          on:click={() => applyEdit({ hp: { ...c.hp, temp: amount } })}>{$t('combat.setTemp')}</button>
       </div>
     {/if}
     <div class="meta-actions">
       {#if state !== 'dead'}
         <button type="button" class="btn quiet" disabled={!valid || amount > c.hp.max}
-          on:click={() => apply(setHitPoints(c, amount))}>{$t('combat.setHp')}</button>
+          on:click={() => applyEdit(setHitPoints(c, amount))}>{$t('combat.setHp')}</button>
       {/if}
       {#if history.length}
         <button type="button" class="btn quiet" on:click={undo}>↶ {$t('combat.undoLast')}</button>
@@ -189,7 +196,7 @@
         <label for="hp-max">{$t('combat.maxHint')}</label>
         <input use:wholePoints id="hp-max" type="number" min="1" step="1" inputmode="numeric" bind:value={maximum} />
         <button type="button" class="btn fill" disabled={!Number.isSafeInteger(maximum) || maximum < 1 || maximum === c.hp.max}
-          on:click={() => apply(setMaxHitPoints(c, maximum))}>{$t('sheet.save')}</button>
+          on:click={() => applyEdit(setMaxHitPoints(c, maximum))}>{$t('sheet.save')}</button>
       </details>
     {/if}
   </Modal>
